@@ -1,0 +1,12 @@
+# Solo entra lo que la imagen necesita para compilar.
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!tsconfig.base.json
+!apps/
+**/node_modules
+**/dist
+**/test
+**/*.test.ts
+**/.env*

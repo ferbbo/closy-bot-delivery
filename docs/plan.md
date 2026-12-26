@@ -132,10 +132,10 @@ Ninguna pregunta abierta detiene M0: P-03, P-04, P-05 y P-14 tienen respuesta pr
 
 **M0.1 · Espacio de trabajo**
 
-- [ ] Espacio de trabajo, TypeScript estricto, lint y formato, con los comandos de `AGENTS.md`
-- [ ] Arranques `api` y `worker` desde una sola imagen, con apagado ordenado y chequeo de salud
-- [ ] Configuración validada al arrancar; `.env.example` al día
-- [ ] Integración continua en cada pull request, con un control final llamado `ci`: lint, tipos, pruebas unitarias, integración con Postgres y compilación
+- [x] Espacio de trabajo, TypeScript estricto, lint y formato, con los comandos de `AGENTS.md`
+- [x] Arranques `api` y `worker` desde una sola imagen, con apagado ordenado y chequeo de salud
+- [x] Configuración validada al arrancar; `.env.example` al día
+- [x] Integración continua en cada pull request, con un control final llamado `ci`: lint, tipos, pruebas unitarias, integración con Postgres y compilación
 
 **M0.2 · Datos y separación entre restaurantes**
 

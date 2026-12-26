@@ -1,0 +1,35 @@
+{
+  "name": "closy-delivery",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "packageManager": "pnpm@10.28.0",
+  "scripts": {
+    "dev": "pnpm build:server && pnpm run --workspace-concurrency=Infinity \"/^dev:.*/\"",
+    "dev:build": "pnpm --filter @closy/server build --watch --preserveWatchOutput",
+    "dev:api": "node --env-file=.env --watch apps/server/dist/main.api.js",
+    "dev:worker": "PORT=3001 node --env-file=.env --watch apps/server/dist/main.worker.js",
+    "dev:panel": "pnpm --filter @closy/panel dev",
+    "lint": "eslint . && prettier --check .",
+    "format": "eslint --fix . && prettier --write .",
+    "typecheck": "pnpm -r run typecheck",
+    "build": "pnpm -r run build",
+    "build:server": "pnpm --filter @closy/server build",
+    "test": "pnpm --filter @closy/server test",
+    "test:integration": "pnpm build:server && pnpm --filter @closy/server test:integration",
+    "test:conversations": "node scripts/pending-command.mjs test:conversations M4.4",
+    "db:migrate": "node scripts/pending-command.mjs db:migrate M0.2",
+    "db:seed": "node scripts/pending-command.mjs db:seed M0.2"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^24.19.5",
+    "eslint": "^10.17.0",
+    "prettier": "^3.10.3",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.77.0"
+  }
+}

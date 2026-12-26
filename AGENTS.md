@@ -2,7 +2,7 @@
 
 Bot de WhatsApp con IA que toma pedidos a domicilio para un restaurante, más el panel web donde los encargados los atienden. Este archivo vale para cualquier agente de código.
 
-**Estado del repositorio:** solo documentación, sin código ni dependencias. El siguiente paso es la primera funcionalidad disponible de `docs/plan.md`. Actualiza esta línea cuando deje de ser cierta.
+**Estado del repositorio:** espacio de trabajo, arranques `api` y `worker`, configuración validada y CI. Aún no hay base de datos ni módulos de dominio. El siguiente paso es la primera funcionalidad disponible de `docs/plan.md`. Actualiza esta línea cuando deje de ser cierta.
 
 ## Qué leer según la tarea
 
@@ -75,20 +75,22 @@ Una decisión que se puede revertir fácilmente se toma, se anota en `docs/decis
 
 ## Comandos
 
-Aún no existen: los crea M0, con estos nombres exactos, en el `package.json` de la raíz.
+Viven en el `package.json` de la raíz. Los que todavía no tienen implementación fallan a propósito y dicen qué funcionalidad los completa: `db:migrate` y `db:seed`, M0.2; `test:conversations`, M4.4.
 
 | Comando | Para qué |
 | --- | --- |
 | `pnpm dev` | API, worker y panel en local |
 | `pnpm lint` · `pnpm typecheck` · `pnpm build` | Verificación estática y compilación |
+| `pnpm format` | Corrige el formato y lo que lint sabe arreglar |
 | `pnpm test` | Pruebas unitarias |
-| `pnpm test:integration` | Pruebas contra un Postgres real |
+| `pnpm test:integration` | Compila y prueba los procesos y un Postgres real, el de `TEST_DATABASE_URL` |
 | `pnpm test:conversations` | Conversaciones de prueba del agente |
 | `pnpm db:migrate` · `pnpm db:seed` | Migraciones y restaurante de ejemplo |
 
 ## Convenciones
 
 - **Idioma:** código, tablas y ramas en inglés; documentación, commits y textos para personas en español. El bot habla español colombiano. Usa los términos del glosario de `docs/modelo-de-datos.md`.
+- **Módulos ES:** los imports relativos del servidor llevan `.js`, y las pruebas importan `jest` y `expect` de `@jest/globals`.
 - **TypeScript estricto,** sin `any`. Lo que llega de fuera (webhook, modelo, panel, variables de entorno) se valida con un esquema en la frontera.
 - **Los fallos esperados se devuelven como resultado tipado;** las excepciones quedan para lo inesperado. Nunca se traga un error en silencio.
 - **Toda llamada externa** lleva tiempo límite y pasa por una interfaz con una versión falsa para pruebas. Las pruebas no usan la red.
