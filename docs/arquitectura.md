@@ -147,7 +147,7 @@ La fase 1 atiende un restaurante, pero el código trabaja desde el principio com
 | Worker | De la conversación o el mensaje que reserva |
 | Herramientas del agente | Del contexto del turno, nunca de los argumentos del modelo |
 
-Tres capas, de la más débil a la más fuerte *(propuesta de la especificación, D-19)*:
+Tres capas, de la más débil a la más fuerte (D-19):
 
 1. **Código.** Un contexto de restaurante que todo repositorio exige. Una consulta sin restaurante falla.
 2. **Modelo de datos.** Claves foráneas compuestas con el restaurante.
@@ -166,7 +166,7 @@ Son valores iniciales, se nombran en un solo lugar de la configuración y se aju
 | Control | Valor |
 | --- | --- |
 | Turnos en paralelo | 8 en total |
-| Turnos en paralelo por restaurante | 5 (propuesta de la especificación, P-15) |
+| Turnos en paralelo por restaurante | 8 en el piloto; 5 al llegar el segundo restaurante (D-21) |
 | Transcripciones en paralelo | 4 |
 | Agrupar mensajes seguidos | 3 s, máximo 10 s |
 | Reserva de la conversación | 60 s |

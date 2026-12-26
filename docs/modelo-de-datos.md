@@ -52,12 +52,12 @@ La unicidad de «una abierta» se logra con un índice único parcial.
 
 Claves del outbox: un aviso al cliente usa pedido y estado; un mensaje del encargado, el identificador que la tableta genera por clic; la respuesta de un turno, el identificador del turno.
 
-## Seguridad a nivel de fila *(propuesta de la especificación, D-19)*
+## Seguridad a nivel de fila
 
 - Todas las tablas tienen políticas de fila por `restaurant_id`.
 - Cada transacción declara su restaurante antes de leer o escribir: `SET LOCAL app.restaurant_id`. Sin declararlo no se ve ninguna fila.
 - La aplicación se conecta con un usuario que **no** es dueño de las tablas, porque el dueño se salta las políticas. Las migraciones usan el dueño.
-- Hay pasos que ocurren antes de conocer el restaurante: ubicar el número que recibió un webhook, iniciar sesión en el panel y tomar trabajo de las colas. Cómo se permiten sin abrir el resto está en D-20.
+- Hay pasos que ocurren antes de conocer el restaurante: ubicar el número que recibió un webhook, iniciar sesión en el panel y tomar trabajo de las colas. Pasan por unas pocas funciones de Postgres que devuelven solo identificadores (D-20).
 
 ## Ciclo de vida del pedido
 
@@ -103,7 +103,8 @@ Crear un pedido directamente en `confirmed` pasa por el mismo paso 4. Modificarl
 | Comprobante recibido | `receipt_received` | Sistema, al llegar la imagen |
 | Pagado | `paid` | Encargado, con el medio usado |
 
-- Es independiente de `orders.status`: no mueve el pedido ni publica la comanda. La única relación es el pago anticipado, que retiene el pedido en `pending_approval` (P-16).
+- Es independiente de `orders.status`: no mueve el pedido ni publica la comanda. La única relación es el pago anticipado, que retiene el pedido en `pending_approval`: marcarlo pagado lo aprueba, salvo que supere $300.000 (D-22).
+- Un pedido pagado que se cancela queda `paid` y `cancelled`, con la devolución anotada en `order_events` (D-23).
 - Se puede marcar en cualquier momento, también después de `delivered`. Es un cambio condicional (`WHERE payment_status <> 'paid'`): el segundo clic no registra nada.
 - Un comprobante que llega con el pedido ya pagado no lo devuelve a `receipt_received`.
 - **Por cobrar** son los pedidos `delivered` sin pagar. **Cerrado** es entregado y pagado. Los dos se calculan; no son estados.

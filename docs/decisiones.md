@@ -4,7 +4,7 @@ Registro corto de lo decidido, lo propuesto y lo que falta. Una decisión se cam
 
 ## Aceptadas
 
-Vienen de la especificación y del lienzo de arquitectura.
+Vienen de la especificación y del lienzo de arquitectura. D-19 a D-23 se aprobaron el 26 de diciembre de 2026.
 
 | ID | Decisión | Motivo |
 | --- | --- | --- |
@@ -19,10 +19,15 @@ Vienen de la especificación y del lienzo de arquitectura.
 | D-14 | Las herramientas preparan los cambios y se aplican al cerrar el turno | Repetir un turno fallido no duplica nada |
 | D-17 | El pago es un estado aparte del pedido y no frena la cocina. Reemplaza el estado «pendiente de pago» por «por aprobar» | El cliente puede pagar antes o después de recibir |
 | D-18 | El cierre del turno exige su propia reserva vigente | Un worker lento no escribe sobre el turno de otro |
+| D-19 | Tres capas de separación entre restaurantes desde la fase 1, con seguridad a nivel de fila | Cuesta cerca de un día ahora; después obliga a revisar cada consulta |
+| D-20 | Lo que ocurre antes de conocer el restaurante (ubicar el número, iniciar sesión, tomar trabajo de las colas, vigilar) pasa por unas pocas funciones de Postgres que devuelven solo identificadores | Con políticas de fila, esas consultas no verían ninguna fila. Así la excepción es pequeña y se puede revisar |
+| D-21 | El tope de turnos por restaurante es 8 en el piloto y baja a 5 al llegar el segundo restaurante | Con un solo restaurante, 5 anularía el tope total de 8 y dejaría el pico sin margen |
+| D-22 | Con pago anticipado, marcar pagado aprueba el pedido, salvo que supere $300.000 | Evita una segunda acción; los pedidos grandes conservan su revisión |
+| D-23 | Un pedido pagado que se cancela queda pagado y cancelado, y la devolución se anota en el historial | No hace falta otro estado del pago en la fase 1 |
 
 ## Propuestas
 
-D-19 viene de la especificación, que la deja por confirmar. Las demás no están en los documentos de origen: son la recomendación para poder arrancar. Todas **se confirman antes de M0**. Al aceptarlas, pásalas a la tabla de arriba.
+No están en los documentos de origen: son la recomendación para poder arrancar. Todas **se confirman antes de M0**. Al aceptarlas, pásalas a la tabla de arriba.
 
 | ID | Propuesta | Motivo | Alternativa |
 | --- | --- | --- | --- |
@@ -33,8 +38,6 @@ D-19 viene de la especificación, que la deja por confirmar. Las demás no está
 | D-13 | Límite de 45 s por turno completo | Los límites por llamada suman más que los 60 s de la reserva: D-18 evita el daño, pero el turno se perdería y se repetiría | Renovar la reserva mientras corre |
 | D-15 | `LISTEN/NOTIFY` de Postgres para llevar eventos del worker a la API | Son procesos distintos y no hay Redis | Que la API sondee la base |
 | D-16 | La confirmación del ciclo de vida es la respuesta del turno que confirma | Cumple «un mensaje por turno» | Dos mensajes, con su costo |
-| D-19 | Las tres capas de separación entre restaurantes desde la fase 1, con seguridad a nivel de fila | Cuesta cerca de un día ahora; después obliga a revisar cada consulta | Solo código y claves compuestas, y las políticas de fila al llegar el segundo restaurante |
-| D-20 | Lo que ocurre antes de conocer el restaurante (ubicar el número, iniciar sesión, tomar trabajo de las colas, vigilar) pasa por unas pocas funciones de Postgres que devuelven solo identificadores | Con políticas de fila, esas consultas no verían ninguna fila. Así la excepción es pequeña y se puede revisar | Un segundo usuario de base de datos que se salta las políticas |
 
 **Versiones.** Se fijan en M0 con la versión estable del momento, después de leer su guía. Consultado en npm el 26 de diciembre de 2026: NestJS va en la 12 y Prisma en la 8, mientras Closy usa la 10 y la 5. Prisma 8 es muy reciente: confirma en su documentación que sirve para producción o usa la última de la serie 7.
 
@@ -56,6 +59,3 @@ D-19 viene de la especificación, que la deja por confirmar. Las demás no está
 | P-12 | Si el encargado aprueba un pedido pasadas 24 h del último mensaje, la confirmación no sale como texto libre. ¿Se usa plantilla? | M8 | Error definitivo y alerta en el panel, como dice F-19 |
 | P-13 | ¿Cuánto se conservan mensajes y datos de clientes en la base? El bucket ya tiene 30 días | M10 | No borrar nada hasta decidirlo |
 | P-14 | La especificación habla de mensajes leídos, pero `outbox_messages` solo tiene pendiente, enviado, entregado y fallido. ¿Se guarda «leído»? | M0 | Sí, como un estado más después de entregado |
-| P-15 | Con un solo restaurante, el tope de 5 por restaurante anula el de 8 en total. La carga estimada es de 2 a 5 turnos a la vez, así que el pico queda sin margen. ¿Qué valor va en el piloto? | M2 | 8 para el piloto y 5 cuando haya un segundo restaurante |
-| P-16 | Con pago anticipado, ¿marcar pagado aprueba el pedido, o el encargado hace las dos acciones? | M6 | Lo aprueba solo, salvo que también supere $300.000 |
-| P-17 | No hay estado para un pago devuelto. ¿Cómo se registra la devolución de un pedido pagado que se cancela? | M9 | Queda pagado y cancelado, con el motivo en el historial |

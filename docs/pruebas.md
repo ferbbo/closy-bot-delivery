@@ -57,7 +57,7 @@ Meta, el modelo, el transcriptor, el decisor y el bucket tienen una versión fal
 | T-38 | El mismo clic de envío del encargado, repetido, produce un solo mensaje | F-24 |
 | T-39 | Marcar pagado dos veces, también en paralelo, registra un solo pago con quién, cuándo y medio | F-28 |
 | T-40 | El pago no mueve el pedido; «Por cobrar» muestra los entregados sin pagar y los quita al marcarlos | F-28 |
-| T-41 | Con pago anticipado exigido, el pedido no llega a cocina hasta el pago; por defecto no se exige | F-28 |
+| T-41 | Con pago anticipado exigido, el pedido no llega a cocina hasta el pago, y marcarlo pagado lo aprueba salvo que supere $300.000; por defecto no se exige | F-28 |
 | T-42 | El pico de un restaurante no detiene los turnos de otro | F-26 |
 
 ## Conversaciones de prueba
