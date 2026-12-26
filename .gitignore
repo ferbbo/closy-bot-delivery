@@ -1,0 +1,27 @@
+# Dependencias y compilados
+node_modules/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+.eslintcache
+
+# Secretos y configuración local
+.env
+.env.*
+!.env.example
+credentials/
+
+# Agentes de código: solo la configuración personal queda fuera
+CLAUDE.local.md
+.claude/settings.local.json
+.claude/worktrees/
+
+# Conversaciones y audios reales de clientes: nunca al repositorio
+/datos-privados/
+
+# Sistema, editor y registros
+.DS_Store
+.idea/
+.vscode/
+*.log
