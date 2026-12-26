@@ -45,7 +45,7 @@ Una sola imagen, dos servicios en Railway.
 
 Un cambio llega a producción así: pruebas, staging con un número de prueba de Meta, migraciones con el comando previo al despliegue, y producción. Al apagarse, el worker deja de tomar conversaciones y termina las que tiene en 30 segundos. Pasado ese límite, el proceso se corta y sale con error.
 
-Los dos procesos salen de la misma imagen; el comando elige cuál arranca (`Dockerfile`). Ambos responden `GET /health` en `PORT`.
+Los dos procesos salen de la misma imagen; el comando elige cuál arranca (`Dockerfile`). Ambos responden `GET /health` en `PORT`: dice que el proceso responde, no que Postgres esté disponible. Reiniciar el proceso no arregla la base, y el webhook ya devuelve error para que Meta reintente.
 
 ## Módulos
 
@@ -80,11 +80,12 @@ apps/
       modules/             un directorio por módulo de la tabla
       panel/               controladores HTTP, sesión y SSE
       platform/            configuración, base de datos, reloj, registros, bucket
+        database/          `Database`: la única puerta a Postgres
         ai/                interfaces de modelo, transcriptor y decisor, y sus proveedores
         whatsapp/          cliente de Meta: envío, medios y firma
+    prisma/                esquema y migraciones
     test/                  integración y conversaciones
   panel/                   aplicación web estática
-prisma/                    esquema, migraciones y semillas
 docs/
 ```
 
@@ -151,9 +152,9 @@ La fase 1 atiende un restaurante, pero el código trabaja desde el principio com
 
 Tres capas, de la más débil a la más fuerte (D-19):
 
-1. **Código.** Un contexto de restaurante que todo repositorio exige. Una consulta sin restaurante falla.
+1. **Código.** Un contexto de restaurante que todo repositorio exige: `Database.withRestaurant` abre la transacción, declara el restaurante y entrega el contexto. No hay otra forma de consultar, y sin restaurante falla.
 2. **Modelo de datos.** Claves foráneas compuestas con el restaurante.
-3. **Postgres.** Seguridad a nivel de fila: cada transacción declara su restaurante. El detalle está en [modelo-de-datos.md](modelo-de-datos.md).
+3. **Postgres.** Seguridad a nivel de fila: cada transacción declara su restaurante. Si `DATABASE_URL` usa un rol que se salta las políticas, el proceso no arranca. El detalle está en [modelo-de-datos.md](modelo-de-datos.md).
 
 Los archivos van en el bucket bajo `restaurantes/{id}/`, con enlaces firmados que solo se generan para el restaurante de la sesión. El token de Meta se guarda cifrado por restaurante. Un tope de turnos por restaurante evita que el pico de uno haga esperar a los demás.
 

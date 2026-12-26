@@ -1,0 +1,151 @@
+import type { OnApplicationShutdown, OnModuleInit } from '@nestjs/common';
+import { PrismaPg } from '@prisma/adapter-pg';
+import { z } from 'zod';
+
+import { type Prisma, PrismaClient } from './generated/client.js';
+
+/** An open transaction that already declared its restaurant. Every repository asks for one. */
+export interface RestaurantContext {
+  readonly restaurantId: string;
+  readonly tx: Prisma.TransactionClient;
+}
+
+type Work<T> = (context: RestaurantContext) => Promise<T>;
+type ClaimedWork<T> = (context: RestaurantContext, id: string) => Promise<T>;
+
+const restaurantIdSchema = z.guid();
+
+/**
+ * The only way to Postgres. There is no query without a restaurant: the client is private, and what
+ * happens before the restaurant is known goes through the functions of D-20, which only return
+ * identifiers.
+ */
+export class Database implements OnModuleInit, OnApplicationShutdown {
+  private readonly prisma: PrismaClient | undefined;
+
+  /** Without a URL the process starts, but every query fails: the database has no fake version. */
+  constructor(url: string | undefined) {
+    if (url !== undefined) {
+      this.prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: url }) });
+    }
+  }
+
+  async onModuleInit(): Promise<void> {
+    if (this.prisma) {
+      await this.assertPoliciesApply();
+    }
+  }
+
+  async onApplicationShutdown(): Promise<void> {
+    await this.prisma?.$disconnect();
+  }
+
+  /** Runs the work in one short transaction, which only sees and changes that restaurant. */
+  async withRestaurant<T>(restaurantId: string, work: Work<T>): Promise<T> {
+    if (!restaurantIdSchema.safeParse(restaurantId).success) {
+      throw new Error('Falta el restaurante: ninguna consulta corre sin uno válido');
+    }
+    return this.client.$transaction(async (tx) => {
+      await declareRestaurant(tx, restaurantId);
+      return work({ restaurantId, tx });
+    });
+  }
+
+  /** Webhook: the restaurant whose number received the message. */
+  async findRestaurantByPhoneNumberId(phoneNumberId: string): Promise<string | undefined> {
+    const [row] = await this.client.$queryRaw<{ id: string | null }[]>`
+      SELECT find_restaurant_by_phone_number_id(${phoneNumberId}) AS id`;
+    return row?.id ?? undefined;
+  }
+
+  /** Panel sign-in: whose active account it is. It does not check the password. */
+  async findStaffUserByUsername(
+    username: string,
+  ): Promise<{ restaurantId: string; staffUserId: string } | undefined> {
+    const [row] = await this.client.$queryRaw<{ restaurantId: string; staffUserId: string }[]>`
+      SELECT restaurant_id AS "restaurantId", staff_user_id AS "staffUserId"
+      FROM find_staff_user_by_username(${username})`;
+    return row;
+  }
+
+  /**
+   * Locks the oldest conversation with a turn ready to run and does the work in the same
+   * transaction. The work must write its lease before it ends: that is what keeps others away.
+   */
+  claimPendingTurn<T>(
+    { now, maxConcurrentTurns }: { now: Date; maxConcurrentTurns: number },
+    work: ClaimedWork<T>,
+  ): Promise<T | undefined> {
+    return this.claim(
+      (tx) => tx.$queryRaw`
+        SELECT restaurant_id AS "restaurantId", conversation_id AS id
+        FROM lock_next_pending_turn(${now.toISOString()}::timestamptz, ${maxConcurrentTurns}::int)`,
+      work,
+    );
+  }
+
+  /** Watchdog: locks a conversation whose lease expired. The work must release it. */
+  claimExpiredTurn<T>(now: Date, work: ClaimedWork<T>): Promise<T | undefined> {
+    return this.claim(
+      (tx) => tx.$queryRaw`
+        SELECT restaurant_id AS "restaurantId", conversation_id AS id
+        FROM lock_next_expired_turn(${now.toISOString()}::timestamptz)`,
+      work,
+    );
+  }
+
+  /**
+   * Locks the next message to send, in order within its conversation. The work must move its next
+   * attempt or its status: the call to Meta comes after, with no transaction open.
+   */
+  claimOutboxMessage<T>(now: Date, work: ClaimedWork<T>): Promise<T | undefined> {
+    return this.claim(
+      (tx) => tx.$queryRaw`
+        SELECT restaurant_id AS "restaurantId", outbox_message_id AS id
+        FROM lock_next_outbox_message(${now.toISOString()}::timestamptz)`,
+      work,
+    );
+  }
+
+  private claim<T>(
+    lockNext: (tx: Prisma.TransactionClient) => Promise<{ restaurantId: string; id: string }[]>,
+    work: ClaimedWork<T>,
+  ): Promise<T | undefined> {
+    return this.client.$transaction(async (tx) => {
+      const [claimed] = await lockNext(tx);
+      if (!claimed) {
+        return undefined;
+      }
+      await declareRestaurant(tx, claimed.restaurantId);
+      return work({ restaurantId: claimed.restaurantId, tx }, claimed.id);
+    });
+  }
+
+  private get client(): PrismaClient {
+    if (!this.prisma) {
+      throw new Error('Falta DATABASE_URL: no hay base de datos configurada');
+    }
+    return this.prisma;
+  }
+
+  /**
+   * The owner of the tables and the superusers skip the row policies without any error. Starting
+   * with one of them would remove the separation between restaurants, so the process does not start.
+   */
+  private async assertPoliciesApply(): Promise<void> {
+    const [row] = await this.client.$queryRaw<{ apply: boolean | null }[]>`
+      SELECT bool_and(row_security_active(c.oid)) AS apply
+      FROM pg_class c
+      WHERE c.relnamespace = 'public'::regnamespace AND c.relkind = 'r' AND c.relname <> '_prisma_migrations'`;
+    if (row?.apply !== true) {
+      throw new Error(
+        'DATABASE_URL debe usar el rol closy_app sobre una base migrada: con el rol actual no se aplican las políticas de fila',
+      );
+    }
+  }
+}
+
+async function declareRestaurant(tx: Prisma.TransactionClient, restaurantId: string) {
+  // The third argument makes it local: it ends with the transaction, not with the connection.
+  await tx.$executeRaw`SELECT set_config('app.restaurant_id', ${restaurantId}, true)`;
+}

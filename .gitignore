@@ -25,3 +25,6 @@ CLAUDE.local.md
 .idea/
 .vscode/
 *.log
+
+# Cliente de Prisma: se genera desde prisma/schema.prisma
+apps/server/src/platform/database/generated/
