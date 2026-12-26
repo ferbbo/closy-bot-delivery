@@ -11,6 +11,31 @@ import { createTestDatabase, type TestDatabase } from './support/test-database.j
 const API = '../../dist/main.api.js';
 const WORKER = '../../dist/main.worker.js';
 const STUCK = './fixtures/stuck-process.mjs';
+const FAILING = './fixtures/failing-process.mjs';
+
+const PRODUCTION_SECRETS = {
+  WHATSAPP_APP_SECRET: 'app-secret-value',
+  WHATSAPP_WEBHOOK_VERIFY_TOKEN: 'verify-token-value',
+  GROQ_API_KEY: 'groq-key-value',
+  OPENROUTER_API_KEY: 'openrouter-key-value',
+  BUCKET_ACCESS_KEY_ID: 'bucket-id-value',
+  BUCKET_SECRET_ACCESS_KEY: 'bucket-key-value',
+  SESSION_SECRET: 'session-secret-value',
+  CREDENTIALS_ENCRYPTION_KEY: 'encryption-key-value',
+};
+
+const PRODUCTION_SERVICES = {
+  WHATSAPP_API_URL: 'https://graph.example.com',
+  WHATSAPP_API_VERSION: 'v1',
+  AGENT_MODEL: 'agent',
+  AGENT_FALLBACK_MODEL: 'fallback',
+  TRANSCRIBER_MODEL: 'transcriber',
+  INJECTION_GUARD_MODEL: 'guard',
+  DECIDER_MODEL: 'decider',
+  BUCKET_ENDPOINT: 'https://bucket.example.com',
+  BUCKET_REGION: 'auto',
+  BUCKET_NAME: 'closy',
+};
 
 interface RunningProcess {
   child: ChildProcess;
@@ -161,6 +186,40 @@ describe('api and worker processes', () => {
     child.kill('SIGTERM');
 
     expect((await exit).code).toBe(1);
-    expect(output()).toContain('300 ms');
+    expect(output()).toContain('duration_ms=300');
+  });
+
+  it('T-32: a failure leaves no customer text, phones or secrets in the logs', async () => {
+    const port = await freePort();
+    const url = `http://localhost:${port.toString()}`;
+    const { exit, output } = start(FAILING, {
+      NODE_ENV: 'production',
+      PORT: port.toString(),
+      DATABASE_URL: db.appUrl,
+      ...PRODUCTION_SERVICES,
+      ...PRODUCTION_SECRETS,
+      FAILURE_PHONE: '573001234567',
+      FAILURE_TEXT: `quiero dos hamburguesas, soy 573001234567 ${Object.values(PRODUCTION_SECRETS).join(' ')}`,
+    });
+    await waitForHealth(port);
+
+    await fetch(`${url}/handled`);
+    expect((await fetch(`${url}/unhandled`)).status).toBe(500);
+    await fetch(`${url}/lost`).catch(() => undefined);
+
+    expect((await exit).code).toBe(1);
+    const records = output()
+      .trimEnd()
+      .split('\n')
+      .map((line) => JSON.parse(line) as Record<string, unknown>);
+    expect(records.filter(({ level }) => level === 'error')).toMatchObject([
+      { context: 'FailingController', phone: '***4567', error: { name: 'Error' } },
+      { context: 'ExceptionsHandler', error: { name: 'Error' } },
+      { context: 'api', message: 'Error sin atender: el proceso se cierra' },
+    ]);
+    for (const hidden of ['hamburguesas', '573001234567', ...Object.values(PRODUCTION_SECRETS)]) {
+      expect(output()).not.toContain(hidden);
+    }
+    expect(output()).toContain('failing-process.mjs');
   });
 });

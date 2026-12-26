@@ -13,6 +13,14 @@ Qué se demuestra antes de dar un módulo por terminado. Cada `T-xx` nombra un c
 
 Meta, el modelo, el transcriptor, el decisor y el bucket tienen una versión falsa que también sabe fallar: tiempo agotado, 429, 5xx y respuesta inválida.
 
+| Para probar… | Usa |
+| --- | --- |
+| Código que llama a un servicio externo | `FakeLanguageModel`, `FakeTranscriber`, `FakeDecider`, `FakeInjectionGuard`, `FakeWhatsAppClient` o `FakeBucket`, junto a cada interfaz. `answerNext` y `failNext` preparan lo que sigue; `requests` guarda lo recibido |
+| El cliente real de Meta | `FakeGraphApi`, un servidor local con los mismos fallos, en `test/support/meta/` |
+| El webhook | `inboundMessage`, `deliveryStatus` y `signWebhook`, en la misma carpeta |
+| Lo que depende de la hora | `FakeClock` |
+| Los registros | Un `LogWriter` con `write`, que recibe cada línea |
+
 ## Pruebas obligatorias
 
 | ID | Qué demuestra | Cubre |

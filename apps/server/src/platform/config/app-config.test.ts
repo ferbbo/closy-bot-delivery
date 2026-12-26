@@ -3,7 +3,7 @@ import { parseEnv } from 'node:util';
 
 import { describe, expect, it } from '@jest/globals';
 
-import { APP_CONFIG_VARIABLES, parseAppConfig } from './app-config.js';
+import { APP_CONFIG_VARIABLES, parseAppConfig, secretsOf } from './app-config.js';
 
 const ENV_EXAMPLE = new URL('../../../../../.env.example', import.meta.url);
 
@@ -88,6 +88,13 @@ describe('parseAppConfig', () => {
     ]);
   });
 
+  it('rejects in production a secret too short to be hidden in the logs', () => {
+    expect(problemsOf({ ...PRODUCTION_ENV, SESSION_SECRET: 'corto' })).toEqual([
+      expect.stringMatching(/^SESSION_SECRET: (?!.*corto)/),
+    ]);
+    expect(problemsOf({ NODE_ENV: 'development', SESSION_SECRET: 'corto' })).toEqual([]);
+  });
+
   it('reports every problem at once and never the received value', () => {
     const problems = problemsOf({
       NODE_ENV: 'development',
@@ -97,6 +104,31 @@ describe('parseAppConfig', () => {
 
     expect(problems).toHaveLength(2);
     expect(problems.join('\n')).not.toContain('secret');
+  });
+});
+
+describe('secretsOf', () => {
+  it('returns every secret that is configured', () => {
+    const result = parseAppConfig(PRODUCTION_ENV);
+    const secrets = result.ok ? secretsOf(result.config) : [];
+
+    expect(secrets.sort()).toEqual(
+      [
+        PRODUCTION_ENV.DATABASE_URL,
+        'access-key',
+        'app-secret',
+        'encryption-key',
+        'groq-key',
+        'openrouter-key',
+        'secret-key',
+        'session-secret',
+        'verify-token',
+      ].sort(),
+    );
+  });
+
+  it('leaves out the ones that are missing in local', () => {
+    expect(secretsOf({ NODE_ENV: 'test', PORT: 3000, LOG_LEVEL: 'info' })).toEqual([]);
   });
 });
 

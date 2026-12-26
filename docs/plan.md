@@ -149,9 +149,9 @@ Ninguna pregunta abierta detiene M0: P-03, P-04, P-05 y P-14 tienen respuesta pr
 
 **M0.3 · Plataforma y versiones falsas**
 
-- [ ] Reloj inyectable
-- [ ] Interfaces y versiones falsas de los servicios externos, que también saben fallar
-- [ ] Registros estructurados con datos enmascarados
+- [x] Reloj inyectable
+- [x] Interfaces y versiones falsas de los servicios externos, que también saben fallar
+- [x] Registros estructurados con datos enmascarados
 
 **Pruebas** T-32.
 

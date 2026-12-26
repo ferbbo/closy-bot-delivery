@@ -8,6 +8,7 @@ import {
   DATABASE_LOCK_LIMIT_MS,
   DATABASE_STATEMENT_LIMIT_MS,
 } from '../config/limits.js';
+import { SafeError } from '../logging/safe-error.js';
 import { type Prisma, PrismaClient } from './generated/client.js';
 
 /** An open transaction that already declared its restaurant. Every repository asks for one. */
@@ -58,7 +59,7 @@ export class Database implements OnModuleInit, OnApplicationShutdown {
   /** Runs the work in one short transaction, which only sees and changes that restaurant. */
   async withRestaurant<T>(restaurantId: string, work: Work<T>): Promise<T> {
     if (!restaurantIdSchema.safeParse(restaurantId).success) {
-      throw new Error('Falta el restaurante: ninguna consulta corre sin uno válido');
+      throw new SafeError('Falta el restaurante: ninguna consulta corre sin uno válido');
     }
     return this.client.$transaction(async (tx) => {
       await declareRestaurant(tx, restaurantId);
@@ -138,7 +139,7 @@ export class Database implements OnModuleInit, OnApplicationShutdown {
 
   private get client(): PrismaClient {
     if (!this.prisma) {
-      throw new Error('Falta DATABASE_URL: no hay base de datos configurada');
+      throw new SafeError('Falta DATABASE_URL: no hay base de datos configurada');
     }
     return this.prisma;
   }
@@ -153,7 +154,7 @@ export class Database implements OnModuleInit, OnApplicationShutdown {
       FROM pg_class c
       WHERE c.relnamespace = 'public'::regnamespace AND c.relkind = 'r' AND c.relname <> '_prisma_migrations'`;
     if (row?.apply !== true) {
-      throw new Error(
+      throw new SafeError(
         'DATABASE_URL debe usar el rol closy_app sobre una base migrada: con el rol actual no se aplican las políticas de fila',
       );
     }
