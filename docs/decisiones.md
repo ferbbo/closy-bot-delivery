@@ -4,7 +4,7 @@ Registro corto de lo decidido, lo propuesto y lo que falta. Una decisión se cam
 
 ## Aceptadas
 
-D-01 a D-08, D-14, D-17 y D-18 vienen de la especificación y del lienzo de arquitectura. Las demás se aprobaron el 26 de diciembre de 2026.
+D-01 a D-08, D-14, D-17 y D-18 vienen de la especificación y del lienzo de arquitectura. D-09 a D-25 se aprobaron el 26 de diciembre de 2026. D-26 a D-31 las tomó M0.1: son fáciles de revertir y ferbbo no las ha revisado.
 
 | ID | Decisión | Motivo |
 | --- | --- | --- |
@@ -33,12 +33,18 @@ D-01 a D-08, D-14, D-17 y D-18 vienen de la especificación y del lienzo de arqu
 | D-23 | Un pedido pagado que se cancela queda pagado y cancelado, y la devolución se anota en el historial | No hace falta otro estado del pago en la fase 1 |
 | D-24 | Se construye por lotes, en paralelo solo a partir de un contrato común. Cada funcionalidad es un pull request que se fusiona al pasar los controles de [plan.md](plan.md) | Varias tareas avanzan a la vez sin pisarse |
 | D-25 | El modelo de quince tablas de [modelo-de-datos.md](modelo-de-datos.md) es la base de la primera migración | La especificación lo dejaba pendiente de revisión. Sin datos reales, un cambio es otra migración |
+| D-26 | NestJS 12, Jest 30, ESLint 10, React 19 y Vite 8. TypeScript se queda en la 6 | Son las estables del 26 de diciembre de 2026. `ts-jest` y `typescript-eslint` todavía no admiten TypeScript 7 |
+| D-27 | El servidor usa módulos ES, y Jest corre con `--experimental-vm-modules` | NestJS 12 solo publica módulos ES. Se probó con Jest en Node 22 y 24. La alternativa, NestJS 11, ya está en mantenimiento |
+| D-28 | Node 24 en la imagen y la CI; se admite desde la 22.18 en local. pnpm 10.28 | Las dos son LTS. La 22 y ese pnpm son los del entorno donde corren las tareas programadas |
+| D-29 | `zod` valida lo que llega de fuera, empezando por la configuración. `pg` es el cliente directo de Postgres | `AGENTS.md` pide esquemas en la frontera. `pg` lo usan las pruebas de integración y lo necesita `LISTEN/NOTIFY` (D-15) |
+| D-30 | Con `NODE_ENV=production` toda la configuración es obligatoria; en local, solo `NODE_ENV` | En local las versiones falsas reemplazan los servicios. `NODE_ENV` no tiene valor por defecto: suponer «development» saltaría los controles de producción |
+| D-31 | El `worker` también abre un puerto HTTP, solo para `/health` | El chequeo de salud es igual para los dos procesos. En local usa el 3001 |
 
 ## Propuestas
 
 No hay ninguna sin confirmar. Una nueva se anota aquí con ID, propuesta, motivo y alternativa, y pasa a la tabla de arriba al aceptarse.
 
-**Versiones.** Se fijan en M0 con la versión estable del momento, después de leer su guía. Consultado en npm el 26 de diciembre de 2026: NestJS va en la 12 y Prisma en la 8, mientras Closy usa la 10 y la 5. Prisma 8 es muy reciente: confirma en su documentación que sirve para producción o usa la última de la serie 7.
+**Versiones.** M0.1 fijó las suyas en D-26 y D-28. Falta la de Prisma, que fija M0.2: en npm va en la 8 el 26 de diciembre de 2026, mientras Closy usa la 5. Prisma 8 es muy reciente: confirma en su documentación que sirve para producción o usa la última de la serie 7.
 
 ## Preguntas abiertas
 

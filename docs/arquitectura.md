@@ -43,7 +43,9 @@ Una sola imagen, dos servicios en Railway.
 | Postgres | Datos y las dos colas, por la red privada |
 | Bucket | Comprobantes y audios, con retención de 30 días |
 
-Un cambio llega a producción así: pruebas, staging con un número de prueba de Meta, migraciones con el comando previo al despliegue, y producción. Al apagarse, el worker deja de tomar conversaciones y termina las que tiene en 30 segundos.
+Un cambio llega a producción así: pruebas, staging con un número de prueba de Meta, migraciones con el comando previo al despliegue, y producción. Al apagarse, el worker deja de tomar conversaciones y termina las que tiene en 30 segundos. Pasado ese límite, el proceso se corta y sale con error.
+
+Los dos procesos salen de la misma imagen; el comando elige cuál arranca (`Dockerfile`). Ambos responden `GET /health` en `PORT`.
 
 ## Módulos
 
@@ -73,8 +75,8 @@ Reglas entre módulos:
 apps/
   server/
     src/
-      main.api.ts          arranque del proceso api
-      main.worker.ts       arranque del proceso worker
+      main.api.ts          arranque del proceso api, con api.module.ts
+      main.worker.ts       arranque del proceso worker, con worker.module.ts
       modules/             un directorio por módulo de la tabla
       panel/               controladores HTTP, sesión y SSE
       platform/            configuración, base de datos, reloj, registros, bucket
