@@ -20,10 +20,10 @@ Contrato interno, copiado literalmente de `docs/plan.md` y `docs/pruebas.md` (M0
 
 Ruta: todas en línea; las piezas dependen unas de otras. Riesgo: puntos 1 y 2 (migración, y guarda de separación entre restaurantes), así que lleva verificador independiente.
 
-- [x] **T1** (S1): dependencias de Prisma, esquema y migración. `migrate diff` sin diferencias.
-- [x] **T2** (S2, S3, S6 a S8): `Database`, arranque que exige `closy_app` y pruebas. RED: 5 suites fallidas por módulos ausentes. GREEN: 139 pruebas.
-- [x] **T3** (S4, S5): semilla, `compose.yaml` y plantilla de pruebas por archivo.
-- [ ] **T4** (S1 a S8): documentos, verificador, RDD, CI y fusión.
+- [x] **T1** (S1): dependencias de Prisma, esquema y migración. `migrate diff` sin diferencias. Commits `2e0e1f6`, `c60fe2c` y `e055974`.
+- [x] **T2** (S2, S3, S6 a S8): `Database`, arranque que exige `closy_app` y pruebas. RED: 5 suites fallidas por módulos ausentes. GREEN: 139 pruebas, 144 al cierre. Commits `c60fe2c`, `588f206` y `e055974`.
+- [x] **T3** (S4, S5): semilla, `compose.yaml` y plantilla de pruebas por archivo. Commits `c60fe2c` y `ab75a3e`.
+- [x] **T4** (S1 a S8): documentos, verificador (L8) y RDD (L9). La CI y la fusión se ven en el pull request 3.
 
 ## Log
 
@@ -52,3 +52,20 @@ Ruta: todas en línea; las piezas dependen unas de otras. Riesgo: puntos 1 y 2 (
 - **L6.** `.env.example` no se leyó ni se editó: los permisos de la sesión lo niegan. No hay variables nuevas. El README dice qué poner en `DATABASE_URL` y `DATABASE_MIGRATION_URL`; si el ejemplo trae otros valores, ferbbo puede igualarlos.
 - **L7.** Para las que siguen. M2.1: `claimPendingTurn` cuenta como en curso las reservas vencidas hasta que el vigilante las suelta con `claimExpiredTurn`; cerrar conversaciones inactivas (P-07) necesitará su propia función. M8: `claimOutboxMessage` no marca nada, y mover `next_attempt_at` sirve de reserva. M9.1: los accesos se crean como dueño, y la semilla deja una credencial que ninguna clave cumple. M10.2: la imagen ya trae el CLI de Prisma (lo arrastra `@prisma/client`), pero no `prisma/` ni `prisma.config.ts`, que necesita el comando previo al despliegue; y hay que poner la clave de `closy_app`.
 - **L8.** Verificador independiente sobre `588f206`: S1 a S8 pasan, sin bloqueantes. Probó también 12 workers sobre 120 conversaciones y 12 emisores sobre 150 mensajes, sin exceder topes, duplicar ni desordenar. Se corrigieron cuatro observaciones, con su prueba en rojo primero salvo la tercera: un worker caído al tomar trabajo dejaba a los demás esperando sin límite y agotaba las conexiones (ahora Postgres corta); el permiso sobre el esquema era solo el que tiene todo el mundo; la migración exigía permiso para crear roles aunque `closy_app` ya existiera; y la aplicación podía cambiar su fila de `restaurants`. Queda anotado para el futuro: la revisión de arranque solo mira tablas, así que una vista que se salte las políticas no la detiene.
+- **L9.** RDD por commit. `2e0e1f6`: medio, bajo el presupuesto. `c60fe2c`: alto, requiere revisión. La rama entera hasta `e055974`: alto, no cabe en el revisor (`lens_context_budget_exceeded`). Se revisó en cuatro tramos de ramas solo locales, en orden de dependencia y con el mismo árbol final que `e055974`:
+
+  | Revisión | Contenido | Resultado |
+  | --- | --- | --- |
+  | `review-877725d065a4aea1` | Dependencias y lockfile | Aprobada y confirmada, sin hallazgos |
+  | `review-284dc914bfd5a214` | Esquema, migración y su documento | Aprobada y confirmada, 7 observaciones |
+  | `review-720d70fcdc45d722` | `Database`, arranque y pruebas | Aprobada y confirmada, 7 observaciones |
+  | `review-61a1791867addd28` | Semilla, Postgres local y documentos | Aprobada y confirmada, 7 observaciones |
+  | `review-c658c21cc2bc8339` | `c60fe2c`, por error de la ronda al elegir el commit | Aprobada y confirmada, sin hallazgos |
+
+  Revisado hasta `e055974`. Después solo cambia este documento.
+- **L10.** Observaciones sin bloqueo que quedan abiertas:
+  - **M8:** el orden del outbox sale de una secuencia que se asigna al insertar, no al confirmar. Quien encola debe bloquear antes la fila de la conversación; si no, dos escritores a la vez pueden cruzar el orden.
+  - **M2.1:** `claimPendingTurn` cuenta bien solo con el aislamiento por defecto, `READ COMMITTED`, que es el que usa `Database`. Un vigilante caído deja ocupado el tope con reservas vencidas: conviene alertarlo. Medir en M10.1 la toma de turnos con un restaurante saturado.
+  - **M10.2:** `closy_app` es del servidor, no de la base: staging y producción deben estar en servidores distintos. Con Postgres caído al arrancar, el proceso sale con error y depende del reinicio de Railway.
+  - **Pruebas:** dos corridas a la vez contra el mismo servidor se pisan la plantilla; usa otra base en `TEST_DATABASE_URL`. Faltan `try/finally` en tres `ROLLBACK` y comprobar en `pg_stat_activity` que las conexiones se cierran.
+  - **Semilla:** los identificadores salen del orden de los datos. Si se cambia la lista, hay que recrear la base local.
