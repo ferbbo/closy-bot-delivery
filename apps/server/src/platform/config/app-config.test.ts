@@ -88,6 +88,13 @@ describe('parseAppConfig', () => {
     ]);
   });
 
+  it('rejects in production a secret too short to be hidden in the logs', () => {
+    expect(problemsOf({ ...PRODUCTION_ENV, SESSION_SECRET: 'corto' })).toEqual([
+      expect.stringMatching(/^SESSION_SECRET: (?!.*corto)/),
+    ]);
+    expect(problemsOf({ NODE_ENV: 'development', SESSION_SECRET: 'corto' })).toEqual([]);
+  });
+
   it('reports every problem at once and never the received value', () => {
     const problems = problemsOf({
       NODE_ENV: 'development',

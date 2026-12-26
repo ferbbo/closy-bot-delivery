@@ -1,7 +1,7 @@
 export const HIDDEN = '[oculto]';
 
-/** Shorter values are too common: hiding them would also hide ordinary words. */
-const MINIMUM_SECRET_LENGTH = 8;
+/** Hiding shorter values would also hide ordinary words, so production does not accept them. */
+export const MINIMUM_SECRET_LENGTH = 8;
 
 const UUID = '[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}';
 const IS_UUID = new RegExp(`^${UUID}$`, 'i');
@@ -23,7 +23,10 @@ export type Redact = (text: string) => string;
 
 /** Last line of defense for free text. What reaches it should already be free of customer data. */
 export function createRedactor(secrets: readonly string[]): Redact {
-  const known = secrets.filter((secret) => secret.length >= MINIMUM_SECRET_LENGTH);
+  // The longest go first, in case one contains another.
+  const known = secrets
+    .filter((secret) => secret.length >= MINIMUM_SECRET_LENGTH)
+    .sort((a, b) => b.length - a.length);
   return (text) => {
     let result = text;
     for (const secret of known) {

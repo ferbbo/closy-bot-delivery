@@ -43,15 +43,19 @@ export function describeError(
   };
 }
 
-/** The stack starts with the message, which may imitate a frame: without it there is no way to cut. */
-function stackFrames({ message, stack }: Error): string[] {
-  const start = stack?.indexOf(message) ?? -1;
-  if (stack === undefined || start === -1 || message === '') {
-    return [];
-  }
-  return stack
-    .slice(start + message.length)
-    .split('\n')
+/** The message may imitate a frame, so only what comes after it counts as the stack. */
+function stackFrames(error: Error): string[] {
+  return linesAfterMessage(error)
     .filter((line) => STACK_FRAME.test(line))
     .map((line) => line.trim());
+}
+
+/** Empty if the message changed after the error was created: there is no way to know where it ends. */
+function linesAfterMessage({ name, message, stack = '' }: Error): string[] {
+  if (message === '') {
+    const [header, ...lines] = stack.split('\n');
+    return header === name || header === `${name}: ` ? lines : [];
+  }
+  const start = stack.indexOf(message);
+  return start === -1 ? [] : stack.slice(start + message.length).split('\n');
 }

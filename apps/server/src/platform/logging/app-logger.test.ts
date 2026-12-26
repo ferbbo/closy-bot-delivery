@@ -18,7 +18,7 @@ function setUp({ json = true, level = 'debug' as const } = {}) {
     clock: new FakeClock('2026-12-31T22:00:00Z'),
     level,
     json,
-    secrets: [SECRET],
+    secrets: [SECRET.slice(0, 8), SECRET],
     write: (line) => lines.push(line),
   });
   return {
@@ -169,6 +169,7 @@ describe('T-32: logs carry no customer text, complete phones or secrets', () => 
     for (const secret of [SECRET, 'abc.def-123', 'EAAGm0PX4ZCpsBAKZCtoken123', 'hunter2']) {
       expect(output()).not.toContain(secret);
     }
+    expect(output()).not.toContain(SECRET.slice(8));
     expect(output()).toContain('db.internal');
   });
 
@@ -200,8 +201,19 @@ describe('T-32: logs carry no customer text, complete phones or secrets', () => 
     const renamed = new Error(`Hola\n${frame}`);
     renamed.message = 'otro';
     logger.error('Falló', {}, renamed);
+    const emptied = new Error(`Hola\n${frame}`);
+    emptied.message = '';
+    logger.error('Falló', {}, emptied);
 
     expect(output()).not.toContain('hamburguesas');
+  });
+
+  it('says where an error without a message happened', () => {
+    const { logger, output } = setUp();
+
+    logger.error('Falló', {}, new Error());
+
+    expect(output()).toContain('app-logger.test');
   });
 
   it('keeps the message of the errors that carry no data', () => {
@@ -229,6 +241,8 @@ describe('T-32: logs carry no customer text, complete phones or secrets', () => 
     const { nest, output } = setUp({ json });
 
     nest.error(new Error(CUSTOMER_TEXT), 'ExceptionsHandler');
+    nest.error(CUSTOMER_TEXT, 'ExceptionsHandler');
+    nest.fatal(CUSTOMER_TEXT);
     nest.error('Falló', `Error: ${CUSTOMER_TEXT}\n    at x`, 'Router');
     nest.warn({ body: CUSTOMER_TEXT }, 'Router');
     nest.log('Falló', CUSTOMER_TEXT);

@@ -6,8 +6,8 @@ import { HIDDEN } from './redact.js';
 const CONTEXT_NAME = /^\w{1,60}$/;
 
 /**
- * Receives what NestJS logs on its own. Its texts are written as they come, already cleaned; an
- * error or an object never shows its content, because it may include a request.
+ * Receives what NestJS logs on its own. Its notices are written already cleaned; an error or an
+ * object never shows its content, because it may include a request.
  */
 export class NestLogger implements LoggerService {
   constructor(private readonly writer: LogWriter) {}
@@ -43,11 +43,9 @@ export class NestLogger implements LoggerService {
     if (message instanceof Error) {
       this.writer.write({ level, message: 'Error inesperado', context, error: message });
     } else {
-      this.writer.write({
-        level,
-        message: typeof message === 'string' ? message : HIDDEN,
-        context,
-      });
+      // An error that arrives as text may be a value that someone threw.
+      const isNotice = typeof message === 'string' && level !== 'error' && level !== 'fatal';
+      this.writer.write({ level, message: isNotice ? message : HIDDEN, context });
     }
   }
 }

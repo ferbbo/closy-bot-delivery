@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { MINIMUM_SECRET_LENGTH } from '../logging/redact.js';
+
 /**
  * Startup contract of the api and worker processes. A new variable is added here and in
  * `.env.example`, in the same commit; a test keeps both lists equal.
@@ -14,22 +16,20 @@ const processVariables = {
 const text = z.string();
 const httpUrl = z.url({ protocol: /^https?$/ });
 
-/** Their values never appear in the logs. A new secret goes here, not in the list below. */
-const secretVariables = {
+/** Their values never appear in the logs. A new secret goes here, not in `serviceVariables`. */
+const secretVariables = (secret: z.ZodString) => ({
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
-  WHATSAPP_APP_SECRET: text,
-  WHATSAPP_WEBHOOK_VERIFY_TOKEN: text,
-  GROQ_API_KEY: text,
-  OPENROUTER_API_KEY: text,
-  BUCKET_ACCESS_KEY_ID: text,
-  BUCKET_SECRET_ACCESS_KEY: text,
-  SESSION_SECRET: text,
-  CREDENTIALS_ENCRYPTION_KEY: text,
-};
+  WHATSAPP_APP_SECRET: secret,
+  WHATSAPP_WEBHOOK_VERIFY_TOKEN: secret,
+  GROQ_API_KEY: secret,
+  OPENROUTER_API_KEY: secret,
+  BUCKET_ACCESS_KEY_ID: secret,
+  BUCKET_SECRET_ACCESS_KEY: secret,
+  SESSION_SECRET: secret,
+  CREDENTIALS_ENCRYPTION_KEY: secret,
+});
 
-/** Required in production; optional elsewhere, where fake versions stand in for them. */
 const serviceVariables = {
-  ...secretVariables,
   WHATSAPP_API_URL: httpUrl,
   WHATSAPP_API_VERSION: text,
   AGENT_MODEL: text,
@@ -42,13 +42,16 @@ const serviceVariables = {
   BUCKET_NAME: text,
 };
 
-const productionSchema = z.object({ ...processVariables, ...serviceVariables });
-const localSchema = productionSchema.partial(
-  Object.fromEntries(Object.keys(serviceVariables).map((name) => [name, true])) as Record<
-    keyof typeof serviceVariables,
-    true
-  >,
-);
+/** Services are required in production; elsewhere they are optional, because fakes replace them. */
+const productionSchema = z.object({
+  ...processVariables,
+  ...secretVariables(text.min(MINIMUM_SECRET_LENGTH)),
+  ...serviceVariables,
+});
+const localSchema = z.object({
+  ...processVariables,
+  ...z.object({ ...secretVariables(text), ...serviceVariables }).partial().shape,
+});
 
 export type AppConfig = z.infer<typeof localSchema>;
 
@@ -58,9 +61,8 @@ export const APP_CONFIG_VARIABLES = Object.keys(productionSchema.shape);
 
 /** The secret values of a configuration, for the logs to hide. */
 export function secretsOf(config: AppConfig): string[] {
-  return (Object.keys(secretVariables) as (keyof typeof secretVariables)[]).flatMap(
-    (name) => config[name] ?? [],
-  );
+  const names = Object.keys(secretVariables(text)) as (keyof ReturnType<typeof secretVariables>)[];
+  return names.flatMap((name) => config[name] ?? []);
 }
 
 export function parseAppConfig(env: Record<string, string | undefined>): AppConfigResult {

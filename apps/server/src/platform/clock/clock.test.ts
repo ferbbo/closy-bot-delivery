@@ -36,5 +36,8 @@ describe('FakeClock', () => {
 
   it('rejects a time that does not exist', () => {
     expect(() => new FakeClock('mañana')).toThrow('Hora inválida');
+    expect(() => {
+      new FakeClock('2026-12-31T22:00:00Z').advance(NaN);
+    }).toThrow('Hora inválida');
   });
 });

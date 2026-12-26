@@ -22,6 +22,6 @@ export class FakeClock extends Clock {
   }
 
   advance(milliseconds: number): void {
-    this.time += milliseconds;
+    this.set(new Date(this.time + milliseconds));
   }
 }
