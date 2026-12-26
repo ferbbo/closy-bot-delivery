@@ -32,6 +32,7 @@ D-01 a D-08, D-14, D-17 y D-18 vienen de la especificación y del lienzo de arqu
 | D-22 | Con pago anticipado, marcar pagado aprueba el pedido, salvo que supere $300.000 | Evita una segunda acción; los pedidos grandes conservan su revisión |
 | D-23 | Un pedido pagado que se cancela queda pagado y cancelado, y la devolución se anota en el historial | No hace falta otro estado del pago en la fase 1 |
 | D-24 | Se construye por lotes, en paralelo solo a partir de un contrato común. Cada funcionalidad es un pull request que se fusiona al pasar los controles de [plan.md](plan.md) | Varias tareas avanzan a la vez sin pisarse |
+| D-25 | El modelo de quince tablas de [modelo-de-datos.md](modelo-de-datos.md) es la base de la primera migración | La especificación lo dejaba pendiente de revisión. Sin datos reales, un cambio es otra migración |
 
 ## Propuestas
 

@@ -1,6 +1,6 @@
 # Modelo de datos
 
-Quince tablas de Postgres en cuatro áreas. La especificación marca este modelo como **pendiente de revisión**: confírmalo en M0, antes de la primera migración.
+Quince tablas de Postgres en cuatro áreas. El modelo se aprobó el 26 de diciembre de 2026 para crear la primera migración (D-25).
 
 ## Reglas
 
