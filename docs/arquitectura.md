@@ -15,7 +15,7 @@ flowchart LR
     I[(messages)]
     CV[(conversations)]
     O[(outbox_messages)]
-    D[(pedidos, catálogo, zonas)]
+    D[(pedidos, pago, catálogo, zonas)]
   end
   subgraph WK[Proceso worker]
     T[Ejecutor de turnos]
@@ -54,7 +54,7 @@ Un cambio llega a producción así: pruebas, staging con un número de prueba de
 | `agent` | Bucle del modelo con herramientas y guarda de salida | Nada directamente | `catalog`, `cart`, `orders`, `escalation` |
 | `catalog` | Menú, disponibilidad, horario, zonas y tarifas | `products`, `modifier_groups`, `modifiers`, `delivery_zones` | — |
 | `cart` | Ítems, dirección, tarifa y total calculado | `carts` | `catalog`, `orders` |
-| `orders` | Única máquina de estados e historial | `orders`, `order_items`, `order_events` | `kitchen`, `outbox` |
+| `orders` | Única máquina de estados, estado del pago e historial | `orders`, `order_items`, `order_events` | `kitchen`, `outbox` |
 | `kitchen` | Publica y actualiza la comanda detrás de un destino intercambiable | `kitchen_tickets` | — |
 | `escalation` | Motivos, pausa y devolución al bot | `conversations` (modo, motivo, encargado) | `outbox` |
 | `outbox` | Encola y envía con orden y reintentos | `outbox_messages`, `messages` (salientes) | — |
@@ -97,18 +97,17 @@ docs/
 5. **Corre el turno:** transcribe, aplica guardas y llama al agente. Sin transacción abierta.
 6. **Cierra de una vez:** carrito, pedido y respuesta al outbox en una sola transacción.
 
-Los pasos 1 a 3 son una sola transacción del proceso `api`, que responde 200 en milisegundos. Si Postgres no responde, el webhook devuelve error y Meta reintenta.
+El restaurante sale del identificador del número que recibió el mensaje. Los pasos 1 a 3 son una sola transacción del proceso `api`, que responde 200 en milisegundos. Si Postgres no responde, el webhook devuelve error y Meta reintenta.
 
 - **Orden.** El turno lee todos los mensajes pendientes en orden de llegada. Uno que entra mientras corre queda pendiente y dispara el turno siguiente.
 - **Reintentos.** Hasta 3 intentos con espera creciente. Al tercer fallo la conversación pasa al encargado y el cliente recibe un único aviso.
 - **Caídas.** La reserva vence a los 60 segundos y otro worker retoma. Confirmar el pedido lleva una clave única por carrito.
 
-**La reserva y la duración del turno** *(propuesta, D-13)*. Con los límites por llamada de abajo, un turno lento puede pasar de 60 segundos: otro worker lo tomaría y habría dos turnos vivos. Por eso:
+**Nada se escribe durante el turno (D-14).** Las herramientas preparan sus cambios y se aplican en la transacción de cierre. Un turno que falla y se repite vuelve a pagar las llamadas al modelo, pero no duplica nada. La única excepción es la transcripción, que se guarda antes para no pagarla dos veces.
 
-- El turno completo tiene un límite de 45 segundos, y cada llamada recibe lo que quede de ese presupuesto.
-- Cada reserva lleva un identificador propio. La transacción de cierre exige que siga vigente; si no, descarta todo.
+**El cierre exige su propia reserva (D-18).** Cada reserva lleva un identificador. Si otro worker ya reservó la conversación, el cierre no coincide con ninguna fila y el turno lento se deshace entero.
 
-**Los efectos de las herramientas** *(propuesta, D-14)*. Las herramientas que escriben preparan el cambio durante el turno y se aplican en la transacción de cierre. Así un turno que falla y se repite no agrega dos veces el mismo plato.
+**Límite del turno completo** *(propuesta, D-13)*. Los límites por llamada de abajo pueden sumar más de 60 segundos. La reserva evita el daño, pero el trabajo se perdería y se repetiría. Por eso el turno tiene 45 segundos en total y cada llamada recibe lo que quede.
 
 ## Cola de salida: outbox
 
@@ -116,13 +115,45 @@ Los pasos 1 a 3 son una sola transacción del proceso `api`, que responde 200 en
 2. El emisor toma el más antiguo de cada conversación, para no cruzar el orden.
 3. Envía a Meta, una llamada por mensaje, con límite de 10 segundos.
 4. Marca enviado y guarda el id que devuelve Meta.
-5. El webhook de estado marca entregado o fallido.
+5. El webhook de estado marca entregado o fallido. El estado solo avanza: uno repetido o atrasado no pisa uno más nuevo.
 
 - **Reintentos:** ante un 429, un 5xx o silencio, a los 2 s, 10 s, 1 min y 5 min. Tras el quinto intento queda fallido y suena una alerta en el panel.
 - **Errores definitivos:** número inválido o ventana de 24 horas vencida. Fallido de inmediato, sin reintentos.
 - **Duplicados:** la clave única impide escribir dos veces el mismo mensaje. Si el proceso cae entre enviar y marcar, el envío puede repetirse; ese riesgo se acepta en la fase 1.
 
 Los mensajes del encargado y los avisos de pedido salen por esta misma tabla.
+
+## Qué absorbe cada repetición
+
+Tres mecanismos: claves únicas (`INSERT … ON CONFLICT DO NOTHING`), cambios condicionales (`UPDATE … WHERE estado = …`) y una sola transacción al cerrar cada turno. No hace falta una tabla aparte.
+
+| Qué se repite | La segunda vez |
+| --- | --- |
+| Meta reenvía un mensaje | No se inserta; responde 200 y nada más |
+| Los estados de entrega llegan repetidos o desordenados | Un estado viejo no pisa uno nuevo |
+| El cliente dice «sí» dos veces | El bot responde que ese pedido ya quedó confirmado |
+| Dos encargados tocan el mismo botón, o la tableta reintenta | El panel avisa que ya estaba hecho y quién lo hizo |
+| La tableta reenvía un mensaje del encargado | Sale una sola vez, por la clave que genera cada clic |
+| Se marca pagado dos veces | Se registra una sola vez |
+
+## Separación entre restaurantes
+
+La fase 1 atiende un restaurante, pero el código trabaja desde el principio como si hubiera varios. Agregarlo después obliga a revisar cada consulta.
+
+| Entrada | De dónde sale el restaurante |
+| --- | --- |
+| Mensaje entrante | Del identificador del número de WhatsApp que lo recibió. Un solo endpoint para todos |
+| Panel | De la sesión del encargado |
+| Worker | De la conversación o el mensaje que reserva |
+| Herramientas del agente | Del contexto del turno, nunca de los argumentos del modelo |
+
+Tres capas, de la más débil a la más fuerte *(propuesta de la especificación, D-19)*:
+
+1. **Código.** Un contexto de restaurante que todo repositorio exige. Una consulta sin restaurante falla.
+2. **Modelo de datos.** Claves foráneas compuestas con el restaurante.
+3. **Postgres.** Seguridad a nivel de fila: cada transacción declara su restaurante. El detalle está en [modelo-de-datos.md](modelo-de-datos.md).
+
+Los archivos van en el bucket bajo `restaurantes/{id}/`, con enlaces firmados que solo se generan para el restaurante de la sesión. El token de Meta se guarda cifrado por restaurante. Un tope de turnos por restaurante evita que el pico de uno haga esperar a los demás.
 
 ## Alertas en vivo
 
@@ -134,7 +165,8 @@ Son valores iniciales, se nombran en un solo lugar de la configuración y se aju
 
 | Control | Valor |
 | --- | --- |
-| Turnos en paralelo | 8 |
+| Turnos en paralelo | 8 en total |
+| Turnos en paralelo por restaurante | 5 (propuesta de la especificación, P-15) |
 | Transcripciones en paralelo | 4 |
 | Agrupar mensajes seguidos | 3 s, máximo 10 s |
 | Reserva de la conversación | 60 s |
@@ -153,6 +185,7 @@ Son valores iniciales, se nombran en un solo lugar de la configuración y se aju
 | Qué pasa | Qué hace el sistema |
 | --- | --- |
 | Meta reenvía un webhook | El id único lo descarta |
+| Un worker lento cierra después de que otro reservó | Su reserva ya no coincide y se deshace entero |
 | El worker cae a mitad de un turno | La reserva vence y el vigilante devuelve la conversación a la cola |
 | Falla el proveedor de IA | Reintenta una vez; con 30 % de errores en un minuto cambia al respaldo; si también falla, pasa al encargado con un único aviso |
 | Postgres no responde | El webhook devuelve error y Meta entrega más tarde |

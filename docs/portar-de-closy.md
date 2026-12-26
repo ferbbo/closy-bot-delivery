@@ -35,7 +35,7 @@ Las rutas son relativas a `apps/api/src/`; `D/` abrevia `verticals/delivery/`.
 | `catalog` | `D/catalog/catalog-matcher.service.ts` | Portar la búsqueda. El esquema se simplifica: aquí hay grupos de adiciones; en Closy las adiciones son productos |
 | `catalog`, zonas y horario | `D/config/delivery-config.service.ts`, `D/checkout/delivery-quote.service.ts` | Portar `isOpen`, `resolveZone` y `quote`. Aquí las zonas son tabla, no JSON |
 | `cart` | `services/cart.service.ts`, `services/checkout.service.ts`, `D/checkout/checkout-draft.store.ts` | Portar reglas. El checkout depende de `ExpectingService`, que no viene |
-| `orders` | `D/contracts.ts` (`DELIVERY_TRANSITIONS`), `D/lifecycle/delivery-order-lifecycle.service.ts` | Portar, con `rejected`, historial y comanda en la misma transacción |
+| `orders` | `D/contracts.ts` (`DELIVERY_TRANSITIONS`), `D/lifecycle/delivery-order-lifecycle.service.ts` | Portar, con `pending_approval` en vez de `pending_payment`, `rejected`, historial y comanda en la misma transacción. El estado del pago es nuevo |
 | `orders`, avisos | `D/lifecycle/customer-status-notifier.service.ts` | Solo confirmación, rechazo y cancelación |
 | `kitchen` | `D/sinks/whatsapp-kitchen.sink.ts` (`OrderSinkRunner`), `D/presenters/kitchen-ticket.presenter.ts`, `D/pos/` | Portar el puerto y el formato. El destino por WhatsApp no viene. POS queda para la fase 3 |
 | `outbox` | `persistence/outbox/outbox.service.ts`, `workers/outbox-dispatcher/outbox-dispatcher.service.ts`, `channels/whatsapp/whatsapp-outbound.service.ts` | Portar envío y clave única. El orden por conversación, los tiempos de reintento y la alerta son nuevos |
@@ -51,8 +51,8 @@ Vienen de la revisión de arquitectura de Closy del 6 de diciembre de 2026.
 
 | Hallazgo | Qué pasaba en Closy | Cómo se evita aquí | Prueba |
 | --- | --- | --- | --- |
-| H-01 | Un pago por transferencia no generaba comanda | La comanda se publica al entrar en `confirmed`, venga de donde venga | T-18 |
-| H-02 | Un pedido de más de $300.000 nunca llegaba a cocina | Pasa por la misma transición | T-18 |
+| H-01 | Un pago por transferencia no generaba comanda | El pago es un estado aparte: el pedido se confirma y publica su comanda sin esperarlo | T-18 |
+| H-02 | Un pedido de más de $300.000 nunca llegaba a cocina | Queda por aprobar, y aprobarlo pasa por la misma transición | T-18 |
 | H-03 | Tres máquinas de estados con reglas distintas | Una sola función de transición | T-19 |
 | H-04 | El panel mostraba estados falsos y no avisaba | El panel usa los siete estados y llama al ciclo de vida | T-20 |
 | H-05 | Un restaurante no se podía configurar desde la interfaz | Script en la fase 1; F-15 y F-17 en la fase 2 | — |

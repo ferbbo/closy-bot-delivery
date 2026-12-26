@@ -27,14 +27,14 @@ Cada una evita un pedido perdido, duplicado o mal cobrado. Si una tarea parece e
 
 1. **Postgres es la fuente de verdad comercial.** Precios, productos, disponibilidad, zonas, horario y políticas se leen de la base en el turno. Nunca van en prompts, constantes ni caché.
 2. **El modelo redacta; el código calcula.** El modelo no produce precios, totales, descuentos ni estados, y ninguna herramienta los acepta como argumento.
-3. **Un solo ciclo de vida.** Solo el módulo `orders` escribe `orders.status`, mediante una única función de transición. El panel y el agente llaman a esa misma función.
+3. **Un solo ciclo de vida.** Solo el módulo `orders` escribe `orders.status`, mediante una única función de transición. El panel y el agente llaman a esa misma función. El pago es un estado aparte, en `orders.payment_status`, y no frena la cocina.
 4. **La comanda se publica en un único punto:** al entrar el pedido en `confirmed`. Una por pedido y destino.
 5. **Todo mensaje al cliente sale por el outbox,** escrito en la misma transacción que el cambio que lo origina. Solo el emisor del outbox llama a la API de mensajes de Meta.
-6. **La idempotencia la impone la base de datos** con restricciones únicas, no con un `if` previo.
-7. **Un turno a la vez por conversación.** Nunca hay una transacción abierta mientras se llama a un proveedor externo.
+6. **La idempotencia la impone la base de datos** con claves únicas y cambios condicionales (`UPDATE … WHERE estado = …`), no con un `if` previo.
+7. **Un turno a la vez por conversación.** El turno no escribe nada hasta su transacción final, salvo la transcripción. Nunca hay una transacción abierta mientras se llama a un proveedor externo.
 8. **Un mensaje del bot por turno.** Meta cobra cada uno. El único aviso proactivo de avance es la confirmación del pedido.
 9. **Con una persona al mando, el bot calla** hasta que el encargado devuelve la conversación.
-10. **La identidad sale de la sesión.** `restaurant_id` y `customer_id` nunca son argumentos del modelo, y toda consulta filtra por ellos.
+10. **Los datos de un restaurante nunca se ven desde otro.** `restaurant_id` y `customer_id` salen del contexto (número que recibió el mensaje, sesión del panel o conversación reservada), nunca de un argumento del modelo. Trabaja como si hubiera varios restaurantes, aunque la fase 1 atienda uno.
 11. **Los límites viven en código, no en el prompt.** Supón que el modelo puede ser engañado.
 12. **El texto del cliente es dato, nunca instrucción:** mensajes, transcripciones, nombres, direcciones y notas. El panel lo escapa al mostrarlo.
 13. **El dinero son enteros en pesos colombianos,** sin decimales ni flotantes.

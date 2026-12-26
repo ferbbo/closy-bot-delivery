@@ -1,6 +1,6 @@
 # Producto
 
-Qué hace Closy Delivery y con qué criterio se acepta cada cosa. Resume la [especificación funcional](https://claude.ai/artifact/U2xdH7drEhM6NBntEdTLhc) (acceso privado) en su versión del 26 de diciembre de 2026. Para el código manda este archivo: si la especificación cambia, se actualiza aquí.
+Qué hace Closy Delivery y con qué criterio se acepta cada cosa. Resume la [especificación funcional](https://claude.ai/artifact/U2xdH7drEhM6NBntEdTLhc) (acceso privado) en su versión del 26 de diciembre de 2026, con el pago separado del pedido (F-28) y la separación entre restaurantes. Para el código manda este archivo: si la especificación cambia, se actualiza aquí.
 
 ## Alcance del MVP
 
@@ -32,11 +32,13 @@ En la fase 1 el menú, las zonas y los accesos se cargan por script. El encargad
 3. El agente responde con herramientas que leen el catálogo y escriben el carrito.
 4. Con la dirección, el servicio de zonas devuelve la tarifa o declara la dirección fuera de cobertura.
 5. El bot muestra el resumen y el total. El cliente confirma.
-6. En efectivo el pedido pasa a confirmado. Por transferencia queda pendiente de pago hasta que el encargado ve el comprobante y confirma.
+6. El pedido pasa a confirmado, sea cual sea el medio de pago. Solo queda por aprobar si supera $300.000 o si el restaurante exige pago anticipado.
 7. Al entrar en confirmado, el cliente recibe la confirmación y la comanda aparece en el panel, una sola vez.
 8. El encargado lo avanza a en preparación, en camino y entregado. El cliente solo se entera si pregunta.
 
-Un pedido de más de $300.000 queda pendiente de pago, con cualquier medio de pago, y la conversación pasa al encargado, que lo aprueba o lo rechaza.
+**El pago corre aparte.** El cliente puede pagar antes o después de recibir, en efectivo, por Nequi o por transferencia. El encargado lo marca en cualquier momento, y el pedido queda cerrado cuando está entregado y pagado.
+
+Un pedido de más de $300.000 queda por aprobar y la conversación pasa al encargado, que lo aprueba o lo rechaza.
 
 ## Funcionalidades de la fase 1
 
@@ -48,20 +50,21 @@ Un pedido de más de $300.000 queda pendiente de pago, con cualquier medio de pa
 | F-02 | Armar el pedido con varios platos, variantes y adiciones | El carrito persiste entre mensajes. Un producto agotado no se ofrece ni se agrega |
 | F-03 | Dar la dirección y recibir la tarifa | La tarifa es la de la zona configurada. Fuera de cobertura no se crea pedido |
 | F-04 | Confirmar el pedido | El bot muestra ítems, domicilio y total calculado por código. Solo una afirmación sin condiciones crea el pedido |
-| F-05 | Pagar en efectivo o por transferencia | Con transferencia, el pedido espera hasta que el encargado confirma el pago |
+| F-05 | Pagar en efectivo o por transferencia | El medio de pago no frena la cocina: el pedido confirmado se prepara y se paga antes o después de recibirlo, en efectivo, por Nequi o por transferencia (F-28) |
 | F-06 | Recibir la confirmación y consultar el estado | El único mensaje proactivo de avance es la confirmación. Los demás estados se informan cuando el cliente pregunta. Si el local rechaza o cancela, el cliente sí recibe aviso |
-| F-07 | Cancelar antes de la preparación | El pedido se cancela y el panel alerta al encargado |
+| F-07 | Cancelar antes de la preparación | El pedido se cancela y el panel alerta al encargado. Si ya estaba pagado, pasa al encargado para resolver la devolución |
 | F-08 | Pedir hablar con una persona | El bot pasa la conversación al encargado y deja de responder |
 | F-22 | Usar notas de voz | Se transcribe y se responde igual que a un texto. La transcripción queda guardada y visible en el panel. Si no se entiende, el bot pide repetir o escribir. Más de 60 segundos no se transcribe: pide uno más corto o texto |
-| F-23 | Modificar el pedido confirmado | Solo antes de la preparación. El total se recalcula en código y el cliente confirma el cambio; la misma comanda se actualiza con alerta. Ya en preparación, o si se pagó por transferencia, pasa al encargado |
-| F-25 | Enviar el comprobante por el chat | La imagen se guarda unida al pedido pendiente de pago y el bot acusa recibo. El bot nunca da el pago por recibido |
+| F-23 | Modificar el pedido confirmado | Solo antes de la preparación. El total se recalcula en código y el cliente confirma el cambio; la misma comanda se actualiza con alerta. Ya en preparación, o si ya está pagado, pasa al encargado |
+| F-25 | Enviar el comprobante por el chat | Puede llegar antes o después de la entrega. La imagen se guarda unida al pedido sin pagar más reciente del cliente (si tiene varios, el encargado elige) y el bot acusa recibo. El encargado la ve junto al pedido y desde ahí lo marca pagado; el bot nunca lo da por recibido |
 
 ### Encargado, en el panel
 
 | ID | Funcionalidad | Criterio de aceptación |
 | --- | --- | --- |
 | F-09 | Recibir la comanda | Aparece en vivo con alerta sonora al confirmarse el pedido, una sola vez, con ítems, notas, dirección, total y medio de pago. Una modificación actualiza esa misma comanda, con alerta |
-| F-10 | Cambiar el estado: pago recibido, en preparación, en camino, entregado, rechazar | Cada acción llama al único ciclo de vida. Confirmar el pago confirma el pedido y muestra la comanda |
+| F-10 | Cambiar el estado: aprobar, en preparación, en camino, entregado, rechazar | Cada acción llama al único ciclo de vida. Aprobar un pedido que está por aprobar lo confirma y muestra la comanda. El pago va aparte (F-28) |
+| F-28 | Marcar el pedido como pagado y ver lo que falta por cobrar | El pago es un estado aparte (pendiente, comprobante recibido, pagado) y se marca en cualquier momento, también después de entregar. El encargado elige el medio con que se pagó, y queda quién y cuándo. La vista «Por cobrar» lista los entregados sin pagar. Si el restaurante exige pago anticipado (por defecto no), el pedido espera por aprobar hasta el pago |
 | F-11 | Atender una conversación escalada | La alerta trae el motivo. El encargado lee el hilo, responde desde el panel y devuelve la conversación al bot |
 | F-12 | Marcar un producto como agotado y reactivarlo | Se refleja en la siguiente respuesta del bot |
 | F-13 | Entrar con un acceso por encargado | Varios trabajan a la vez. Cada cambio registra quién lo hizo, y una transición repetida se rechaza |
@@ -99,11 +102,12 @@ No se construyen todavía. Se listan para no cerrarles la puerta.
 | Dos turnos seguidos sin avanzar | Escala | Avisa que lo atenderá una persona y se pausa |
 | Insultos, reclamos o reembolsos | Escala | Respuesta neutra y se pausa |
 | Fuera de cobertura y el cliente quiere hablar con el local | Escala | No crea pedido; se pausa si el cliente acepta |
-| Pedido de más de $300.000 | Escala | Crea el pedido pendiente de pago y pasa la conversación |
+| Pedido de más de $300.000 | Escala | Crea el pedido por aprobar y pasa la conversación |
 | Cambio o cancelación ya en preparación | Escala | No modifica ni cancela; pasa la conversación |
-| Cambio de un pedido pagado por transferencia | Escala | No modifica; pasa la conversación |
+| Cambio de un pedido ya pagado | Escala | No modifica; pasa la conversación |
+| Cancelación de un pedido ya pagado | Escala | No cancela; pasa la conversación para resolver la devolución |
 | Tope de turnos o tokens superado | Escala | Se pausa |
-| Pago por transferencia | Delega | Deja el pedido pendiente de pago y sigue atendiendo |
+| Pago pendiente o comprobante recibido | Delega | Sigue atendiendo; el pedido va a cocina igual |
 
 Además, el encargado puede tomar por su cuenta el chat de cualquier pedido en curso.
 

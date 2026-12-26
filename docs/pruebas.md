@@ -34,13 +34,13 @@ Meta, el modelo, el transcriptor, el decisor y el bucket tienen una versión fal
 | T-15 | «Sí, pero sin cebolla» no crea el pedido | F-04 |
 | T-16 | Un doble «sí» crea un solo pedido | F-04 |
 | T-17 | Si el carrito cambia después del resumen, la confirmación no vale | F-04 |
-| T-18 | Efectivo, transferencia y pedido de más de $300.000 llegan a cocina, una sola comanda cada uno | F-05, F-09, F-10 |
+| T-18 | Efectivo y transferencia llegan a cocina al confirmar, sin esperar el pago; uno de más de $300.000, al aprobarlo. Una sola comanda cada uno | F-05, F-09, F-10 |
 | T-19 | Toda transición fuera de la tabla se rechaza y no deja rastro | F-10 |
-| T-20 | Dos encargados que hacen la misma transición a la vez: una pasa y la otra se rechaza | F-13 |
+| T-20 | Dos encargados que hacen la misma transición a la vez: una pasa y la otra recibe el estado actual y quién lo marcó | F-13 |
 | T-21 | Cada transición y cada modificación registran quién la hizo | F-13, F-21 |
 | T-22 | Modificar antes de la preparación actualiza la misma comanda; después, escala | F-23 |
-| T-23 | Si el cliente cancela, el panel recibe la alerta | F-07 |
-| T-24 | El comprobante queda unido al pedido y no cambia su estado | F-25 |
+| T-23 | Si el cliente cancela, el panel recibe la alerta; si ya estaba pagado, no se cancela y escala | F-07 |
+| T-24 | El comprobante se une al pedido sin pagar más reciente, también después de entregar; no cambia el estado del pedido ni lo da por pagado | F-25 |
 | T-25 | Avanzar a en preparación, en camino o entregado no envía mensajes; confirmar, rechazar o cancelar desde el local sí, uno | F-06 |
 | T-26 | Con una persona al mando el bot no responde; al devolverla, retoma con el carrito intacto | F-08, F-11, F-24 |
 | T-27 | El outbox conserva el orden dentro de cada conversación, aun con reintentos | F-19 |
@@ -49,6 +49,16 @@ Meta, el modelo, el transcriptor, el decisor y el bucket tienen una versión fal
 | T-30 | Una alerta perdida se recupera al reconectar el panel | F-09 |
 | T-31 | Los campos libres con HTML se muestran como texto en el panel | F-24 |
 | T-32 | Los registros no contienen texto del cliente, teléfonos completos ni secretos | — |
+| T-33 | Una consulta sin restaurante falla en el código, y en Postgres no ve ninguna fila | — |
+| T-34 | Con el contexto de un restaurante no se leen ni cambian filas de otro, y la base rechaza una referencia cruzada | — |
+| T-35 | El mismo teléfono en dos restaurantes son dos clientes, sin historial ni carrito compartidos | — |
+| T-36 | No se genera un enlace a un archivo de otro restaurante | F-25 |
+| T-37 | Un estado de entrega repetido o atrasado no pisa uno más nuevo | F-19 |
+| T-38 | El mismo clic de envío del encargado, repetido, produce un solo mensaje | F-24 |
+| T-39 | Marcar pagado dos veces, también en paralelo, registra un solo pago con quién, cuándo y medio | F-28 |
+| T-40 | El pago no mueve el pedido; «Por cobrar» muestra los entregados sin pagar y los quita al marcarlos | F-28 |
+| T-41 | Con pago anticipado exigido, el pedido no llega a cocina hasta el pago; por defecto no se exige | F-28 |
+| T-42 | El pico de un restaurante no detiene los turnos de otro | F-26 |
 
 ## Conversaciones de prueba
 
