@@ -23,7 +23,7 @@
     "test:integration": "pnpm build:server && pnpm --filter @closy/server test:integration",
     "test:conversations": "node scripts/pending-command.mjs test:conversations M4.4",
     "db:migrate": "pnpm --filter @closy/server db:migrate",
-    "db:seed": "node scripts/pending-command.mjs db:seed M0.2"
+    "db:seed": "pnpm build:server && node --env-file-if-exists=.env apps/server/dist/main.seed.js"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

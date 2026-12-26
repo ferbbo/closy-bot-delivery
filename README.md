@@ -2,7 +2,7 @@
 
 Un bot de WhatsApp con IA que toma pedidos a domicilio para restaurantes de comidas rápidas, y el panel web donde los encargados los atienden. El cliente pide por texto o nota de voz, el bot arma el pedido con el menú real y la comanda llega a cocina.
 
-**Estado:** en construcción. Está lista la base del repositorio; el bot y el panel llegan por lotes, según [docs/plan.md](docs/plan.md).
+**Estado:** en construcción. Están listas la base del repositorio y la de datos; el bot y el panel llegan por lotes, según [docs/plan.md](docs/plan.md).
 
 ## Por dónde empezar
 
@@ -20,14 +20,31 @@ Un bot de WhatsApp con IA que toma pedidos a domicilio para restaurantes de comi
 
 ## Arrancar en local
 
-Necesitas Node 24 (sirve desde la 22.18) y pnpm 10. En Windows, usa WSL.
+Necesitas Node 24 (sirve desde la 22.18), pnpm 10 y Docker, para Postgres. En Windows, usa WSL.
 
 ```bash
 corepack enable          # activa la versión de pnpm del proyecto
 pnpm install
-cp .env.example .env     # los valores que trae alcanzan para arrancar
+cp .env.example .env
+docker compose up -d --wait
+```
+
+Pon en `.env` las direcciones del Postgres de `compose.yaml`:
+
+```bash
+DATABASE_URL=postgresql://closy_app:closy@localhost:5432/closy
+DATABASE_MIGRATION_URL=postgresql://closy:closy@localhost:5432/closy
+```
+
+Y arranca:
+
+```bash
+pnpm db:migrate
+pnpm db:seed             # dos restaurantes ficticios
 pnpm dev
 ```
+
+Son dos usuarios a propósito. Las migraciones usan `closy`, el dueño de las tablas; la aplicación usa `closy_app`, que no es dueño de nada y por eso queda sujeto a la separación entre restaurantes. Con el dueño en `DATABASE_URL`, la aplicación no arranca.
 
 | Qué | Dónde |
 | --- | --- |
@@ -35,12 +52,14 @@ pnpm dev
 | `worker` | <http://localhost:3001/health> |
 | Panel | <http://localhost:5173> |
 
-`pnpm lint`, `pnpm typecheck`, `pnpm test` y `pnpm build` no necesitan nada más. `pnpm test:integration` pide un Postgres 16 o posterior, con una base solo para pruebas:
+`pnpm lint`, `pnpm typecheck`, `pnpm test` y `pnpm build` no necesitan nada más. `pnpm test:integration` usa el mismo Postgres, o cualquier otro desde la versión 16:
 
 ```bash
-export TEST_DATABASE_URL=postgresql://usuario:clave@localhost:5432/closy_test
+export TEST_DATABASE_URL=postgresql://closy:closy@localhost:5432/closy_test
 pnpm test:integration
 ```
+
+El usuario debe poder crear bases y roles. Las pruebas no tocan la base indicada: crean al lado una plantilla migrada, `closy_test_template`, y una copia por archivo, que borran al terminar.
 
 La imagen se compila con `docker build -t closy-delivery .` y sirve para los dos procesos. `scripts/check-image.sh closy-delivery` comprueba que ambos arrancan y se apagan bien.
 
