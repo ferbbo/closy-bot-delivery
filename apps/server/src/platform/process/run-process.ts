@@ -3,8 +3,8 @@ import { NestFactory } from '@nestjs/core';
 
 import { parseAppConfig } from '../config/app-config.js';
 import { SHUTDOWN_LIMIT_MS } from '../config/limits.js';
-import type { ProcessName } from '../health/health.controller.js';
 import { enabledLogLevels } from './log-levels.js';
+import type { ProcessName } from './process-name.js';
 
 const STOP_SIGNALS = ['SIGTERM', 'SIGINT'] as const;
 

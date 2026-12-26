@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
 import pg from 'pg';
 
 describe('Postgres', () => {
-  let client: pg.Client;
+  let client: pg.Client | undefined;
 
   beforeAll(async () => {
     const connectionString = process.env.TEST_DATABASE_URL;
@@ -14,14 +14,14 @@ describe('Postgres', () => {
   });
 
   afterAll(async () => {
-    await client.end();
+    await client?.end();
   });
 
   it('is a real server, version 16 or later', async () => {
-    const { rows } = await client.query<{ version: number }>(
+    const result = await client?.query<{ version: number }>(
       "SELECT current_setting('server_version_num')::int AS version",
     );
 
-    expect(rows[0]?.version).toBeGreaterThanOrEqual(160_000);
+    expect(result?.rows[0]?.version).toBeGreaterThanOrEqual(160_000);
   });
 });

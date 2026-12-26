@@ -96,11 +96,14 @@ describe('api and worker processes', () => {
     await once(server, 'listening');
     const { port } = server.address() as AddressInfo;
 
-    const { exit, output } = start(API, { NODE_ENV: 'development', PORT: port.toString() });
+    try {
+      const { exit, output } = start(API, { NODE_ENV: 'development', PORT: port.toString() });
 
-    expect((await exit).code).toBe(1);
-    expect(output()).toContain('EADDRINUSE');
-    server.close();
+      expect((await exit).code).toBe(1);
+      expect(output()).toContain('EADDRINUSE');
+    } finally {
+      server.close();
+    }
   });
 
   it('is ended by the time limit when the shutdown gets stuck', async () => {

@@ -3,6 +3,8 @@
 set -euo pipefail
 
 image=${1:?usage: check-image.sh <image>}
+# Longer than SHUTDOWN_LIMIT_MS (30 s), so the process and not Docker decides how it ends.
+stop_timeout=40
 container=''
 trap '[ -z "$container" ] || docker rm --force "$container" >/dev/null' EXIT
 
@@ -14,7 +16,7 @@ for name in api worker; do
       "fetch('http://localhost:3000/health').then((r) => r.text()).then(console.log)" 2>/dev/null) && break
     sleep 0.5
   done
-  docker stop --timeout 20 "$container" >/dev/null
+  docker stop --timeout "$stop_timeout" "$container" >/dev/null
   code=$(docker inspect --format '{{.State.ExitCode}}' "$container")
   if [ "$health" != "{\"status\":\"ok\",\"process\":\"$name\"}" ] || [ "$code" != 0 ]; then
     echo "$name: health «$health», exit code $code" >&2

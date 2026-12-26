@@ -1,8 +1,6 @@
 import { Controller, Get, Inject } from '@nestjs/common';
 
-export const PROCESS_NAME = Symbol('PROCESS_NAME');
-
-export type ProcessName = 'api' | 'worker';
+import { PROCESS_NAME, type ProcessName } from '../process/process-name.js';
 
 @Controller('health')
 export class HealthController {

@@ -1,6 +1,7 @@
 import { type DynamicModule, Module } from '@nestjs/common';
 
-import { HealthController, PROCESS_NAME, type ProcessName } from './health.controller.js';
+import { PROCESS_NAME, type ProcessName } from '../process/process-name.js';
+import { HealthController } from './health.controller.js';
 
 @Module({ controllers: [HealthController] })
 export class HealthModule {
