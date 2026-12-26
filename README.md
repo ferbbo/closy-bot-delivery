@@ -20,4 +20,4 @@ Un bot de WhatsApp con IA que toma pedidos a domicilio para restaurantes de comi
 
 ## Para empezar a construir
 
-Abre el repositorio con tu agente y pídele: «Lee AGENTS.md y ejecuta M0.1 de docs/plan.md». Antes conviene confirmar las propuestas de [docs/decisiones.md](docs/decisiones.md), porque M0 instala dependencias a partir de ellas.
+Abre el repositorio con tu agente y pídele: «Lee AGENTS.md y ejecuta M0.1 de docs/plan.md».

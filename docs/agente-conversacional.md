@@ -41,7 +41,7 @@ Contrato común:
 
 **Confirmar.** El resumen mostrado queda ligado a una huella del carrito. Si el carrito cambia después, la confirmación no vale y se vuelve a mostrar el resumen. «Sí, pero sin cebolla» aplica el cambio y vuelve a leer el total; no crea el pedido.
 
-**Un mensaje al confirmar** *(propuesta, D-16)*. El turno que confirma ya responde al cliente, y el ciclo de vida también encola la confirmación. Para no cobrar dos mensajes, la del ciclo de vida **es** la respuesta de ese turno.
+**Un mensaje al confirmar** (D-16). El turno que confirma ya responde al cliente, y el ciclo de vida también encola la confirmación. Para no cobrar dos mensajes, la del ciclo de vida **es** la respuesta de ese turno.
 
 ## Guardas
 

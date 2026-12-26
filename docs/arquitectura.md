@@ -107,7 +107,7 @@ El restaurante sale del identificador del número que recibió el mensaje. Los p
 
 **El cierre exige su propia reserva (D-18).** Cada reserva lleva un identificador. Si otro worker ya reservó la conversación, el cierre no coincide con ninguna fila y el turno lento se deshace entero.
 
-**Límite del turno completo** *(propuesta, D-13)*. Los límites por llamada de abajo pueden sumar más de 60 segundos. La reserva evita el daño, pero el trabajo se perdería y se repetiría. Por eso el turno tiene 45 segundos en total y cada llamada recibe lo que quede.
+**Límite del turno completo** (D-13). Los límites por llamada de abajo pueden sumar más de 60 segundos. La reserva evita el daño, pero el trabajo se perdería y se repetiría. Por eso el turno tiene 45 segundos en total y cada llamada recibe lo que quede.
 
 ## Cola de salida: outbox
 
@@ -157,7 +157,7 @@ Los archivos van en el bucket bajo `restaurantes/{id}/`, con enlaces firmados qu
 
 ## Alertas en vivo
 
-El panel las recibe por SSE. El worker y la API son procesos distintos, así que un evento nacido en el worker debe cruzar a la API: con `LISTEN/NOTIFY` de Postgres como señal, y la base como verdad *(propuesta, D-15)*. Al reconectarse, el panel vuelve a pedir el estado completo. Una alerta perdida nunca puede esconder un pedido.
+El panel las recibe por SSE. El worker y la API son procesos distintos, así que un evento nacido en el worker debe cruzar a la API: con `LISTEN/NOTIFY` de Postgres como señal, y la base como verdad (D-15). Al reconectarse, el panel vuelve a pedir el estado completo. Una alerta perdida nunca puede esconder un pedido.
 
 ## Límites y tiempos
 

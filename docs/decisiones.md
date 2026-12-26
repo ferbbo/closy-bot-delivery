@@ -4,7 +4,7 @@ Registro corto de lo decidido, lo propuesto y lo que falta. Una decisión se cam
 
 ## Aceptadas
 
-Vienen de la especificación y del lienzo de arquitectura. D-19 a D-24 se aprobaron el 26 de diciembre de 2026.
+D-01 a D-08, D-14, D-17 y D-18 vienen de la especificación y del lienzo de arquitectura. Las demás se aprobaron el 26 de diciembre de 2026.
 
 | ID | Decisión | Motivo |
 | --- | --- | --- |
@@ -16,7 +16,14 @@ Vienen de la especificación y del lienzo de arquitectura. D-19 a D-24 se aproba
 | D-06 | Destino de comanda intercambiable: el panel hoy, POS después | El POS no cambia el ciclo de vida |
 | D-07 | Railway, con `api` y `worker` separados, límite de gasto y DigitalOcean como plan B | Cumple los requisitos al menor costo |
 | D-08 | Ningún modelo propio: Groq y OpenRouter, detrás de interfaces | Cambiar de proveedor no toca el código |
+| D-09 | Prisma para esquema y migraciones, con SQL directo para reservas, outbox y políticas de fila | Closy ya lo usa y portar cuesta menos. `SKIP LOCKED`, los índices parciales y las políticas piden SQL. Cada acceso va en una transacción corta que declara el restaurante |
+| D-10 | pnpm con espacio de trabajo, Node LTS y Jest | Igual que Closy, así que sus pruebas se portan casi intactas |
+| D-11 | Panel en React con Vite, sin renderizado en servidor | El lienzo pide una aplicación estática servida por la API; Next.js sobra |
+| D-12 | La tabla de transiciones de [modelo-de-datos.md](modelo-de-datos.md) | La especificación fija los estados, no todas las transiciones. Permite cancelar en preparación solo al encargado |
+| D-13 | Límite de 45 s por turno completo | Los límites por llamada suman más que los 60 s de la reserva: D-18 evita el daño, pero el turno se perdería y se repetiría |
 | D-14 | Las herramientas preparan los cambios y se aplican al cerrar el turno | Repetir un turno fallido no duplica nada |
+| D-15 | `LISTEN/NOTIFY` de Postgres para llevar eventos del worker a la API | Son procesos distintos y no hay Redis |
+| D-16 | La confirmación del ciclo de vida es la respuesta del turno que confirma | Cumple «un mensaje por turno» |
 | D-17 | El pago es un estado aparte del pedido y no frena la cocina. Reemplaza el estado «pendiente de pago» por «por aprobar» | El cliente puede pagar antes o después de recibir |
 | D-18 | El cierre del turno exige su propia reserva vigente | Un worker lento no escribe sobre el turno de otro |
 | D-19 | Tres capas de separación entre restaurantes desde la fase 1, con seguridad a nivel de fila | Cuesta cerca de un día ahora; después obliga a revisar cada consulta |
@@ -28,17 +35,7 @@ Vienen de la especificación y del lienzo de arquitectura. D-19 a D-24 se aproba
 
 ## Propuestas
 
-No están en los documentos de origen: son la recomendación para poder arrancar. Todas **se confirman antes de M0**. Al aceptarlas, pásalas a la tabla de arriba.
-
-| ID | Propuesta | Motivo | Alternativa |
-| --- | --- | --- | --- |
-| D-09 | Prisma para esquema y migraciones, con SQL directo para reservas, outbox y políticas de fila | Closy ya lo usa y portar cuesta menos. `SKIP LOCKED`, los índices parciales y las políticas piden SQL. Cada acceso va en una transacción corta que declara el restaurante | Drizzle o Kysely |
-| D-10 | pnpm con espacio de trabajo, Node LTS y Jest | Igual que Closy, así que sus pruebas se portan casi intactas | Vitest |
-| D-11 | Panel en React con Vite, sin renderizado en servidor | El lienzo pide una aplicación estática servida por la API; Next.js sobra | Exportación estática de Next.js |
-| D-12 | La tabla de transiciones de [modelo-de-datos.md](modelo-de-datos.md) | La especificación fija los estados, no todas las transiciones. Permite cancelar en preparación solo al encargado | — |
-| D-13 | Límite de 45 s por turno completo | Los límites por llamada suman más que los 60 s de la reserva: D-18 evita el daño, pero el turno se perdería y se repetiría | Renovar la reserva mientras corre |
-| D-15 | `LISTEN/NOTIFY` de Postgres para llevar eventos del worker a la API | Son procesos distintos y no hay Redis | Que la API sondee la base |
-| D-16 | La confirmación del ciclo de vida es la respuesta del turno que confirma | Cumple «un mensaje por turno» | Dos mensajes, con su costo |
+No hay ninguna sin confirmar. Una nueva se anota aquí con ID, propuesta, motivo y alternativa, y pasa a la tabla de arriba al aceptarse.
 
 **Versiones.** Se fijan en M0 con la versión estable del momento, después de leer su guía. Consultado en npm el 26 de diciembre de 2026: NestJS va en la 12 y Prisma en la 8, mientras Closy usa la 10 y la 5. Prisma 8 es muy reciente: confirma en su documentación que sirve para producción o usa la última de la serie 7.
 

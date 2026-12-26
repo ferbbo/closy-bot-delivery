@@ -71,7 +71,7 @@ Claves del outbox: un aviso al cliente usa pedido y estado; un mensaje del encar
 | Cancelado | `cancelled` |
 | Rechazado | `rejected` |
 
-La especificación fija los siete estados, pero no la tabla completa de transiciones. Esta es la *propuesta* (D-12); parte de la de Closy, cambia `pending_payment` por `pending_approval` y agrega `rejected`.
+La especificación fija los siete estados, pero no la tabla completa de transiciones. Esta es la aprobada (D-12); parte de la de Closy, cambia `pending_payment` por `pending_approval` y agrega `rejected`.
 
 | Desde | Hacia | Quién |
 | --- | --- | --- |
