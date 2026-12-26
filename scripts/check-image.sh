@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Starts both processes from the same image and checks their health and their orderly shutdown.
+set -euo pipefail
+
+image=${1:?usage: check-image.sh <image>}
+container=''
+trap '[ -z "$container" ] || docker rm --force "$container" >/dev/null' EXIT
+
+for name in api worker; do
+  container=$(docker run --detach --env NODE_ENV=development "$image" node "dist/main.$name.js")
+  health=''
+  for _ in $(seq 40); do
+    health=$(docker exec "$container" node -e \
+      "fetch('http://localhost:3000/health').then((r) => r.text()).then(console.log)" 2>/dev/null) && break
+    sleep 0.5
+  done
+  docker stop --timeout 20 "$container" >/dev/null
+  code=$(docker inspect --format '{{.State.ExitCode}}' "$container")
+  if [ "$health" != "{\"status\":\"ok\",\"process\":\"$name\"}" ] || [ "$code" != 0 ]; then
+    echo "$name: health «$health», exit code $code" >&2
+    docker logs "$container" >&2
+    exit 1
+  fi
+  docker rm "$container" >/dev/null
+  container=''
+  echo "$name: healthy and stops cleanly"
+done
