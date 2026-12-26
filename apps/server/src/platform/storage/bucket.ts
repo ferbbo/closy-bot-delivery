@@ -1,3 +1,5 @@
+import { z } from 'zod';
+
 import type { ExternalResult, TimeLimited } from '../external/external-result.js';
 import { SafeError } from '../logging/safe-error.js';
 
@@ -60,5 +62,10 @@ export abstract class Bucket {
 }
 
 function folderOf(restaurantId: string): string {
+  if (!z.guid().safeParse(restaurantId).success) {
+    throw new SafeError(
+      'Falta el restaurante: ningún archivo se guarda ni se enlaza sin uno válido',
+    );
+  }
   return `restaurantes/${restaurantId}/`;
 }

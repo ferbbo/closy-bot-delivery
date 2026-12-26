@@ -45,6 +45,21 @@ describe('Bucket', () => {
     },
   );
 
+  it.each(['', '..', `x/../${OTHER_RESTAURANT}`])(
+    'neither saves nor links without a valid restaurant ("%s")',
+    async (restaurantId) => {
+      const file = { name: 'a.ogg', content: new Uint8Array(), contentType: 'audio/ogg' };
+      const key = `restaurantes/${restaurantId}/a.ogg`;
+
+      await expect(bucket.save({ ...file, restaurantId, timeoutMs: 1_000 })).rejects.toThrow(
+        'Falta el restaurante',
+      );
+      await expect(bucket.signedUrl({ restaurantId, key, expiresInSeconds: 60 })).rejects.toThrow(
+        'Falta el restaurante',
+      );
+    },
+  );
+
   it('links to a file of the restaurant that asks', async () => {
     const url = await bucket.signedUrl({
       restaurantId: RESTAURANT,

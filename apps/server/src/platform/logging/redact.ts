@@ -6,8 +6,9 @@ export const MINIMUM_SECRET_LENGTH = 8;
 const UUID = '[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}';
 const IS_UUID = new RegExp(`^${UUID}$`, 'i');
 
+// Between two digits there may be anything but letters: it hides some dates too, and that is fine.
 // The identifiers go first in the pattern so that their digits are not taken for a phone.
-const UUID_OR_PHONE = new RegExp(`\\b${UUID}\\b|\\+?\\d(?:[\\s().-]{0,2}\\d){7,}`, 'gi');
+const UUID_OR_PHONE = new RegExp(`\\b${UUID}\\b|\\+?\\d(?:[^\\p{L}\\p{N}]{0,3}\\d){7,}`, 'giu');
 
 const URL_CREDENTIALS = /(\w:\/\/)[^\s/@]+@/g;
 

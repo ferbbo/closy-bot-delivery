@@ -107,6 +107,15 @@ describe('T-32: logs carry no customer text, complete phones or secrets', () => 
     logger.info(text);
     // @ts-expect-error so may an interpolated message
     logger.info(`Llegó ${text}`);
+    const isAudio = text === '';
+    // @ts-expect-error a template in one branch is still a template
+    logger.info(isAudio ? 'Audio recibido' : `Texto recibido: ${text}`);
+    logger.info(isAudio ? 'Audio recibido' : 'Texto recibido');
+    const notices = { known: 'Texto recibido', unknown: `Texto: ${text}` } as const;
+    // @ts-expect-error neither does a list of messages hide it
+    logger.info(notices[isAudio ? 'known' : 'unknown']);
+    // @ts-expect-error the logs do show the message of this error
+    new SafeError(`Falló ${text}`);
     // @ts-expect-error a field that is not on the list
     logger.info('Llegó un mensaje', { text });
   });
@@ -145,6 +154,47 @@ describe('T-32: logs carry no customer text, complete phones or secrets', () => 
     expect(output()).toContain('***4567');
     expect(output().replaceAll(/\D/g, '')).not.toContain('3001234');
     expect(output()).not.toMatch(/300.{0,3}123/);
+  });
+
+  it.each([
+    '300_123_4567',
+    '300/123/4567',
+    '300:123:4567',
+    '300 - 123 - 4567',
+    '300–123–4567',
+    '300,123,4567',
+    '300   123   4567',
+    '300\u200b123\u200b4567',
+  ])('masks the phone %s', (phone) => {
+    const { logger, nest, output } = setUp();
+
+    logger.info('Llegó un mensaje', { reason: phone });
+    nest.log(`Cliente ${phone}`);
+
+    expect(output()).toMatch(/\*\*\*4567|\[oculto\]/);
+    expect(output()).not.toMatch(/300.{0,3}123/);
+  });
+
+  it('hides a context that is not the name of a class', () => {
+    const { logger, output } = setUp();
+
+    logger.for(CUSTOMER_TEXT).info('Llegó un mensaje');
+
+    expect(output()).not.toContain('hamburguesas');
+  });
+
+  it('writes the log even if the error cannot be read', () => {
+    const { logger, output, records } = setUp();
+    const hostile = Object.defineProperty(new Error('Falló'), 'code', {
+      get: () => {
+        throw new Error(CUSTOMER_TEXT);
+      },
+    });
+
+    logger.error('No se guardó el mensaje', {}, hostile);
+
+    expect(records()[0]).toMatchObject({ message: 'No se guardó el mensaje' });
+    expect(output()).not.toContain('hamburguesas');
   });
 
   it('hides the message ids of Meta, which carry the phone in base64', () => {

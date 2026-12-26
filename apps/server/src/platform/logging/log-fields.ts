@@ -15,11 +15,12 @@ const FIELD_KINDS = {
   outbox_message_id: 'id',
   /** The complete phone: the log masks it. */
   phone: 'phone',
-  /** Short technical words, without spaces. */
+  /** Short technical words, chosen by the code. They cannot carry spaces. */
   reason: 'code',
   status: 'code',
   provider: 'code',
   model: 'code',
+  /** One of our tools: the model may invent another name, so check it first. */
   tool: 'code',
   port: 'number',
   attempt: 'number',

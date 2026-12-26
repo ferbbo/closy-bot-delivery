@@ -19,11 +19,16 @@ const STACK_FRAME = /^\s+at .+:\d+:\d+\)?$/;
  * What a log may tell about an error: its name, its code and where it happened. The message stays
  * out because Postgres, Prisma and the parsers copy the value that failed into it.
  */
-export function describeError(
-  error: unknown,
-  redact: Redact,
-  causesLeft = MAXIMUM_CAUSES,
-): ErrorDescription {
+export function describeError(error: unknown, redact: Redact): ErrorDescription {
+  try {
+    return describe(error, redact, MAXIMUM_CAUSES);
+  } catch {
+    // Anything can be thrown. If this failed, Node would print the whole error instead.
+    return { name: 'unreadable' };
+  }
+}
+
+function describe(error: unknown, redact: Redact, causesLeft: number): ErrorDescription {
   if (!(error instanceof Error)) {
     return { name: typeof error };
   }
@@ -39,7 +44,7 @@ export function describeError(
     ...(isMessageSafe && { message: redact(error.message) }),
     ...(stack.length > 0 && { stack }),
     ...(error.cause !== undefined &&
-      causesLeft > 0 && { cause: describeError(error.cause, redact, causesLeft - 1) }),
+      causesLeft > 0 && { cause: describe(error.cause, redact, causesLeft - 1) }),
   };
 }
 

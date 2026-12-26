@@ -1,9 +1,7 @@
 import type { LoggerService, LogLevel } from '@nestjs/common';
 
-import type { LogWriter } from './log-writer.js';
+import { isContextName, type LogWriter } from './log-writer.js';
 import { HIDDEN } from './redact.js';
-
-const CONTEXT_NAME = /^\w{1,60}$/;
 
 /**
  * Receives what NestJS logs on its own. Its notices are written already cleaned; an error or an
@@ -39,7 +37,7 @@ export class NestLogger implements LoggerService {
   /** NestJS sends its context last, after an optional stack whose first line is a message. */
   private write(level: LogLevel, message: unknown, params: unknown[]): void {
     const last = params.at(-1);
-    const context = typeof last === 'string' && CONTEXT_NAME.test(last) ? last : undefined;
+    const context = typeof last === 'string' && isContextName(last) ? last : undefined;
     if (message instanceof Error) {
       this.writer.write({ level, message: 'Error inesperado', context, error: message });
     } else {

@@ -210,7 +210,7 @@ Cada uno está detrás de una clase abstracta de `platform/`, que también sirve
 Una línea JSON por registro en producción, y texto legible en local. Lo que impide que salga un dato del cliente (T-32):
 
 - **El mensaje es fijo.** `AppLogger` solo compila con un texto escrito en el código; una variable o una plantilla no pasan.
-- **Los datos van en campos de una lista cerrada** (`log-fields.ts`), y ninguno admite texto libre. El teléfono sale como `***4567`.
+- **Los datos van en campos de una lista cerrada** (`log-fields.ts`), y ninguno admite espacios ni frases. El teléfono sale como `***4567`.
 - **De un error se guardan el nombre, el código y el lugar,** no el mensaje: Postgres y Prisma copian en él el valor que falló. Los errores propios sin datos usan `SafeError`, que sí lo muestra.
 - **Al final, un filtro** quita teléfonos, tokens, los identificadores de Meta (llevan el teléfono en base64) y los secretos de la configuración. También limpia lo que escribe NestJS.
 

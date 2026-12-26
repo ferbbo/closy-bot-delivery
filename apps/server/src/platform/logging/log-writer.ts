@@ -7,7 +7,7 @@ import type { Clock } from '../clock/clock.js';
 import { enabledLogLevels } from '../process/log-levels.js';
 import { describeError, type ErrorDescription } from './describe-error.js';
 import { safeFields } from './log-fields.js';
-import { createRedactor, type Redact } from './redact.js';
+import { createRedactor, HIDDEN, type Redact } from './redact.js';
 
 export interface LogEntry {
   level: LogLevel;
@@ -27,6 +27,8 @@ export interface LogWriterOptions {
   secrets: readonly string[];
   write?: (line: string) => void;
 }
+
+const CONTEXT_NAME = /^\w{1,60}$/;
 
 /** The names that log viewers understand. */
 const LEVEL_NAMES: Record<LogLevel, string> = {
@@ -56,7 +58,8 @@ export class LogWriter {
     }
     const time = this.options.clock.now().toISOString();
     const level = LEVEL_NAMES[entry.level];
-    const context = entry.context === undefined ? undefined : this.cleanText(entry.context);
+    const context =
+      entry.context === undefined || isContextName(entry.context) ? entry.context : HIDDEN;
     const message = this.cleanText(entry.message);
     const fields = safeFields(entry.fields ?? {}, this.redact);
     const error = 'error' in entry ? describeError(entry.error, this.redact) : undefined;
@@ -78,6 +81,11 @@ export class LogWriter {
   private cleanText(text: string): string {
     return this.redact(stripVTControlCharacters(text).replace(/\p{Cc}+/gu, ' '));
   }
+}
+
+/** The name of a class or a process. */
+export function isContextName(text: string): boolean {
+  return CONTEXT_NAME.test(text);
 }
 
 function errorAsText({ name, code, message, stack = [], cause }: ErrorDescription): string {
