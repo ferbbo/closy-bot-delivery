@@ -569,16 +569,20 @@ ALTER TABLE "kitchen_tickets"
 -- It is created without a login: each environment sets its own password, outside the repository.
 DO $$
 BEGIN
-  CREATE ROLE closy_app NOLOGIN;
+  -- Roles belong to the server, not to the database: it may exist already, and then the owner does
+  -- not need permission to create roles.
+  IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'closy_app') THEN
+    CREATE ROLE closy_app NOLOGIN;
+  END IF;
 EXCEPTION
-  -- Roles belong to the server, not to the database: another database may have created it already.
+  -- Another database of the same server created it at the same time.
   WHEN duplicate_object OR unique_violation THEN NULL;
 END
 $$;
 
--- Restaurants and staff accounts are created by the scripts that connect as the owner.
-GRANT SELECT, UPDATE ON "restaurants" TO closy_app;
-GRANT SELECT ON "staff_users" TO closy_app;
+-- Restaurants and staff accounts are created and changed by the scripts that connect as the owner.
+GRANT USAGE ON SCHEMA "public" TO closy_app;
+GRANT SELECT ON "restaurants", "staff_users" TO closy_app;
 GRANT SELECT, INSERT, UPDATE, DELETE ON "products", "modifier_groups", "modifiers", "delivery_zones", "order_items" TO closy_app;
 GRANT SELECT, INSERT, UPDATE ON "customers", "conversations", "messages", "outbox_messages", "carts", "orders", "kitchen_tickets" TO closy_app;
 GRANT SELECT, INSERT ON "order_events" TO closy_app;
@@ -627,7 +631,8 @@ AS $$ SELECT s.restaurant_id, s.id FROM public.staff_users s WHERE s.username = 
 
 -- Turns: the oldest conversation that is ready and free, within the total limit and the one of its
 -- restaurant. Claims go one at a time: otherwise two workers would count the same turns and exceed
--- the limits. An expired lease keeps counting until the watchdog releases it.
+-- the limits. An expired lease keeps counting until the watchdog releases it. It does not look at
+-- who attends the conversation: whoever escalates or closes it decides what to do with the turn.
 CREATE FUNCTION "lock_next_pending_turn"(p_now timestamptz, p_max_concurrent_turns integer) RETURNS TABLE ("restaurant_id" uuid, "conversation_id" uuid)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
 AS $$

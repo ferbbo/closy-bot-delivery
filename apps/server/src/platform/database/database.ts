@@ -2,6 +2,12 @@ import type { OnApplicationShutdown, OnModuleInit } from '@nestjs/common';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { z } from 'zod';
 
+import {
+  DATABASE_CONNECTION_LIMIT_MS,
+  DATABASE_IDLE_TRANSACTION_LIMIT_MS,
+  DATABASE_LOCK_LIMIT_MS,
+  DATABASE_STATEMENT_LIMIT_MS,
+} from '../config/limits.js';
 import { type Prisma, PrismaClient } from './generated/client.js';
 
 /** An open transaction that already declared its restaurant. Every repository asks for one. */
@@ -26,7 +32,16 @@ export class Database implements OnModuleInit, OnApplicationShutdown {
   /** Without a URL the process starts, but every query fails: the database has no fake version. */
   constructor(url: string | undefined) {
     if (url !== undefined) {
-      this.prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: url }) });
+      // Postgres enforces these limits, so they hold even if this process hangs or disappears: a
+      // query that waits forever would keep a connection, and a dead worker would keep its locks.
+      const adapter = new PrismaPg({
+        connectionString: url,
+        connectionTimeoutMillis: DATABASE_CONNECTION_LIMIT_MS,
+        lock_timeout: DATABASE_LOCK_LIMIT_MS,
+        statement_timeout: DATABASE_STATEMENT_LIMIT_MS,
+        idle_in_transaction_session_timeout: DATABASE_IDLE_TRANSACTION_LIMIT_MS,
+      });
+      this.prisma = new PrismaClient({ adapter });
     }
   }
 

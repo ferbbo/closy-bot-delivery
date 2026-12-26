@@ -60,7 +60,7 @@ Claves del outbox: un aviso al cliente usa pedido y estado; un mensaje del encar
 - Todas las tablas tienen políticas de fila por `restaurant_id`.
 - Cada transacción declara su restaurante antes de leer o escribir: `SET LOCAL app.restaurant_id`. Sin declararlo no se ve ninguna fila.
 - La aplicación se conecta con el rol `closy_app`, que **no** es dueño de las tablas, porque el dueño se salta las políticas. Las migraciones usan el dueño.
-- La migración crea `closy_app` sin acceso; cada entorno le pone su clave con `ALTER ROLE closy_app LOGIN PASSWORD …`. Sus permisos son los mínimos: no crea restaurantes ni accesos, y en `order_events` solo agrega.
+- La migración crea `closy_app` sin acceso; cada entorno le pone su clave con `ALTER ROLE closy_app LOGIN PASSWORD …`. Sus permisos son los mínimos: no crea ni cambia restaurantes ni accesos, y en `order_events` solo agrega.
 - Una tabla nueva necesita en su migración su política de fila y sus permisos. Sin la política, los procesos no arrancan.
 - Hay pasos que ocurren antes de conocer el restaurante: ubicar el número que recibió un webhook, iniciar sesión en el panel y tomar trabajo de las colas. Pasan por unas pocas funciones de Postgres que devuelven solo identificadores (D-20):
 
@@ -73,6 +73,8 @@ Claves del outbox: un aviso al cliente usa pedido y estado; un mensaje del encar
 | `lock_next_outbox_message` | `claimOutboxMessage` | El siguiente mensaje por enviar, en el orden de su conversación |
 
 Las tres últimas bloquean la fila hasta que termina la transacción. En esa misma transacción, ya con el restaurante declarado, el módulo dueño escribe su reserva o mueve el próximo intento.
+
+`lock_next_pending_turn` no mira quién atiende la conversación ni si está cerrada: quien escala o cierra decide qué pasa con el turno pendiente.
 
 ## Ciclo de vida del pedido
 

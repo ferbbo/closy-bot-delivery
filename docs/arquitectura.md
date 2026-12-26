@@ -182,6 +182,9 @@ Son valores iniciales, se nombran en un solo lugar de la configuración y se aju
 | Tiempo límite: llamada al modelo | 20 s |
 | Tiempo límite: herramienta sobre Postgres | 2 s |
 | Tiempo límite: envío a Meta | 10 s |
+| Postgres: abrir una conexión · una consulta | 5 s · 5 s |
+| Postgres: esperar una fila o el turno para tomar trabajo | 2 s |
+| Postgres: transacción sin actividad, por un proceso caído | 10 s; luego suelta sus bloqueos |
 
 ## Cuando algo falla
 

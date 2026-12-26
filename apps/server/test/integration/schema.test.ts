@@ -211,6 +211,7 @@ describe('schema', () => {
 
     it.each([
       ["INSERT INTO restaurants (name) VALUES ('x')", 'restaurants'],
+      ['UPDATE restaurants SET max_concurrent_turns = 100', 'restaurants'],
       ["UPDATE staff_users SET password_hash = 'x'", 'staff_users'],
       ["UPDATE order_events SET detail = '{}'", 'order_events'],
       ['DELETE FROM order_events', 'order_events'],
@@ -219,6 +220,15 @@ describe('schema', () => {
       ['SELECT 1 FROM _prisma_migrations', '_prisma_migrations'],
     ])('cannot: %s', async (statement, table) => {
       await expect(db.app.query(statement)).rejects.toThrow(`permission denied for table ${table}`);
+    });
+
+    it('has its own access to the schema, not only the one everybody gets', async () => {
+      const { rows: grants } = await db.owner.query(
+        `SELECT a.privilege_type FROM pg_namespace n, aclexplode(n.nspacl) a
+         WHERE n.nspname = 'public' AND a.grantee = 'closy_app'::regrole`,
+      );
+
+      expect(grants).toEqual([{ privilege_type: 'USAGE' }]);
     });
 
     it('is the only one, besides the owner, that can run the functions', async () => {

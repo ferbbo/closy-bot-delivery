@@ -22,8 +22,8 @@ const TABLES = [
   'kitchen_tickets',
 ];
 
-/** The application may add events but never touch the ones already written. */
-const READ_ONLY_FOR_THE_APP = ['staff_users', 'order_events'];
+/** The application has no permission to update them, not even its own rows. */
+const NEVER_UPDATED_BY_THE_APP = ['restaurants', 'staff_users', 'order_events'];
 
 const POLICY_VIOLATION = 'row-level security policy';
 
@@ -126,13 +126,12 @@ describe('separation between restaurants', () => {
       expect(rows).toEqual([{ restaurant: first.restaurantId }]);
     });
 
-    it.each(TABLES.filter((table) => !READ_ONLY_FOR_THE_APP.includes(table)))(
+    it.each(TABLES.filter((table) => !NEVER_UPDATED_BY_THE_APP.includes(table)))(
       'the rows of another cannot be changed: %s',
       async (table) => {
-        const column = table === 'restaurants' ? 'id' : 'restaurant_id';
         const result = await inPostgresAs(
           first.restaurantId,
-          `UPDATE ${table} SET ${column} = ${column} WHERE ${column} = '${second.restaurantId}'`,
+          `UPDATE ${table} SET restaurant_id = restaurant_id WHERE restaurant_id = '${second.restaurantId}'`,
         );
 
         expect(result.rowCount).toBe(0);

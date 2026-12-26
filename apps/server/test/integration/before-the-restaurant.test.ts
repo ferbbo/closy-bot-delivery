@@ -61,6 +61,22 @@ describe('what happens before the restaurant is known (D-20)', () => {
   const claimTurn = (maxConcurrentTurns = 8) =>
     db.database.claimPendingTurn({ now: NOW, maxConcurrentTurns }, lease);
 
+  it('has Postgres cut off a connection that waits or stays idle in a transaction', async () => {
+    const settings = await db.database.withRestaurant(
+      first.restaurantId,
+      ({ tx }) => tx.$queryRaw`
+        SELECT name, setting FROM pg_settings
+        WHERE name IN ('lock_timeout', 'statement_timeout', 'idle_in_transaction_session_timeout')
+        ORDER BY name`,
+    );
+
+    expect(settings).toEqual([
+      { name: 'idle_in_transaction_session_timeout', setting: '10000' },
+      { name: 'lock_timeout', setting: '2000' },
+      { name: 'statement_timeout', setting: '5000' },
+    ]);
+  });
+
   describe('webhook', () => {
     it('finds the restaurant by the number that received the message', async () => {
       expect(await db.database.findRestaurantByPhoneNumberId(second.phoneNumberId)).toBe(
@@ -163,6 +179,24 @@ describe('what happens before the restaurant is known (D-20)', () => {
       expect(restaurants.sort()).toEqual(
         [first.restaurantId, first.restaurantId, second.restaurantId].sort(),
       );
+    });
+
+    it('does not wait forever for a worker that died while claiming', async () => {
+      const conversationId = await conversationIn(first.restaurantId, { pendingSince: NOW });
+      await db.owner.query('BEGIN');
+      await db.owner.query('SELECT 1 FROM lock_next_pending_turn($1, 8)', [NOW]);
+      // More claims than connections in the pool: none may keep one.
+      const claims = await Promise.allSettled(Array.from({ length: 12 }, () => claimTurn()));
+      const others = await db.database.withRestaurant(first.restaurantId, ({ tx }) =>
+        tx.conversation.count(),
+      );
+      await db.owner.query('ROLLBACK');
+
+      expect(claims.map((claim) => claim.status)).toEqual(
+        Array.from({ length: 12 }, () => 'rejected'),
+      );
+      expect(others).toBe(1);
+      expect(await claimTurn()).toMatchObject({ conversationId });
     });
 
     it('leaves the conversation free when the work fails', async () => {
