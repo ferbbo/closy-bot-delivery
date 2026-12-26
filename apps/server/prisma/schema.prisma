@@ -1,0 +1,498 @@
+// Data model of docs/modelo-de-datos.md.
+//
+// Prisma only describes tables, foreign keys and plain indexes. Check constraints, partial indexes,
+// row policies, privileges and functions live in the migrations, as SQL.
+//
+// Every table carries `restaurantId`, and every foreign key between business tables includes it:
+// `@@unique([restaurantId, id])` on the parent is what those composite keys point at.
+
+generator client {
+  provider               = "prisma-client"
+  output                 = "../src/platform/database/generated"
+  runtime                = "nodejs"
+  moduleFormat           = "esm"
+  importFileExtension    = "js"
+  generatedFileExtension = "ts"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum PaymentMethod {
+  cash
+  nequi
+  transfer
+
+  @@map("payment_method")
+}
+
+/// When the restaurant demands payment before cooking.
+enum PrepaymentPolicy {
+  never
+  transfer_only
+  new_customers
+
+  @@map("prepayment_policy")
+}
+
+enum StaffRole {
+  staff
+  owner
+
+  @@map("staff_role")
+}
+
+enum ConversationMode {
+  bot
+  human
+
+  @@map("conversation_mode")
+}
+
+enum MessageAuthor {
+  customer
+  bot
+  staff
+
+  @@map("message_author")
+}
+
+enum MessageKind {
+  text
+  audio
+  image
+  /// Location, sticker, document: stored so the turn can ask for text or a voice note.
+  unsupported
+
+  @@map("message_kind")
+}
+
+enum OutboxStatus {
+  pending
+  sent
+  delivered
+  read
+  failed
+
+  @@map("outbox_status")
+}
+
+enum OrderStatus {
+  pending_approval
+  confirmed
+  preparing
+  on_the_way
+  delivered
+  cancelled
+  rejected
+
+  @@map("order_status")
+}
+
+enum PaymentStatus {
+  pending
+  receipt_received
+  paid
+
+  @@map("payment_status")
+}
+
+enum TakenBy {
+  bot
+  staff
+
+  @@map("taken_by")
+}
+
+enum OrderEventKind {
+  transition
+  modification
+  payment
+
+  @@map("order_event_kind")
+}
+
+enum ActorKind {
+  customer
+  staff
+  system
+
+  @@map("actor_kind")
+}
+
+enum KitchenDestination {
+  panel
+  pos
+
+  @@map("kitchen_destination")
+}
+
+model Restaurant {
+  id                       String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name                     String
+  /// Digits with country code, without "+", as Meta sends them.
+  whatsappNumber           String           @map("whatsapp_number")
+  whatsappPhoneNumberId    String           @unique @map("whatsapp_phone_number_id")
+  whatsappTokenEncrypted   String?          @map("whatsapp_token_encrypted")
+  /// Windows `{ day: 0-6 from Sunday, open: "HH:MM", close: "HH:MM" }`; `close` before `open` crosses midnight.
+  openingHours             Json             @default("[]") @map("opening_hours")
+  paymentMethods           PaymentMethod[]  @default([]) @map("payment_methods")
+  /// An order above this total waits for approval.
+  manualApprovalThreshold  Int              @default(300000) @map("manual_approval_threshold")
+  prepaymentPolicy         PrepaymentPolicy @default(never) @map("prepayment_policy")
+  maxQuantityPerItem       Int              @default(20) @map("max_quantity_per_item")
+  maxItemsPerOrder         Int              @default(50) @map("max_items_per_order")
+  maxTurnsPerConversation  Int              @default(60) @map("max_turns_per_conversation")
+  maxTokensPerConversation Int              @default(500000) @map("max_tokens_per_conversation")
+  /// Turns of this restaurant that may run at once (D-21).
+  maxConcurrentTurns       Int              @default(8) @map("max_concurrent_turns")
+  policies                 String           @default("")
+  /// List of `{ question, answer }`.
+  faqs                     Json             @default("[]")
+  createdAt                DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  staffUsers    StaffUser[]
+  products      Product[]
+  deliveryZones DeliveryZone[]
+  customers     Customer[]
+
+  @@map("restaurants")
+}
+
+model StaffUser {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  restaurantId String    @map("restaurant_id") @db.Uuid
+  name         String
+  /// Unique across restaurants: at sign-in nothing else says which restaurant it is.
+  username     String    @unique
+  passwordHash String    @map("password_hash")
+  role         StaffRole @default(staff)
+  active       Boolean   @default(true)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  restaurant    Restaurant      @relation(fields: [restaurantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  conversations Conversation[]
+  messages      Message[]
+  paidOrders    Order[]
+  orderEvents   OrderEvent[]
+  seenTickets   KitchenTicket[]
+
+  @@unique([restaurantId, id])
+  @@map("staff_users")
+}
+
+model Product {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  restaurantId String   @map("restaurant_id") @db.Uuid
+  name         String
+  description  String   @default("")
+  price        Int
+  category     String
+  available    Boolean  @default(true)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  restaurant     Restaurant      @relation(fields: [restaurantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  modifierGroups ModifierGroup[]
+  orderItems     OrderItem[]
+
+  @@unique([restaurantId, id])
+  @@map("products")
+}
+
+/// Variants ("choose one size") and additions ("up to three") of one product.
+model ModifierGroup {
+  id           String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  restaurantId String @map("restaurant_id") @db.Uuid
+  productId    String @map("product_id") @db.Uuid
+  name         String
+  minChoices   Int    @default(0) @map("min_choices")
+  maxChoices   Int    @default(1) @map("max_choices")
+
+  product   Product    @relation(fields: [restaurantId, productId], references: [restaurantId, id], onDelete: Restrict, onUpdate: Restrict)
+  modifiers Modifier[]
+
+  @@unique([restaurantId, id])
+  @@index([restaurantId, productId])
+  @@map("modifier_groups")
+}
+
+model Modifier {
+  id              String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  restaurantId    String  @map("restaurant_id") @db.Uuid
+  modifierGroupId String  @map("modifier_group_id") @db.Uuid
+  name            String
+  additionalPrice Int     @default(0) @map("additional_price")
+  available       Boolean @default(true)
+
+  group ModifierGroup @relation(fields: [restaurantId, modifierGroupId], references: [restaurantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([restaurantId, id])
+  @@index([restaurantId, modifierGroupId])
+  @@map("modifiers")
+}
+
+model DeliveryZone {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  restaurantId  String   @map("restaurant_id") @db.Uuid
+  name          String
+  /// Names that place an address in this zone, besides its own.
+  neighborhoods String[] @default([])
+  fee           Int
+  active        Boolean  @default(true)
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  carts      Cart[]
+  orders     Order[]
+
+  @@unique([restaurantId, id])
+  @@map("delivery_zones")
+}
+
+model Customer {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  restaurantId     String    @map("restaurant_id") @db.Uuid
+  /// Digits with country code, without "+", as Meta sends them.
+  phone            String
+  name             String?
+  lastAddress      String?   @map("last_address")
+  dataNoticeSentAt DateTime? @map("data_notice_sent_at") @db.Timestamptz(3)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  restaurant    Restaurant     @relation(fields: [restaurantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  conversations Conversation[]
+  orders        Order[]
+
+  @@unique([restaurantId, id])
+  @@unique([restaurantId, phone])
+  @@map("customers")
+}
+
+/// The thread and who attends it. Open while `closedAt` is null: one per customer, by partial index.
+model Conversation {
+  id                    String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  restaurantId          String           @map("restaurant_id") @db.Uuid
+  customerId            String           @map("customer_id") @db.Uuid
+  mode                  ConversationMode @default(bot)
+  escalationReason      String?          @map("escalation_reason")
+  assignedStaffUserId   String?          @map("assigned_staff_user_id") @db.Uuid
+  lastCustomerMessageAt DateTime?        @map("last_customer_message_at") @db.Timestamptz(3)
+  stalledTurns          Int              @default(0) @map("stalled_turns")
+  turnCount             Int              @default(0) @map("turn_count")
+  tokenCount            Int              @default(0) @map("token_count")
+  /// Arrival of the first message without a turn; null when nothing is pending.
+  turnPendingSince      DateTime?        @map("turn_pending_since") @db.Timestamptz(3)
+  turnReadyAt           DateTime?        @map("turn_ready_at") @db.Timestamptz(3)
+  turnLeaseId           String?          @map("turn_lease_id") @db.Uuid
+  turnLeaseExpiresAt    DateTime?        @map("turn_lease_expires_at") @db.Timestamptz(3)
+  turnAttempts          Int              @default(0) @map("turn_attempts")
+  closedAt              DateTime?        @map("closed_at") @db.Timestamptz(3)
+  createdAt             DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  customer       Customer        @relation(fields: [restaurantId, customerId], references: [restaurantId, id], onDelete: Restrict, onUpdate: Restrict)
+  assignedStaff  StaffUser?      @relation(fields: [restaurantId, assignedStaffUserId], references: [restaurantId, id], onDelete: Restrict, onUpdate: Restrict)
+  messages       Message[]
+  outboxMessages OutboxMessage[]
+  carts          Cart[]
+  orders         Order[]
+
+  @@unique([restaurantId, id])
+  @@index([restaurantId, customerId])
+  @@map("conversations")
+}
+
+model Message {
+  id                String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  restaurantId      String        @map("restaurant_id") @db.Uuid
+  conversationId    String        @map("conversation_id") @db.Uuid
+  /// Arrival order: two messages of one transaction share `createdAt`.
+  sequence          BigInt        @default(autoincrement())
+  whatsappMessageId String?       @unique @map("whatsapp_message_id")
+  author            MessageAuthor
+  kind              MessageKind
+  /// What was written, or the transcription of a voice note.
+  text              String?
+  /// Identifier to download the file from Meta.
+  whatsappMediaId   String?       @map("whatsapp_media_id")
+  /// Where the file is in the bucket.
+  mediaKey          String?       @map("media_key")
+  staffUserId       String?       @map("staff_user_id") @db.Uuid
+  /// Turn that answered it or produced it; null while a customer message waits.
+  turnId            String?       @map("turn_id") @db.Uuid
+  tokens            Int           @default(0)
+  createdAt         DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  conversation   Conversation   @relation(fields: [restaurantId, conversationId], references: [restaurantId, id], onDelete: Restrict, onUpdate: Restrict)
+  staffUser      StaffUser?     @relation(fields: [restaurantId, staffUserId], references: [restaurantId, id], onDelete: Restrict, onUpdate: Restrict)
+  outboxMessage  OutboxMessage?
+  receiptOfOrder Order[]
+
+  @@unique([restaurantId, id])
+  @@index([restaurantId, conversationId, sequence])
+  @@map("messages")
+}
+
+model OutboxMessage {
+  id                String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  restaurantId      String       @map("restaurant_id") @db.Uuid
+  conversationId    String       @map("conversation_id") @db.Uuid
+  /// The entry this message has in the thread, when it has one.
+  messageId         String?      @map("message_id") @db.Uuid
+  /// Sending order within the conversation.
+  sequence          BigInt       @default(autoincrement())
+  text              String
+  status            OutboxStatus @default(pending)
+  attempts          Int          @default(0)
+  nextAttemptAt     DateTime     @default(now()) @map("next_attempt_at") @db.Timestamptz(3)
+  lastError         String?      @map("last_error")
+  whatsappMessageId String?      @unique @map("whatsapp_message_id")
+  idempotencyKey    String       @map("idempotency_key")
+  createdAt         DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  conversation Conversation @relation(fields: [restaurantId, conversationId], references: [restaurantId, id], onDelete: Restrict, onUpdate: Restrict)
+  message      Message?     @relation(fields: [restaurantId, messageId], references: [restaurantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([restaurantId, id])
+  @@unique([restaurantId, idempotencyKey])
+  @@unique([restaurantId, messageId])
+  @@index([restaurantId, conversationId, sequence])
+  @@map("outbox_messages")
+}
+
+/// The order being put together. Open while `closedAt` is null: one per conversation, by partial index.
+model Cart {
+  id                 String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  restaurantId       String         @map("restaurant_id") @db.Uuid
+  conversationId     String         @map("conversation_id") @db.Uuid
+  items              Json           @default("[]")
+  address            String?
+  deliveryZoneId     String?        @map("delivery_zone_id") @db.Uuid
+  paymentMethod      PaymentMethod? @map("payment_method")
+  /// Fingerprint of the cart shown in the last summary: confirming demands that it still matches.
+  summaryFingerprint String?        @map("summary_fingerprint")
+  closedAt           DateTime?      @map("closed_at") @db.Timestamptz(3)
+  createdAt          DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  conversation Conversation  @relation(fields: [restaurantId, conversationId], references: [restaurantId, id], onDelete: Restrict, onUpdate: Restrict)
+  deliveryZone DeliveryZone? @relation(fields: [restaurantId, deliveryZoneId], references: [restaurantId, id], onDelete: Restrict, onUpdate: Restrict)
+  order        Order?
+
+  @@unique([restaurantId, id])
+  @@index([restaurantId, conversationId])
+  @@map("carts")
+}
+
+model Order {
+  id                String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  restaurantId      String         @map("restaurant_id") @db.Uuid
+  code              String
+  customerId        String         @map("customer_id") @db.Uuid
+  conversationId    String         @map("conversation_id") @db.Uuid
+  cartId            String         @map("cart_id") @db.Uuid
+  status            OrderStatus
+  paymentMethod     PaymentMethod  @map("payment_method")
+  address           String
+  deliveryZoneId    String         @map("delivery_zone_id") @db.Uuid
+  deliveryFee       Int            @map("delivery_fee")
+  subtotal          Int
+  total             Int
+  takenBy           TakenBy        @map("taken_by")
+  paymentStatus     PaymentStatus  @default(pending) @map("payment_status")
+  paidWith          PaymentMethod? @map("paid_with")
+  paidAt            DateTime?      @map("paid_at") @db.Timestamptz(3)
+  paidByStaffUserId String?        @map("paid_by_staff_user_id") @db.Uuid
+  /// The image the customer sent as proof of the transfer.
+  receiptMessageId  String?        @map("receipt_message_id") @db.Uuid
+  createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  customer       Customer        @relation(fields: [restaurantId, customerId], references: [restaurantId, id], onDelete: Restrict, onUpdate: Restrict)
+  conversation   Conversation    @relation(fields: [restaurantId, conversationId], references: [restaurantId, id], onDelete: Restrict, onUpdate: Restrict)
+  cart           Cart            @relation(fields: [restaurantId, cartId], references: [restaurantId, id], onDelete: Restrict, onUpdate: Restrict)
+  deliveryZone   DeliveryZone    @relation(fields: [restaurantId, deliveryZoneId], references: [restaurantId, id], onDelete: Restrict, onUpdate: Restrict)
+  paidByStaff    StaffUser?      @relation(fields: [restaurantId, paidByStaffUserId], references: [restaurantId, id], onDelete: Restrict, onUpdate: Restrict)
+  receiptMessage Message?        @relation(fields: [restaurantId, receiptMessageId], references: [restaurantId, id], onDelete: Restrict, onUpdate: Restrict)
+  items          OrderItem[]
+  events         OrderEvent[]
+  kitchenTickets KitchenTicket[]
+
+  @@unique([restaurantId, id])
+  @@unique([restaurantId, code])
+  @@unique([restaurantId, cartId])
+  @@index([restaurantId, status, createdAt])
+  @@index([restaurantId, customerId, createdAt])
+  @@index([restaurantId, conversationId])
+  @@map("orders")
+}
+
+/// Copies what was sold: changing the menu does not change past orders.
+model OrderItem {
+  id           String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  restaurantId String @map("restaurant_id") @db.Uuid
+  orderId      String @map("order_id") @db.Uuid
+  productId    String @map("product_id") @db.Uuid
+  position     Int
+  name         String
+  unitPrice    Int    @map("unit_price")
+  quantity     Int
+  /// List of `{ modifierId, name, additionalPrice }`, copied as well.
+  modifiers    Json   @default("[]")
+  notes        String @default("")
+
+  order   Order   @relation(fields: [restaurantId, orderId], references: [restaurantId, id], onDelete: Restrict, onUpdate: Restrict)
+  product Product @relation(fields: [restaurantId, productId], references: [restaurantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([restaurantId, id])
+  @@unique([restaurantId, orderId, position])
+  @@index([restaurantId, productId])
+  @@map("order_items")
+}
+
+/// Append-only history: the application role cannot change or delete it.
+model OrderEvent {
+  id                String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  restaurantId      String         @map("restaurant_id") @db.Uuid
+  orderId           String         @map("order_id") @db.Uuid
+  sequence          BigInt         @default(autoincrement())
+  kind              OrderEventKind
+  fromStatus        OrderStatus?   @map("from_status")
+  toStatus          OrderStatus?   @map("to_status")
+  fromPaymentStatus PaymentStatus? @map("from_payment_status")
+  toPaymentStatus   PaymentStatus? @map("to_payment_status")
+  detail            Json           @default("{}")
+  actor             ActorKind
+  staffUserId       String?        @map("staff_user_id") @db.Uuid
+  createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  order     Order      @relation(fields: [restaurantId, orderId], references: [restaurantId, id], onDelete: Restrict, onUpdate: Restrict)
+  staffUser StaffUser? @relation(fields: [restaurantId, staffUserId], references: [restaurantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([restaurantId, id])
+  @@index([restaurantId, orderId, sequence])
+  @@map("order_events")
+}
+
+model KitchenTicket {
+  id                String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  restaurantId      String             @map("restaurant_id") @db.Uuid
+  orderId           String             @map("order_id") @db.Uuid
+  destination       KitchenDestination
+  seenByStaffUserId String?            @map("seen_by_staff_user_id") @db.Uuid
+  seenAt            DateTime?          @map("seen_at") @db.Timestamptz(3)
+  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  order       Order      @relation(fields: [restaurantId, orderId], references: [restaurantId, id], onDelete: Restrict, onUpdate: Restrict)
+  seenByStaff StaffUser? @relation(fields: [restaurantId, seenByStaffUserId], references: [restaurantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([restaurantId, id])
+  @@unique([restaurantId, orderId, destination])
+  @@map("kitchen_tickets")
+}

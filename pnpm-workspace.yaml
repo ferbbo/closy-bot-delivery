@@ -1,2 +1,6 @@
 packages:
   - apps/*
+# Only Prisma may run an install script: it downloads the engine that applies the migrations.
+onlyBuiltDependencies:
+  - '@prisma/engines'
+  - prisma

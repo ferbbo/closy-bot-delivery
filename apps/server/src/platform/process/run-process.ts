@@ -3,6 +3,7 @@ import { NestFactory } from '@nestjs/core';
 
 import { parseAppConfig } from '../config/app-config.js';
 import { SHUTDOWN_LIMIT_MS } from '../config/limits.js';
+import { DatabaseModule } from '../database/database.module.js';
 import { enabledLogLevels } from './log-levels.js';
 import type { ProcessName } from './process-name.js';
 
@@ -23,13 +24,20 @@ export async function runProcess(
     process.exitCode = 1;
     return;
   }
-  const { NODE_ENV, PORT, LOG_LEVEL } = result.config;
+  const { NODE_ENV, PORT, LOG_LEVEL, DATABASE_URL } = result.config;
   const logger = new ConsoleLogger({
     json: NODE_ENV === 'production',
     logLevels: enabledLogLevels(LOG_LEVEL),
   });
 
-  const app = await NestFactory.create(rootModule, { logger });
+  if (!DATABASE_URL) {
+    logger.warn(`Falta DATABASE_URL: ${name} arranca, pero toda consulta fallará`);
+  }
+
+  const app = await NestFactory.create(
+    { module: rootModule, imports: [DatabaseModule.forUrl(DATABASE_URL)] },
+    { logger },
+  );
   app.enableShutdownHooks([...STOP_SIGNALS], { useProcessExit: true });
   for (const signal of STOP_SIGNALS) {
     process.once(signal, () => {

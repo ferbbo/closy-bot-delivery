@@ -4,7 +4,9 @@ import { createServer } from 'node:net';
 import type { AddressInfo } from 'node:net';
 import { fileURLToPath } from 'node:url';
 
-import { afterEach, describe, expect, it } from '@jest/globals';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from '@jest/globals';
+
+import { createTestDatabase, type TestDatabase } from './support/test-database.js';
 
 const API = '../../dist/main.api.js';
 const WORKER = '../../dist/main.worker.js';
@@ -58,6 +60,16 @@ async function waitForHealth(port: number): Promise<unknown> {
 }
 
 describe('api and worker processes', () => {
+  let db: TestDatabase;
+
+  beforeAll(async () => {
+    db = await createTestDatabase();
+  });
+
+  afterAll(async () => {
+    await db.drop();
+  });
+
   afterEach(async () => {
     for (const { child, exit } of running.splice(0)) {
       child.kill('SIGKILL');
@@ -89,6 +101,38 @@ describe('api and worker processes', () => {
     expect(output()).toContain('PORT: ');
     expect(output()).toContain('DATABASE_URL: ');
     expect(output()).not.toContain('secret-port');
+  });
+
+  it.each([
+    ['api', API],
+    ['worker', WORKER],
+  ])('%s starts with the application role and closes its connections', async (name, entry) => {
+    const port = await freePort();
+    const { child, exit } = start(entry, {
+      NODE_ENV: 'development',
+      PORT: port.toString(),
+      DATABASE_URL: db.appUrl,
+    });
+
+    expect(await waitForHealth(port)).toEqual({ status: 'ok', process: name });
+
+    child.kill('SIGTERM');
+    expect(await exit).toEqual({ code: 0, signal: null });
+  });
+
+  it.each([
+    ['api', API],
+    ['worker', WORKER],
+  ])('%s does not start with a role that skips the row policies', async (_name, entry) => {
+    const { exit, output } = start(entry, {
+      NODE_ENV: 'development',
+      PORT: (await freePort()).toString(),
+      DATABASE_URL: db.ownerUrl,
+    });
+
+    expect((await exit).code).toBe(1);
+    expect(output()).toContain('closy_app');
+    expect(output()).not.toContain(db.ownerUrl);
   });
 
   it('exits with an error when the port is taken', async () => {

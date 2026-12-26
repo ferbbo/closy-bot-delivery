@@ -7,7 +7,7 @@ Qué se demuestra antes de dar un módulo por terminado. Cada `T-xx` nombra un c
 | Nivel | Qué cubre | Cómo |
 | --- | --- | --- |
 | Unitarias | Precios, transiciones, guardas, zonas, horario | Sin base ni red, con reloj fijo |
-| Integración | Restricciones, reservas, transacciones, outbox | Contra un Postgres real. Nunca se simula la base: ahí viven las garantías |
+| Integración | Restricciones, reservas, transacciones, outbox | Contra un Postgres real. Nunca se simula la base: ahí viven las garantías. Cada archivo pide la suya con `createTestDatabase()`, ya migrada y vacía |
 | Conversaciones | El agente de punta a punta | Con modelo falso en cada cambio; con el modelo real antes de cada despliegue |
 | Panel | Los recorridos del encargado | En navegador, contra la API local |
 

@@ -9,20 +9,21 @@
   "packageManager": "pnpm@10.28.0",
   "scripts": {
     "dev": "pnpm build:server && pnpm run --workspace-concurrency=Infinity \"/^dev:.*/\"",
-    "dev:build": "pnpm --filter @closy/server build --watch --preserveWatchOutput",
+    "dev:build": "pnpm --filter @closy/server exec tsc -p tsconfig.build.json --watch --preserveWatchOutput",
     "dev:api": "node --env-file=.env --watch apps/server/dist/main.api.js",
     "dev:worker": "PORT=3001 node --env-file=.env --watch apps/server/dist/main.worker.js",
     "dev:panel": "pnpm --filter @closy/panel dev",
-    "lint": "eslint . && prettier --check .",
+    "generate": "pnpm --filter @closy/server generate",
+    "lint": "pnpm generate && eslint . && prettier --check .",
     "format": "eslint --fix . && prettier --write .",
-    "typecheck": "pnpm -r run typecheck",
+    "typecheck": "pnpm generate && pnpm -r run typecheck",
     "build": "pnpm -r run build",
     "build:server": "pnpm --filter @closy/server build",
-    "test": "pnpm --filter @closy/server test",
+    "test": "pnpm generate && pnpm --filter @closy/server test",
     "test:integration": "pnpm build:server && pnpm --filter @closy/server test:integration",
     "test:conversations": "node scripts/pending-command.mjs test:conversations M4.4",
-    "db:migrate": "node scripts/pending-command.mjs db:migrate M0.2",
-    "db:seed": "node scripts/pending-command.mjs db:seed M0.2"
+    "db:migrate": "pnpm --filter @closy/server db:migrate",
+    "db:seed": "pnpm build:server && node --env-file-if-exists=.env apps/server/dist/main.seed.js"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

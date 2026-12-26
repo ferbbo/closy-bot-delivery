@@ -139,11 +139,11 @@ Ninguna pregunta abierta detiene M0: P-03, P-04, P-05 y P-14 tienen respuesta pr
 
 **M0.2 · Datos y separación entre restaurantes**
 
-- [ ] Esquema completo y primera migración con todas las restricciones y las claves compuestas
-- [ ] Contexto de restaurante, políticas de fila y usuario de base de datos sin privilegios de dueño
-- [ ] Funciones de Postgres para lo que ocurre antes de conocer el restaurante (D-20)
-- [ ] Semilla con dos restaurantes ficticios, para probar la separación
-- [ ] Postgres local y base de pruebas de integración
+- [x] Esquema completo y primera migración con todas las restricciones y las claves compuestas
+- [x] Contexto de restaurante, políticas de fila y usuario de base de datos sin privilegios de dueño
+- [x] Funciones de Postgres para lo que ocurre antes de conocer el restaurante (D-20)
+- [x] Semilla con dos restaurantes ficticios, para probar la separación
+- [x] Postgres local y base de pruebas de integración
 
 **Pruebas** T-33 a T-35.
 

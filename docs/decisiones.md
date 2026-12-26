@@ -4,7 +4,7 @@ Registro corto de lo decidido, lo propuesto y lo que falta. Una decisión se cam
 
 ## Aceptadas
 
-D-01 a D-08, D-14, D-17 y D-18 vienen de la especificación y del lienzo de arquitectura. D-09 a D-25 se aprobaron el 26 de diciembre de 2026. D-26 a D-31 las tomó M0.1: son fáciles de revertir y ferbbo no las ha revisado.
+D-01 a D-08, D-14, D-17 y D-18 vienen de la especificación y del lienzo de arquitectura. D-09 a D-25 se aprobaron el 26 de diciembre de 2026. D-26 a D-31 las tomó M0.1, y D-32 a D-37, M0.2: son fáciles de revertir y ferbbo no las ha revisado.
 
 | ID | Decisión | Motivo |
 | --- | --- | --- |
@@ -39,12 +39,18 @@ D-01 a D-08, D-14, D-17 y D-18 vienen de la especificación y del lienzo de arqu
 | D-29 | `zod` valida lo que llega de fuera, empezando por la configuración. `pg` es el cliente directo de Postgres | `AGENTS.md` pide esquemas en la frontera. `pg` lo usan las pruebas de integración y lo necesita `LISTEN/NOTIFY` (D-15) |
 | D-30 | Con `NODE_ENV=production` toda la configuración es obligatoria; en local, solo `NODE_ENV` | En local las versiones falsas reemplazan los servicios. `NODE_ENV` no tiene valor por defecto: suponer «development» saltaría los controles de producción |
 | D-31 | El `worker` también abre un puerto HTTP, solo para `/health` | El chequeo de salud es igual para los dos procesos. En local usa el 3001 |
+| D-32 | Prisma 7.10, con el generador `prisma-client` y el adaptador de `pg` | La 8 es estable desde el 22 de diciembre de 2026 y cambia el modelo de cliente; `@prisma/client` sigue en la 7 |
+| D-33 | El esquema y las migraciones viven en `apps/server/prisma`, no en la raíz | Solo los usa el servidor, y así la imagen compila copiando una carpeta |
+| D-34 | El usuario del panel es único entre todos los restaurantes | Al iniciar sesión nada más dice de qué restaurante es. La alternativa, pedir también el restaurante, estorba al encargado |
+| D-35 | El modelo aprobado gana estas columnas: usuario, barrios de la zona, orden y turno de los mensajes, id del archivo en Meta, mensaje del hilo en el outbox y huella del resumen. Y el tipo de mensaje «no admitido» | Las piden F-03, F-13, F-19, F-22, F-26, la confirmación ligada al resumen y la respuesta fija a ubicaciones, stickers y documentos |
+| D-36 | Las funciones de D-20 que toman trabajo solo bloquean la fila y devuelven identificadores. La reserva la escribe el módulo dueño, en la misma transacción. Reciben la hora como argumento | La función con privilegios no escribe nada, y el reloj sigue siendo inyectable |
+| D-37 | Tomar turnos va de a uno, con un candado de Postgres | Sin él, dos workers cuentan los mismos turnos y superan el tope. Dura lo que la reserva, no el turno |
 
 ## Propuestas
 
 No hay ninguna sin confirmar. Una nueva se anota aquí con ID, propuesta, motivo y alternativa, y pasa a la tabla de arriba al aceptarse.
 
-**Versiones.** M0.1 fijó las suyas en D-26 y D-28. Falta la de Prisma, que fija M0.2: en npm va en la 8 el 26 de diciembre de 2026, mientras Closy usa la 5. Prisma 8 es muy reciente: confirma en su documentación que sirve para producción o usa la última de la serie 7.
+**Versiones.** Están en D-26, D-28 y D-32.
 
 ## Preguntas abiertas
 
