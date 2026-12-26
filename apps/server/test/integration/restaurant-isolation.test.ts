@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
 
+import type { PrismaClient } from '../../src/platform/database/generated/client.js';
 import { createOrder, createRestaurant, PHONE } from './support/fixtures.js';
 import { createTestDatabase, type TestDatabase } from './support/test-database.js';
 
@@ -100,7 +101,8 @@ describe('separation between restaurants', () => {
       await db.database.withRestaurant(first.restaurantId, ({ tx }) => tx.order.count());
 
       // Reaches into the private client on purpose: it reuses the connection of the line above.
-      expect(await db.database.prisma?.order.count()).toBe(0);
+      const { prisma } = db.database as unknown as { prisma: PrismaClient };
+      expect(await prisma.order.count()).toBe(0);
     });
 
     it('cannot write', async () => {
