@@ -4,7 +4,7 @@ Registro corto de lo decidido, lo propuesto y lo que falta. Una decisión se cam
 
 ## Aceptadas
 
-Vienen de la especificación y del lienzo de arquitectura. D-19 a D-23 se aprobaron el 26 de diciembre de 2026.
+Vienen de la especificación y del lienzo de arquitectura. D-19 a D-24 se aprobaron el 26 de diciembre de 2026.
 
 | ID | Decisión | Motivo |
 | --- | --- | --- |
@@ -24,6 +24,7 @@ Vienen de la especificación y del lienzo de arquitectura. D-19 a D-23 se aproba
 | D-21 | El tope de turnos por restaurante es 8 en el piloto y baja a 5 al llegar el segundo restaurante | Con un solo restaurante, 5 anularía el tope total de 8 y dejaría el pico sin margen |
 | D-22 | Con pago anticipado, marcar pagado aprueba el pedido, salvo que supere $300.000 | Evita una segunda acción; los pedidos grandes conservan su revisión |
 | D-23 | Un pedido pagado que se cancela queda pagado y cancelado, y la devolución se anota en el historial | No hace falta otro estado del pago en la fase 1 |
+| D-24 | Se construye por lotes, en paralelo solo a partir de un contrato común. Cada funcionalidad es un pull request que se fusiona al pasar los controles de [plan.md](plan.md) | Varias tareas avanzan a la vez sin pisarse |
 
 ## Propuestas
 

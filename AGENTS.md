@@ -2,15 +2,15 @@
 
 Bot de WhatsApp con IA que toma pedidos a domicilio para un restaurante, más el panel web donde los encargados los atienden. Este archivo vale para cualquier agente de código.
 
-**Estado del repositorio:** solo documentación, sin código ni dependencias. El siguiente paso es el primer módulo sin marcar de `docs/plan.md`. Actualiza esta línea cuando deje de ser cierta.
+**Estado del repositorio:** solo documentación, sin código ni dependencias. El siguiente paso es la primera funcionalidad disponible de `docs/plan.md`. Actualiza esta línea cuando deje de ser cierta.
 
 ## Qué leer según la tarea
 
-Lee solo lo que la tarea pide. Los documentos usan identificadores estables: `F-xx` funcionalidad, `T-xx` prueba, `D-xx` decisión, `P-xx` pregunta abierta, `M-x` módulo del plan, `H-xx` hallazgo de Closy.
+Lee solo lo que la tarea pide. Los documentos usan identificadores estables: `F-xx` funcionalidad, `T-xx` prueba, `D-xx` decisión, `P-xx` pregunta abierta, `M-x` módulo del plan, `C-x` contrato de un lote, `H-xx` hallazgo de Closy.
 
 | Vas a… | Lee |
 | --- | --- |
-| Empezar cualquier tarea | `docs/plan.md`, el módulo que toca |
+| Empezar cualquier tarea | `docs/plan.md`: las reglas de ejecución, el lote y el módulo que toca. Si es paralela, también `docs/contratos/lote-N.md` |
 | Implementar o cambiar una funcionalidad | `docs/producto.md`, su fila `F-xx` |
 | Tocar webhook, turnos, colas, tiempos o despliegue | `docs/arquitectura.md` |
 | Crear una migración o cambiar estados del pedido | `docs/modelo-de-datos.md` |
@@ -50,7 +50,7 @@ Hay nueve módulos de dominio: `webhook`, `orchestrator`, `agent`, `escalation`,
 
 ## Cómo trabajar
 
-1. Toma un solo módulo o una parte de él. Ramas cortas y cambios pequeños: quien mantiene el proyecto lee y entiende cada módulo antes de pasar al siguiente.
+1. Toma una sola funcionalidad de `docs/plan.md`, con sus dependencias ya fusionadas. Una funcionalidad, una rama, un pull request.
 2. Antes de escribir, ubica las `F-xx` que cubres y las `T-xx` que deben pasar.
 3. Escribe primero la prueba cuando el cambio toque idempotencia, concurrencia, dinero o estados.
 4. Implementa lo mínimo que cumple el criterio. Sin abstracciones para un segundo caso que no existe, salvo las interfaces ya decididas: modelo, transcriptor, decisor y destino de comanda.
@@ -62,7 +62,8 @@ Hay nueve módulos de dominio: `webhook`, `orchestrator`, `agent`, `escalation`,
 - Cada criterio de aceptación tocado tiene una prueba que lo demuestra.
 - Lint, tipos, pruebas y compilación pasan, y reportas el resultado real.
 - Las migraciones aplican sobre una base vacía y son compatibles con la versión anterior del código.
-- La casilla de `docs/plan.md` está marcada.
+- Las casillas de su funcionalidad en `docs/plan.md` están marcadas.
+- Su pull request cumple «Qué exige un pull request para fusionarse», en `docs/plan.md`.
 
 ### Detente y pregunta antes de
 

@@ -1,6 +1,6 @@
 ## Qué cambia
 
-<!-- Una o dos frases. Módulo de docs/plan.md y funcionalidades F-xx que cubre. -->
+<!-- Una o dos frases. Funcionalidad de docs/plan.md (M-x o C-x) y F-xx que cubre. -->
 
 ## Cómo se verificó
 
@@ -9,6 +9,14 @@
 | Criterio | Evidencia |
 | --- | --- |
 | | |
+
+## RDD
+
+<!-- Una fila por commit o tramo evaluado con gentle-ai. -->
+
+| Commit o tramo | Riesgo | Resultado |
+| --- | --- | --- |
+| | | |
 
 ## Revisión
 
