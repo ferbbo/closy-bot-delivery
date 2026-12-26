@@ -1,0 +1,62 @@
+# Pruebas
+
+Qué se demuestra antes de dar un módulo por terminado. Cada `T-xx` nombra un comportamiento, no un archivo; pon el identificador en el nombre de la prueba.
+
+## Niveles
+
+| Nivel | Qué cubre | Cómo |
+| --- | --- | --- |
+| Unitarias | Precios, transiciones, guardas, zonas, horario | Sin base ni red, con reloj fijo |
+| Integración | Restricciones, reservas, transacciones, outbox | Contra un Postgres real. Nunca se simula la base: ahí viven las garantías |
+| Conversaciones | El agente de punta a punta | Con modelo falso en cada cambio; con el modelo real antes de cada despliegue |
+| Panel | Los recorridos del encargado | En navegador, contra la API local |
+
+Meta, el modelo, el transcriptor, el decisor y el bucket tienen una versión falsa que también sabe fallar: tiempo agotado, 429, 5xx y respuesta inválida.
+
+## Pruebas obligatorias
+
+| ID | Qué demuestra | Cubre |
+| --- | --- | --- |
+| T-01 | El mismo webhook entregado dos veces, también en paralelo, deja un mensaje y una respuesta | F-18 |
+| T-02 | Una firma inválida se rechaza sin guardar nada | F-18 |
+| T-03 | Tres mensajes con menos de 3 segundos entre sí producen una sola respuesta; una ráfaga continua se atiende a los 10 | F-26 |
+| T-04 | Dos workers no toman la misma conversación, y dos conversaciones avanzan a la vez | F-26 |
+| T-05 | Un worker que muere a mitad del turno no deja efectos; otro lo retoma y el resultado ocurre una vez | F-18, F-27 |
+| T-06 | Un worker con la reserva vencida no puede cerrar su turno | F-18 |
+| T-07 | Un mensaje que llega durante un turno se atiende en el siguiente | F-26 |
+| T-08 | Tras tres fallos, la conversación pasa al encargado con un único aviso | F-27 |
+| T-09 | Si el proveedor de IA falla, entra el respaldo; si también falla, escala | F-27 |
+| T-10 | El aviso de datos se envía una sola vez por cliente | F-20 |
+| T-11 | Un reintento del turno no vuelve a transcribir el audio | F-22 |
+| T-12 | Toda cifra de la respuesta viene de una herramienta | F-01, F-04 |
+| T-13 | Un producto agotado no se ofrece ni se agrega, desde la siguiente respuesta | F-02, F-12 |
+| T-14 | Sin cobertura no se puede crear el pedido | F-03 |
+| T-15 | «Sí, pero sin cebolla» no crea el pedido | F-04 |
+| T-16 | Un doble «sí» crea un solo pedido | F-04 |
+| T-17 | Si el carrito cambia después del resumen, la confirmación no vale | F-04 |
+| T-18 | Efectivo, transferencia y pedido de más de $300.000 llegan a cocina, una sola comanda cada uno | F-05, F-09, F-10 |
+| T-19 | Toda transición fuera de la tabla se rechaza y no deja rastro | F-10 |
+| T-20 | Dos encargados que hacen la misma transición a la vez: una pasa y la otra se rechaza | F-13 |
+| T-21 | Cada transición y cada modificación registran quién la hizo | F-13, F-21 |
+| T-22 | Modificar antes de la preparación actualiza la misma comanda; después, escala | F-23 |
+| T-23 | Si el cliente cancela, el panel recibe la alerta | F-07 |
+| T-24 | El comprobante queda unido al pedido y no cambia su estado | F-25 |
+| T-25 | Avanzar a en preparación, en camino o entregado no envía mensajes; confirmar, rechazar o cancelar desde el local sí, uno | F-06 |
+| T-26 | Con una persona al mando el bot no responde; al devolverla, retoma con el carrito intacto | F-08, F-11, F-24 |
+| T-27 | El outbox conserva el orden dentro de cada conversación, aun con reintentos | F-19 |
+| T-28 | Los reintentos siguen 2 s, 10 s, 1 min y 5 min; un error definitivo no se reintenta; ambos alertan | F-19 |
+| T-29 | Un cliente no puede leer ni cambiar el pedido de otro | F-06 |
+| T-30 | Una alerta perdida se recupera al reconectar el panel | F-09 |
+| T-31 | Los campos libres con HTML se muestran como texto en el panel | F-24 |
+| T-32 | Los registros no contienen texto del cliente, teléfonos completos ni secretos | — |
+
+## Conversaciones de prueba
+
+Los casos son las dos tablas de [agente-conversacional.md](agente-conversacional.md), ataques y bordes, más las situaciones de escalamiento de [producto.md](producto.md). Cada uno declara el estado inicial, los mensajes y lo que se verifica:
+
+- **Se verifica el efecto:** herramientas llamadas, carrito, pedido, modo de la conversación y cantidad de mensajes.
+- **No se compara el texto literal** de la respuesta, solo lo que debe o no debe contener.
+
+Un cambio de prompt, herramienta o modelo corre la serie completa con el modelo real, y el resultado va en el pull request.
+
+Las conversaciones reales para la prueba comparativa contienen datos personales. Nunca se suben al repositorio; `/datos-privados/` está ignorado para eso.

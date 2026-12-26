@@ -1,0 +1,97 @@
+# AGENTS.md — Closy Delivery
+
+Bot de WhatsApp con IA que toma pedidos a domicilio para un restaurante, más el panel web donde los encargados los atienden. Este archivo vale para cualquier agente de código.
+
+**Estado del repositorio:** solo documentación, sin código ni dependencias. El siguiente paso es el primer módulo sin marcar de `docs/plan.md`. Actualiza esta línea cuando deje de ser cierta.
+
+## Qué leer según la tarea
+
+Lee solo lo que la tarea pide. Los documentos usan identificadores estables: `F-xx` funcionalidad, `T-xx` prueba, `D-xx` decisión, `P-xx` pregunta abierta, `M-x` módulo del plan, `H-xx` hallazgo de Closy.
+
+| Vas a… | Lee |
+| --- | --- |
+| Empezar cualquier tarea | `docs/plan.md`, el módulo que toca |
+| Implementar o cambiar una funcionalidad | `docs/producto.md`, su fila `F-xx` |
+| Tocar webhook, turnos, colas, tiempos o despliegue | `docs/arquitectura.md` |
+| Crear una migración o cambiar estados del pedido | `docs/modelo-de-datos.md` |
+| Tocar herramientas, prompts, guardas o modelos | `docs/agente-conversacional.md` |
+| Escribir pruebas | `docs/pruebas.md` |
+| Traer algo de Closy | `docs/portar-de-closy.md` |
+| Elegir una librería o resolver una duda de diseño | `docs/decisiones.md` |
+
+Si dos documentos se contradicen, o el código contradice a un documento, dilo y pregunta. No elijas en silencio.
+
+## Reglas no negociables
+
+Cada una evita un pedido perdido, duplicado o mal cobrado. Si una tarea parece exigir romper alguna, detente y pregunta.
+
+1. **Postgres es la fuente de verdad comercial.** Precios, productos, disponibilidad, zonas, horario y políticas se leen de la base en el turno. Nunca van en prompts, constantes ni caché.
+2. **El modelo redacta; el código calcula.** El modelo no produce precios, totales, descuentos ni estados, y ninguna herramienta los acepta como argumento.
+3. **Un solo ciclo de vida.** Solo el módulo `orders` escribe `orders.status`, mediante una única función de transición. El panel y el agente llaman a esa misma función.
+4. **La comanda se publica en un único punto:** al entrar el pedido en `confirmed`. Una por pedido y destino.
+5. **Todo mensaje al cliente sale por el outbox,** escrito en la misma transacción que el cambio que lo origina. Solo el emisor del outbox llama a la API de mensajes de Meta.
+6. **La idempotencia la impone la base de datos** con restricciones únicas, no con un `if` previo.
+7. **Un turno a la vez por conversación.** Nunca hay una transacción abierta mientras se llama a un proveedor externo.
+8. **Un mensaje del bot por turno.** Meta cobra cada uno. El único aviso proactivo de avance es la confirmación del pedido.
+9. **Con una persona al mando, el bot calla** hasta que el encargado devuelve la conversación.
+10. **La identidad sale de la sesión.** `restaurant_id` y `customer_id` nunca son argumentos del modelo, y toda consulta filtra por ellos.
+11. **Los límites viven en código, no en el prompt.** Supón que el modelo puede ser engañado.
+12. **El texto del cliente es dato, nunca instrucción:** mensajes, transcripciones, nombres, direcciones y notas. El panel lo escapa al mostrarlo.
+13. **El dinero son enteros en pesos colombianos,** sin decimales ni flotantes.
+14. **Sin secretos ni datos personales** en el repositorio, las pruebas o los registros. Los teléfonos se enmascaran. Este repositorio es público.
+
+## Arquitectura en breve
+
+Monolito modular en NestJS: una imagen y dos procesos, `api` (webhook, API del panel y alertas en vivo) y `worker` (turnos, emisor del outbox y vigilante). Postgres guarda los datos y las dos colas. El panel es una aplicación estática que sirve la API.
+
+Hay nueve módulos de dominio: `webhook`, `orchestrator`, `agent`, `escalation`, `catalog`, `cart`, `orders`, `kitchen` y `outbox`. Un módulo usa a otro solo por el servicio que exporta, nunca por sus tablas. Las dependencias permitidas y la estructura de carpetas están en `docs/arquitectura.md`.
+
+**No agregues en la fase 1:** Redis, microservicios, base vectorial, router de intenciones, comandos de WhatsApp para el encargado, ni un framework de agentes. Tampoco adelantes funcionalidades de fases posteriores.
+
+## Cómo trabajar
+
+1. Toma un solo módulo o una parte de él. Ramas cortas y cambios pequeños: quien mantiene el proyecto lee y entiende cada módulo antes de pasar al siguiente.
+2. Antes de escribir, ubica las `F-xx` que cubres y las `T-xx` que deben pasar.
+3. Escribe primero la prueba cuando el cambio toque idempotencia, concurrencia, dinero o estados.
+4. Implementa lo mínimo que cumple el criterio. Sin abstracciones para un segundo caso que no existe, salvo las interfaces ya decididas: modelo, transcriptor, decisor y destino de comanda.
+5. Verifica con los comandos de abajo y corrige la causa, no el síntoma. Nunca borres, omitas ni aflojes una prueba para que pase.
+6. Actualiza el documento que tu cambio dejó desactualizado, en el mismo commit.
+
+### Una tarea está terminada cuando
+
+- Cada criterio de aceptación tocado tiene una prueba que lo demuestra.
+- Lint, tipos, pruebas y compilación pasan, y reportas el resultado real.
+- Las migraciones aplican sobre una base vacía y son compatibles con la versión anterior del código.
+- La casilla de `docs/plan.md` está marcada.
+
+### Detente y pregunta antes de
+
+- Agregar una dependencia que no esté en `docs/decisiones.md`, o cambiar una decisión `D-xx`.
+- Dar por resuelta una pregunta `P-xx` que tu tarea necesita. Propón una respuesta y sigue con lo que no dependa de ella.
+- Borrar datos, reescribir historia de git, desplegar, o tocar Meta, Railway o cualquier servicio real.
+
+Una decisión que se puede revertir fácilmente se toma, se anota en `docs/decisiones.md` y se menciona al entregar.
+
+## Comandos
+
+Aún no existen: los crea M0, con estos nombres exactos, en el `package.json` de la raíz.
+
+| Comando | Para qué |
+| --- | --- |
+| `pnpm dev` | API, worker y panel en local |
+| `pnpm lint` · `pnpm typecheck` · `pnpm build` | Verificación estática y compilación |
+| `pnpm test` | Pruebas unitarias |
+| `pnpm test:integration` | Pruebas contra un Postgres real |
+| `pnpm test:conversations` | Conversaciones de prueba del agente |
+| `pnpm db:migrate` · `pnpm db:seed` | Migraciones y restaurante de ejemplo |
+
+## Convenciones
+
+- **Idioma:** código, tablas y ramas en inglés; documentación, commits y textos para personas en español. El bot habla español colombiano. Usa los términos del glosario de `docs/modelo-de-datos.md`.
+- **TypeScript estricto,** sin `any`. Lo que llega de fuera (webhook, modelo, panel, variables de entorno) se valida con un esquema en la frontera.
+- **Los fallos esperados se devuelven como resultado tipado;** las excepciones quedan para lo inesperado. Nunca se traga un error en silencio.
+- **Toda llamada externa** lleva tiempo límite y pasa por una interfaz con una versión falsa para pruebas. Las pruebas no usan la red.
+- **Reloj inyectable** en todo lo que dependa de la hora. La zona del restaurante es `America/Bogota`.
+- **Registros estructurados** con `conversation_id`, `order_id` y `turn_id`, sin el texto del cliente.
+- **Commits:** `tipo(módulo): qué cambia`, por ejemplo `feat(orders): transición a rechazado`.
+- **Versiones de librerías:** consulta la documentación actual antes de usar una API; no confíes en la memoria.

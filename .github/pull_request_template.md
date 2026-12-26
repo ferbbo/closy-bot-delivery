@@ -1,0 +1,19 @@
+## Qué cambia
+
+<!-- Una o dos frases. Módulo de docs/plan.md y funcionalidades F-xx que cubre. -->
+
+## Cómo se verificó
+
+<!-- Comando y resultado, o nombre de la prueba, por cada criterio de aceptación tocado. -->
+
+| Criterio | Evidencia |
+| --- | --- |
+| | |
+
+## Revisión
+
+- [ ] Las reglas no negociables de `AGENTS.md` se cumplen
+- [ ] Las pruebas `T-xx` del módulo están en verde (`docs/pruebas.md`)
+- [ ] La migración, si hay, es compatible con la versión anterior
+- [ ] Sin secretos ni datos de clientes en código, pruebas o registros
+- [ ] `docs/` refleja lo que cambió, y las decisiones nuevas están en `docs/decisiones.md`
