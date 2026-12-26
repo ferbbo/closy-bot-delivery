@@ -20,7 +20,7 @@ Ruta: todas en línea; no hubo motivo para delegar.
 - [x] **T2** (S3): configuración validada al arrancar. RED: los módulos no existían, 3 suites fallidas. GREEN: 35 pruebas. Commit `24e08d7`.
 - [x] **T3** (S2): procesos `api` y `worker`, salud y apagado con límite. 8 pruebas de integración con los procesos reales. Commit `24e08d7`.
 - [x] **T4** (S2, S4): imagen única, `scripts/check-image.sh` y CI con el control `ci`. Commit `f5ee0c1`.
-- [ ] **T5** (S1 a S4): documentos, casillas del plan, RDD y pull request.
+- [ ] **T5** (S1 a S4): documentos, casillas del plan y pull request, listos. RDD terminó sin aprobar: espera a ferbbo (L9). Commits `b59665b` y `4732ece`.
 
 ## Log
 
@@ -49,3 +49,15 @@ Ruta: todas en línea; no hubo motivo para delegar.
 - **L5.** `pnpm dev` se probó en una copia temporal con otro nombre de archivo, por la misma razón: levanta `api`, `worker` y panel, recarga al cambiar el código y se apaga limpio con Ctrl+C.
 - **L6.** La imagen se compiló en local con la CA del proxy del entorno, en una copia temporal del `Dockerfile`; `check-image.sh` pasó para los dos procesos. El `Dockerfile` del repositorio, sin cambios, lo prueba la CI.
 - **L7.** Para las que siguen: `/health` solo dice que el proceso responde; M0.2 decide si también consulta Postgres. La API todavía no sirve el panel y la imagen no lo incluye (M9.1). Los registros usan el logger de NestJS hasta M0.3. Railway debe dar al menos 30 s de margen al apagar (M10.2).
+- **L8.** RDD por commit. `24e08d7`: medio, bajo el presupuesto. `f5ee0c1`: alto, requiere revisión. `b59665b`: medio, bajo el presupuesto. `4732ece`: alto, requiere revisión. El candidato completo no cabe en el revisor (`lens_context_budget_exceeded`): `pnpm-lock.yaml` tiene 5.116 líneas. Se revisó por tramos en ramas solo locales, con el mismo árbol final que la rama:
+
+  | Revisión | Contenido | Resultado |
+  | --- | --- | --- |
+  | `review-5f6a58e5fa17c1a5` | El lockfile, en `b59665b` | Aprobada y confirmada, sin hallazgos |
+  | `review-4ddaeb99cc199d01` | Todo menos el lockfile, en `b59665b`, sin el lockfile en la base | Sin aprobar: dos bloqueantes por el lockfile ausente. Tramo mal ordenado por la ronda; quedó abierta |
+  | `review-6c90faf98ba6965e` | Todo menos el lockfile, en `4732ece`, con el lockfile en la base | Escalada: los mismos dos bloqueantes, y el validador rechazó la única corrección |
+
+  Nada queda dado por revisado: el límite revisado sigue en `origin/main`.
+- **L9.** Los dos bloqueantes (`R3-missing-lockfile-ci` y `R3-missing-lockfile-image`) dicen que `pnpm-lock.yaml` no existe. Sí existe: `git ls-tree` lo muestra en el árbol base y en el candidato de la última revisión, y la CI y la imagen, que no funcionan sin él, pasaron en el pull request. El revisor solo ve el cambio, no el árbol base. La regla pide detenerse cuando la única corrección no se aprueba, así que decide ferbbo.
+- **L10.** Observaciones sin bloqueo. Corregidas en `4732ece`: margen de `docker stop`, cierres en las pruebas y lugar de `ProcessName`. Pendientes: el comentario de `run-process.ts` dice que al apagarse se dejan de aceptar solicitudes, pero NestJS corre primero los `onModuleDestroy` y cierra HTTP después; M1 y M2.1 deben tenerlo en cuenta. También quedan fijar las acciones de GitHub por SHA y un tiempo límite por intento en `waitForHealth`.
+- **L11.** Siguiente paso, según lo que responda ferbbo en el pull request 2: fusionar con la CI en verde, o repetir RDD con otro corte, con los `package.json` y el lockfile juntos en el primer tramo.
