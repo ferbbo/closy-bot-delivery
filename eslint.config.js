@@ -19,7 +19,40 @@ export default defineConfig(
     },
   },
   {
-    files: ['scripts/**/*.mjs', '**/*.config.js'],
+    // The server asks `Clock` for the time and writes logs only through `AppLogger`.
+    files: ['apps/server/src/**/*.ts'],
+    ignores: ['**/*.test.ts'],
+    rules: {
+      'no-console': 'error',
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            'NewExpression[callee.name="Date"][arguments.length=0], CallExpression[callee.object.name="Date"][callee.property.name="now"]',
+          message: 'Pide la hora a Clock: así una prueba puede decidirla.',
+        },
+      ],
+      'no-restricted-imports': [
+        'error',
+        {
+          name: '@nestjs/common',
+          importNames: ['Logger', 'ConsoleLogger'],
+          message: 'Usa AppLogger: es el que enmascara.',
+        },
+      ],
+    },
+  },
+  {
+    files: ['apps/server/src/platform/clock/clock.ts'],
+    rules: { 'no-restricted-syntax': 'off' },
+  },
+  {
+    // The seed is a command for a person. An invalid configuration has no logger yet.
+    files: ['apps/server/src/main.seed.ts', 'apps/server/src/platform/process/run-process.ts'],
+    rules: { 'no-console': 'off' },
+  },
+  {
+    files: ['scripts/**/*.mjs', '**/*.config.js', 'apps/server/test/**/*.mjs'],
     languageOptions: { globals: { console: 'readonly', process: 'readonly' } },
   },
 );

@@ -14,15 +14,24 @@ const processVariables = {
 const text = z.string();
 const httpUrl = z.url({ protocol: /^https?$/ });
 
-/** Required in production; optional elsewhere, where fake versions stand in for them. */
-const serviceVariables = {
+/** Their values never appear in the logs. A new secret goes here, not in the list below. */
+const secretVariables = {
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
-  WHATSAPP_API_URL: httpUrl,
-  WHATSAPP_API_VERSION: text,
   WHATSAPP_APP_SECRET: text,
   WHATSAPP_WEBHOOK_VERIFY_TOKEN: text,
   GROQ_API_KEY: text,
   OPENROUTER_API_KEY: text,
+  BUCKET_ACCESS_KEY_ID: text,
+  BUCKET_SECRET_ACCESS_KEY: text,
+  SESSION_SECRET: text,
+  CREDENTIALS_ENCRYPTION_KEY: text,
+};
+
+/** Required in production; optional elsewhere, where fake versions stand in for them. */
+const serviceVariables = {
+  ...secretVariables,
+  WHATSAPP_API_URL: httpUrl,
+  WHATSAPP_API_VERSION: text,
   AGENT_MODEL: text,
   AGENT_FALLBACK_MODEL: text,
   TRANSCRIBER_MODEL: text,
@@ -31,10 +40,6 @@ const serviceVariables = {
   BUCKET_ENDPOINT: httpUrl,
   BUCKET_REGION: text,
   BUCKET_NAME: text,
-  BUCKET_ACCESS_KEY_ID: text,
-  BUCKET_SECRET_ACCESS_KEY: text,
-  SESSION_SECRET: text,
-  CREDENTIALS_ENCRYPTION_KEY: text,
 };
 
 const productionSchema = z.object({ ...processVariables, ...serviceVariables });
@@ -50,6 +55,13 @@ export type AppConfig = z.infer<typeof localSchema>;
 export type AppConfigResult = { ok: true; config: AppConfig } | { ok: false; problems: string[] };
 
 export const APP_CONFIG_VARIABLES = Object.keys(productionSchema.shape);
+
+/** The secret values of a configuration, for the logs to hide. */
+export function secretsOf(config: AppConfig): string[] {
+  return (Object.keys(secretVariables) as (keyof typeof secretVariables)[]).flatMap(
+    (name) => config[name] ?? [],
+  );
+}
 
 export function parseAppConfig(env: Record<string, string | undefined>): AppConfigResult {
   // An empty value in `.env` means "not configured".
