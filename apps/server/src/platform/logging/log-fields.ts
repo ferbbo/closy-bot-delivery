@@ -36,6 +36,9 @@ export type LogFields = {
   [Name in FieldName]?: (FieldKinds[Name] extends 'number' ? number : string) | undefined;
 };
 
+/** From eight digits on, a number may be a phone. No duration or count gets there. */
+const SMALLEST_PHONE = 10_000_000;
+
 const CODE = /^[\w.:/-]{1,80}$/;
 
 /** Checks the values again when they are written: types do not see what comes from outside. */
@@ -74,13 +77,10 @@ function safeValue(kind: FieldKinds[FieldName], value: unknown, redact: Redact):
         : HIDDEN;
     case 'code':
       return safeCode(value, redact);
-    case 'number': {
+    case 'number':
       if (typeof value !== 'number') {
         return HIDDEN;
       }
-      // A number long enough to be a phone is masked like one.
-      const text = redact(value.toString());
-      return text === value.toString() ? value : text;
-    }
+      return Math.abs(value) < SMALLEST_PHONE ? value : maskPhone(value.toFixed());
   }
 }

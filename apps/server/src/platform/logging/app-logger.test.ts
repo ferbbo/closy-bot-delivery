@@ -57,6 +57,14 @@ describe('structured logs', () => {
     ]);
   });
 
+  it('keeps a duration with decimals as it is', () => {
+    const { logger, records } = setUp();
+
+    logger.info('Turno cerrado', { duration_ms: 1234.567890123 });
+
+    expect(records()[0]).toMatchObject({ duration_ms: 1234.567890123 });
+  });
+
   it('writes a readable line in local', () => {
     const { logger, output } = setUp({ json: false });
 
