@@ -4,7 +4,7 @@ Registro corto de lo decidido, lo propuesto y lo que falta. Una decisión se cam
 
 ## Aceptadas
 
-D-01 a D-08, D-14, D-17 y D-18 vienen de la especificación y del lienzo de arquitectura. D-09 a D-25 se aprobaron el 26 de diciembre de 2026. D-26 a D-31 las tomó M0.1, y D-32 a D-37, M0.2: son fáciles de revertir y ferbbo no las ha revisado.
+D-01 a D-08, D-14, D-17 y D-18 vienen de la especificación y del lienzo de arquitectura. D-09 a D-25 se aprobaron el 26 de diciembre de 2026. D-26 a D-31 las tomó M0.1; D-32 a D-37, M0.2; y D-38 a D-41, M0.3: son fáciles de revertir y ferbbo no las ha revisado.
 
 | ID | Decisión | Motivo |
 | --- | --- | --- |
@@ -45,6 +45,10 @@ D-01 a D-08, D-14, D-17 y D-18 vienen de la especificación y del lienzo de arqu
 | D-35 | El modelo aprobado gana estas columnas: usuario, barrios de la zona, orden y turno de los mensajes, id del archivo en Meta, mensaje del hilo en el outbox y huella del resumen. Y el tipo de mensaje «no admitido» | Las piden F-03, F-13, F-19, F-22, F-26, la confirmación ligada al resumen y la respuesta fija a ubicaciones, stickers y documentos |
 | D-36 | Las funciones de D-20 que toman trabajo solo bloquean la fila y devuelven identificadores. La reserva la escribe el módulo dueño, en la misma transacción. Reciben la hora como argumento | La función con privilegios no escribe nada, y el reloj sigue siendo inyectable |
 | D-37 | Tomar turnos va de a uno, con un candado de Postgres | Sin él, dos workers cuentan los mismos turnos y superan el tope. Dura lo que la reserva, no el turno |
+| D-38 | Los registros los escribe un componente propio, sin librería. El mensaje es fijo, los campos salen de una lista cerrada y de un error no se guarda el mensaje | El registro de NestJS no enmascara, y ocultar campos por su nombre, como hacen las librerías, no ve el texto dentro de un mensaje o de un error. Se pierde detalle al depurar; el lugar y el código del error quedan |
+| D-39 | Toda llamada externa devuelve un `ExternalResult` con cinco fallos posibles, y recibe cuánto puede tardar | El turno, el respaldo y el outbox deciden con el tipo de fallo, sin conocer al proveedor |
+| D-40 | Las versiones falsas viven en `src/`, junto a su interfaz. La Meta falsa por HTTP, en `test/support/` | En local reemplazan a los servicios (D-30). El servidor solo sirve para probar el cliente real |
+| D-41 | En producción, un secreto de menos de 8 caracteres no arranca | Uno más corto no se puede ocultar en los registros sin tapar palabras comunes |
 
 ## Propuestas
 

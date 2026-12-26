@@ -79,10 +79,14 @@ apps/
       main.worker.ts       arranque del proceso worker, con worker.module.ts
       modules/             un directorio por módulo de la tabla
       panel/               controladores HTTP, sesión y SSE
-      platform/            configuración, base de datos, reloj, registros, bucket
+      platform/            lo que comparten los módulos, empezando por la configuración
         database/          `Database`: la única puerta a Postgres
-        ai/                interfaces de modelo, transcriptor y decisor, y sus proveedores
+        clock/             `Clock`: la única forma de saber la hora
+        logging/           `AppLogger`: la única forma de escribir registros
+        external/          resultado común de toda llamada a un servicio externo
+        ai/                interfaces de modelo, transcriptor, decisor y guarda, y sus proveedores
         whatsapp/          cliente de Meta: envío, medios y firma
+        storage/           `Bucket`: comprobantes y audios, cada restaurante en su carpeta
     prisma/                esquema y migraciones
     test/                  integración y conversaciones
   panel/                   aplicación web estática
@@ -185,6 +189,30 @@ Son valores iniciales, se nombran en un solo lugar de la configuración y se aju
 | Postgres: abrir una conexión · una consulta | 5 s · 5 s |
 | Postgres: esperar una fila o el turno para tomar trabajo | 2 s |
 | Postgres: transacción sin actividad, por un proceso caído | 10 s; luego suelta sus bloqueos |
+
+## Servicios externos
+
+Cada uno está detrás de una clase abstracta de `platform/`, que también sirve para inyectarlo: `LanguageModel`, `Transcriber`, `Decider`, `InjectionGuard`, `WhatsAppClient` y `Bucket`. Todas cumplen lo mismo:
+
+- Reciben `timeoutMs`, lo que queda del turno o del envío. Si no queda tiempo, fallan sin llamar.
+- No lanzan excepciones por un fallo esperado: devuelven un `ExternalResult`.
+
+| Fallo | Qué pasó | ¿Sirve repetir? |
+| --- | --- | --- |
+| `timeout` | No respondió a tiempo | Sí |
+| `rate_limited` | Un 429 | Sí, más tarde |
+| `unavailable` | Un 5xx, o no hubo conexión | Sí |
+| `invalid_response` | La respuesta no cumple su esquema | Sí |
+| `rejected` | Rechazó esta petición; trae el código del proveedor | No |
+
+## Registros
+
+Una línea JSON por registro en producción, y texto legible en local. Lo que impide que salga un dato del cliente (T-32):
+
+- **El mensaje es fijo.** `AppLogger` solo compila con un texto escrito en el código; una variable o una plantilla no pasan.
+- **Los datos van en campos de una lista cerrada** (`log-fields.ts`), y ninguno admite texto libre. El teléfono sale como `***4567`.
+- **De un error se guardan el nombre, el código y el lugar,** no el mensaje: Postgres y Prisma copian en él el valor que falló. Los errores propios sin datos usan `SafeError`, que sí lo muestra.
+- **Al final, un filtro** quita teléfonos, tokens, los identificadores de Meta (llevan el teléfono en base64) y los secretos de la configuración. También limpia lo que escribe NestJS.
 
 ## Cuando algo falla
 

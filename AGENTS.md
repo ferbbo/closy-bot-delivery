@@ -2,7 +2,7 @@
 
 Bot de WhatsApp con IA que toma pedidos a domicilio para un restaurante, más el panel web donde los encargados los atienden. Este archivo vale para cualquier agente de código.
 
-**Estado del repositorio:** espacio de trabajo, arranques `api` y `worker`, configuración validada, CI y base de datos con separación entre restaurantes. Aún no hay módulos de dominio. El siguiente paso es la primera funcionalidad disponible de `docs/plan.md`. Actualiza esta línea cuando deje de ser cierta.
+**Estado del repositorio:** espacio de trabajo, arranques `api` y `worker`, configuración validada, CI, base de datos con separación entre restaurantes, reloj, registros y las interfaces de los servicios externos con sus versiones falsas. Aún no hay módulos de dominio. El siguiente paso es la primera funcionalidad disponible de `docs/plan.md`. Actualiza esta línea cuando deje de ser cierta.
 
 ## Qué leer según la tarea
 
@@ -94,8 +94,8 @@ Viven en el `package.json` de la raíz. `test:conversations` falla a propósito 
 - **Módulos ES:** los imports relativos del servidor llevan `.js`, y las pruebas importan `jest` y `expect` de `@jest/globals`.
 - **TypeScript estricto,** sin `any`. Lo que llega de fuera (webhook, modelo, panel, variables de entorno) se valida con un esquema en la frontera.
 - **Los fallos esperados se devuelven como resultado tipado;** las excepciones quedan para lo inesperado. Nunca se traga un error en silencio.
-- **Toda llamada externa** lleva tiempo límite y pasa por una interfaz con una versión falsa para pruebas. Las pruebas no usan la red.
-- **Reloj inyectable** en todo lo que dependa de la hora. La zona del restaurante es `America/Bogota`.
-- **Registros estructurados** con `conversation_id`, `order_id` y `turn_id`, sin el texto del cliente.
+- **Toda llamada externa** lleva tiempo límite, devuelve un `ExternalResult` y pasa por una interfaz de `platform/` con una versión falsa para pruebas. Las pruebas no usan la red.
+- **Reloj inyectable** (`Clock`) en todo lo que dependa de la hora. La zona del restaurante es `America/Bogota`.
+- **Registros estructurados** con `AppLogger`, que llevan `conversation_id`, `order_id` y `turn_id`, sin el texto del cliente.
 - **Commits:** `tipo(módulo): qué cambia`, por ejemplo `feat(orders): transición a rechazado`.
 - **Versiones de librerías:** consulta la documentación actual antes de usar una API; no confíes en la memoria.
