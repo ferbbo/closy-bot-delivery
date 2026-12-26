@@ -1,0 +1,7 @@
+# Los documentos se escriben a mano: el formateador rompería sus tablas y citas.
+*.md
+# La configuración de los agentes la mantiene una persona.
+.claude/
+pnpm-lock.yaml
+dist/
+coverage/
