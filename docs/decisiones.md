@@ -42,13 +42,15 @@ No hay ninguna sin confirmar. Una nueva se anota aquí con ID, propuesta, motivo
 
 ## Preguntas abiertas
 
+P-03, P-04, P-05 y P-14 tienen **respuesta provisional**: M0 se construye con su columna «Mientras tanto», sin esperar. ferbbo no las ha confirmado y puede cambiarlas; ajustarlas después es otra migración.
+
 | ID | Pregunta | Bloquea | Mientras tanto |
 | --- | --- | --- | --- |
 | P-01 | ¿Qué modelos se usan en producción? | M10 | Los recomendados, detrás de interfaces |
 | P-02 | ¿Qué restaurante hace el piloto, y con número nuevo o coexistencia? | M10 | Semilla ficticia; el diseño sirve para ambos casos |
-| P-03 | ¿Los ítems del carrito van como JSON o en tabla propia? | M0 | JSON: el carrito es transitorio |
-| P-04 | ¿Políticas y respuestas frecuentes en `restaurants` o en tabla propia? | M0 | En `restaurants` hasta la fase 2 |
-| P-05 | ¿Los productos llevan imagen en la fase 1? | M0 | No |
+| P-03 | ¿Los ítems del carrito van como JSON o en tabla propia? | Nada (provisional) | JSON: el carrito es transitorio |
+| P-04 | ¿Políticas y respuestas frecuentes en `restaurants` o en tabla propia? | Nada (provisional) | En `restaurants` hasta la fase 2 |
+| P-05 | ¿Los productos llevan imagen en la fase 1? | Nada (provisional) | No |
 | P-06 | ¿Qué valores tienen los topes de longitud, frecuencia, cantidad, turnos y tokens? | Nada | Configurables, con valores iniciales prudentes |
 | P-07 | ¿Cuándo se cierra una conversación? Los topes se cuentan por conversación y el modelo admite una abierta por cliente, pero nada dice cuándo termina | M2 | Cerrarla tras 24 h sin mensajes y sin pedido en curso |
 | P-08 | Los topes de paralelismo deben cambiarse sin desplegar. ¿Dónde viven? | M2 | En la base, leídos por el worker cada cierto tiempo |
@@ -57,4 +59,4 @@ No hay ninguna sin confirmar. Una nueva se anota aquí con ID, propuesta, motivo
 | P-11 | F-10 no incluye «cancelar» entre las acciones del panel, pero F-06 avisa si el local cancela. ¿Hay botón? | M9 | Sí, con motivo obligatorio |
 | P-12 | Si el encargado aprueba un pedido pasadas 24 h del último mensaje, la confirmación no sale como texto libre. ¿Se usa plantilla? | M8 | Error definitivo y alerta en el panel, como dice F-19 |
 | P-13 | ¿Cuánto se conservan mensajes y datos de clientes en la base? El bucket ya tiene 30 días | M10 | No borrar nada hasta decidirlo |
-| P-14 | La especificación habla de mensajes leídos, pero `outbox_messages` solo tiene pendiente, enviado, entregado y fallido. ¿Se guarda «leído»? | M0 | Sí, como un estado más después de entregado |
+| P-14 | La especificación habla de mensajes leídos, pero `outbox_messages` solo tiene pendiente, enviado, entregado y fallido. ¿Se guarda «leído»? | Nada (provisional) | Sí, como un estado más después de entregado |

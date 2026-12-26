@@ -25,7 +25,7 @@ Quince tablas de Postgres en cuatro áreas. El modelo se aprobó el 26 de diciem
 | `customers` | Quien escribe | Teléfono, nombre, última dirección, fecha del aviso de datos |
 | `conversations` | El hilo y quién lo atiende | Modo (bot o persona), motivo, encargado asignado, último mensaje del cliente, turnos sin avanzar, turnos y tokens acumulados, turno pendiente, procesable desde, reserva con vencimiento, intentos del turno |
 | `messages` | Cada mensaje entrante o saliente | Id de Meta, autor (cliente, bot o encargado), tipo (texto, audio o imagen), texto o transcripción, id del archivo en el bucket, encargado que lo escribió, tokens |
-| `outbox_messages` | Mensajes por enviar | Contenido, estado (pendiente, enviado, entregado, fallido), intentos, próximo intento, último error, id de Meta, clave de idempotencia |
+| `outbox_messages` | Mensajes por enviar | Contenido, estado (pendiente, enviado, entregado, leído, fallido; «leído» es provisional, P-14), intentos, próximo intento, último error, id de Meta, clave de idempotencia |
 | `carts` | Pedido en armado | Ítems elegidos (JSON), dirección, zona, medio de pago |
 | `orders` | Pedido que el cliente confirmó | Código, carrito de origen, estado, medio de pago, dirección, tarifa, subtotal, total, tomado por bot o persona, estado del pago, medio con que se pagó, pagado en y por quién, comprobante |
 | `order_items` | Líneas del pedido | Nombre y precio copiados, cantidad, adiciones, notas |

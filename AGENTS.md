@@ -68,7 +68,7 @@ Hay nueve módulos de dominio: `webhook`, `orchestrator`, `agent`, `escalation`,
 ### Detente y pregunta antes de
 
 - Agregar una dependencia que no esté en `docs/decisiones.md`, o cambiar una decisión `D-xx`.
-- Dar por resuelta una pregunta `P-xx` que tu tarea necesita. Propón una respuesta y sigue con lo que no dependa de ella.
+- Dar por resuelta una pregunta `P-xx` que tu tarea necesita, salvo que `docs/decisiones.md` le dé respuesta provisional: esa se usa sin preguntar. Si no la tiene, propón una respuesta y sigue con lo que no dependa de ella.
 - Borrar datos, reescribir historia de git, desplegar, o tocar Meta, Railway o cualquier servicio real.
 
 Una decisión que se puede revertir fácilmente se toma, se anota en `docs/decisiones.md` y se menciona al entregar.

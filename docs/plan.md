@@ -128,7 +128,7 @@ Estas dejan listo el código, la configuración y las guías. Lo que toca servic
 
 ### M0 · Base del repositorio
 
-Las preguntas abiertas que bloquean M0 en [decisiones.md](decisiones.md) se resuelven con su columna «Mientras tanto».
+Ninguna pregunta abierta detiene M0: P-03, P-04, P-05 y P-14 tienen respuesta provisional en [decisiones.md](decisiones.md), en su columna «Mientras tanto».
 
 **M0.1 · Espacio de trabajo**
 
