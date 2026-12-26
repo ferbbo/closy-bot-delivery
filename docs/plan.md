@@ -37,6 +37,21 @@ El contrato común es entre funcionalidades. Lo que cada una debe cumplir por de
 | RDD de gentle-ai | Siempre: cada commit evaluado, y ninguna revisión pendiente, rechazada o sin confirmar |
 | CI en verde sobre el último commit, con la rama al día con `main` | Siempre |
 
+## Fecha límite
+
+**Jueves 31 de diciembre de 2026, 5:00 p. m. (Bogotá).** Para esa hora los lotes 0 a 5 deben estar fusionados. La salida a producción depende también de «Lo que hace una persona».
+
+| Lote | Meta para fusionarlo |
+| --- | --- |
+| 0 | 27 de diciembre, mediodía |
+| 1 | 28 de diciembre, 8 a. m. |
+| 2 | 28 de diciembre, 9 p. m. |
+| 3 | 29 de diciembre, 8 p. m. |
+| 4 | 30 de diciembre, 5 p. m. |
+| 5 | 31 de diciembre, 4 p. m. |
+
+Las metas suponen tres funcionalidades a la vez y unas cuatro horas para cada una. Si un lote se atrasa, los controles no se aflojan: se recorta el lote 5 en este orden, M10.4, M10.3 y M10.1. Desde las 3 p. m. del 31 no se toma nada nuevo, solo se cierra lo que está en curso.
+
 ## Lotes
 
 ### Lote 0 · Base (secuencial)
