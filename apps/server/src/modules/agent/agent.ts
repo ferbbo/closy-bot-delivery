@@ -34,10 +34,12 @@ export interface AgentTurn {
 /** What the tools prepared. Nothing of it is written until the turn closes (D-14). */
 export interface TurnChanges {
   /** To save. Null if it stays as it was. */
-  cart: Cart | null;
+  readonly cart: Cart | null;
   /** The customer asked for it, and the bot may do it. */
-  cancelledOrderId: string | null;
+  readonly cancelledOrderId: string | null;
 }
+
+export const NO_CHANGES: TurnChanges = Object.freeze({ cart: null, cancelledOrderId: null });
 
 /** How the turn ends. There is always a single message for the customer. */
 export type TurnEnding =

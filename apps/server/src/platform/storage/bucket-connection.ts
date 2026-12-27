@@ -4,10 +4,12 @@ import { notBuiltYet } from '../not-built-yet.js';
 import { Bucket } from './bucket.js';
 import { FakeBucket } from './fake-bucket.js';
 
+const pending = notBuiltYet('El bucket todavía no existe: lo implementa M2.2');
+
 /** Holds the place of the real one until M2.2 writes it. */
 class PendingBucket extends Bucket {
-  protected override put = notBuiltYet('El bucket todavía no existe: lo implementa M2.2');
-  protected override sign = notBuiltYet('El bucket todavía no existe: lo implementa M2.2');
+  protected override put = pending;
+  protected override sign = pending;
 }
 
 /** The bucket, or its fake version if a setting is missing. Not in production (D-30). */

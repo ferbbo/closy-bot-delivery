@@ -2,9 +2,8 @@ import { randomUUID } from 'node:crypto';
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from '@jest/globals';
 
-import type { AgentTurn } from '../../../src/modules/agent/agent.js';
+import { type AgentTurn, NO_CHANGES } from '../../../src/modules/agent/agent.js';
 import type { AgentTools, ToolSession } from '../../../src/modules/agent/agent-tools.js';
-import { NO_CHANGES } from '../../../src/modules/agent/fake-agent.js';
 import {
   ORDERING_TOOLS,
   TOOL_NAMES,
@@ -81,11 +80,13 @@ export function describeAgentToolsContract(
       }
     };
 
-    it('defines every tool, always in the same order', () => {
+    it('defines every tool, and the same whatever the turn is', async () => {
       const { definitions } = harness.tools;
+      const before = JSON.stringify(definitions);
+      await harness.tools.open(await harness.createTurn({ acceptsOrders: false }));
 
       expect(definitions.map((tool) => tool.name).sort()).toEqual([...TOOL_NAMES].sort());
-      expect(harness.tools.definitions).toEqual(definitions);
+      expect(JSON.stringify(harness.tools.definitions)).toBe(before);
       for (const { description, parameters } of definitions) {
         expect(description).not.toBe('');
         expect(parameters).toMatchObject({ type: 'object' });
@@ -116,6 +117,12 @@ export function describeAgentToolsContract(
       expect(outcome).toMatchObject({ ok: false, ending: null });
       expect(() => JSON.parse(outcome.content) as unknown).not.toThrow();
       expect(session.changes).toEqual(NO_CHANGES);
+    });
+
+    it('tells the model which argument is wrong', async () => {
+      const { content } = await session.run(toolCall('fijar_pago', { paymentMethod: 'bitcoin' }));
+
+      expect(content).toContain('paymentMethod');
     });
 
     it.each(['customer_request', 'sensitive_topic', 'out_of_coverage'])(

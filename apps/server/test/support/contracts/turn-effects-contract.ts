@@ -1,7 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from '@jest/globals';
 
-import type { TurnChanges, TurnEnding } from '../../../src/modules/agent/agent.js';
-import { NO_CHANGES } from '../../../src/modules/agent/fake-agent.js';
+import { NO_CHANGES, type TurnChanges, type TurnEnding } from '../../../src/modules/agent/agent.js';
 import type { TurnEffects } from '../../../src/modules/agent/turn-effects.js';
 import type { Cart, Carts } from '../../../src/modules/cart/cart.js';
 import type { CatalogData } from '../../../src/modules/catalog/fake-catalog.js';

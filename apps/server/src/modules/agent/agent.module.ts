@@ -14,13 +14,15 @@ import { FakeAgent } from './fake-agent.js';
 import { FakeTurnEffects } from './fake-turn-effects.js';
 import { TurnEffects } from './turn-effects.js';
 
+const pending = notBuiltYet('El agente todavía no está conectado: lo conecta M4.4');
+
 /** They hold the place of the real ones in production until M4.4 connects them (D-45). */
 class PendingAgent extends Agent {
-  respond = notBuiltYet('El agente todavía no está conectado: lo conecta M4.4');
+  respond = pending;
 }
 
 class PendingTurnEffects extends TurnEffects {
-  apply = notBuiltYet('El agente todavía no está conectado: lo conecta M4.4');
+  apply = pending;
 }
 
 /** Elsewhere the turn runs with an agent that always answers the same, and says so (D-107). */

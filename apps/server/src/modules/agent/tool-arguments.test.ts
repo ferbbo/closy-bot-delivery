@@ -35,6 +35,14 @@ describe('parseToolCall', () => {
     });
   });
 
+  it('names no argument when the model did not give an object', () => {
+    expect(parseToolCall({ name: 'buscar_producto', arguments: 'hamburguesa' })).toEqual({
+      ok: false,
+      problem: 'invalid_arguments',
+      fields: [],
+    });
+  });
+
   it.each(['inventada', 'constructor', '__proto__', ''])('does not know the tool "%s"', (name) => {
     expect(parseToolCall({ name, arguments: {} })).toEqual({ ok: false, problem: 'unknown_tool' });
   });

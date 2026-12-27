@@ -10,7 +10,7 @@ import { FakeCarts } from '../cart/fake-carts.js';
 import { type CatalogData, FakeCatalog } from '../catalog/fake-catalog.js';
 import { FakeOrders } from '../orders/fake-orders.js';
 import { FakeOutbox } from '../outbox/fake-outbox.js';
-import { NO_CHANGES } from './fake-agent.js';
+import { NO_CHANGES } from './agent.js';
 import { FakeTurnEffects } from './fake-turn-effects.js';
 
 describeTurnEffectsContract('FakeTurnEffects', () => {

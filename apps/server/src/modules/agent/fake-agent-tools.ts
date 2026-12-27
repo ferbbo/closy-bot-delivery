@@ -1,7 +1,6 @@
 import type { ToolCall, ToolDefinition } from '../../platform/ai/language-model.js';
-import type { AgentTurn, TurnChanges } from './agent.js';
+import { type AgentTurn, NO_CHANGES, type TurnChanges } from './agent.js';
 import { AgentTools, type ToolOutcome, type ToolSession } from './agent-tools.js';
-import { NO_CHANGES } from './fake-agent.js';
 import { ORDERING_TOOLS, parseToolCall, TOOL_NAMES, toolParameters } from './tool-arguments.js';
 
 /** What a tool answers and what it leaves prepared. What it does not say stays as it was. */
@@ -54,7 +53,9 @@ class FakeToolSession implements ToolSession {
     this.calls.push(structuredClone(call));
     const parsed = parseToolCall(call);
     if (!parsed.ok) {
-      return Promise.resolve(refused(parsed.problem));
+      return Promise.resolve(
+        refused(parsed.problem, 'fields' in parsed ? { fields: parsed.fields } : {}),
+      );
     }
     if (ORDERING_TOOLS.has(parsed.call.name) && !this.turn.acceptsOrders) {
       return Promise.resolve(refused('restaurant_closed'));
@@ -74,6 +75,6 @@ class FakeToolSession implements ToolSession {
   }
 }
 
-function refused(error: string): ToolOutcome {
-  return { ok: false, content: JSON.stringify({ error }), ending: null };
+function refused(error: string, details: object = {}): ToolOutcome {
+  return { ok: false, content: JSON.stringify({ error, ...details }), ending: null };
 }

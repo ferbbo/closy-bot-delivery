@@ -87,6 +87,7 @@ export function describeInboundMediaContract(
         });
 
         expect(await transcribe(note)).toEqual({ outcome: 'too_long' });
+        expect(await transcribe(note)).toEqual({ outcome: 'too_long' });
 
         expect(await storedText(note)).toBeNull();
         expect(paid()).toBe(0);

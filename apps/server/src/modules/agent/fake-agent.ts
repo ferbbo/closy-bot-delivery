@@ -1,8 +1,6 @@
-import { Agent, type AgentOutcome, type AgentTurn, type TurnChanges } from './agent.js';
+import { Agent, type AgentOutcome, type AgentTurn, NO_CHANGES } from './agent.js';
 
 type Finished = Extract<AgentOutcome, { outcome: 'finished' }>;
-
-export const NO_CHANGES: TurnChanges = { cart: null, cancelledOrderId: null };
 
 /** Always the same answer, unless the test prepares another one. */
 export class FakeAgent extends Agent {
@@ -31,10 +29,9 @@ export class FakeAgent extends Agent {
     const work = this.work;
     this.work = undefined;
     await work?.(turn);
-    if (turn.deadline.remainingMs(1) === 0) {
-      return { outcome: 'failed', tokens: 0 };
-    }
-    return this.prepared.shift() ?? usualAnswer();
+    // What was prepared was for this turn, also if it arrives too late to give it.
+    const outcome = this.prepared.shift() ?? usualAnswer();
+    return turn.deadline.remainingMs(1) === 0 ? { outcome: 'failed', tokens: 0 } : outcome;
   }
 }
 

@@ -85,6 +85,15 @@ export function describeAgentContract(name: string, create: () => AgentHarness):
       expect(messageTextSchema.safeParse(text).success).toBe(true);
     });
 
+    it('keeps what the model wrote next to the summary, if both fit', async () => {
+      const text = 'Así va tu pedido. ¿Lo confirmo?';
+      harness.willSummarize({ cart: cart(), summary: SUMMARY, text });
+
+      expect(await respond()).toMatchObject({
+        ending: { kind: 'reply', text: expect.stringContaining(text) as unknown },
+      });
+    });
+
     it('ends with the cart that the customer confirmed, without a text of its own', async () => {
       const confirmed = cart();
       harness.willConfirm(confirmed);

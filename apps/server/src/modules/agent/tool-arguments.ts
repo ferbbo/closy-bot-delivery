@@ -63,7 +63,7 @@ export type ValidToolCall = {
 export type ParsedToolCall =
   | { ok: true; call: ValidToolCall }
   | { ok: false; problem: 'unknown_tool' }
-  /** The names of the arguments that do not match, for the model to correct them. */
+  /** The arguments that do not match, for the model to correct them. None if it gave no object. */
   | { ok: false; problem: 'invalid_arguments'; fields: string[] };
 
 /** What the model wrote enters only through here. */
@@ -77,7 +77,7 @@ export function parseToolCall(call: { name: string; arguments: unknown }): Parse
     : {
         ok: false,
         problem: 'invalid_arguments',
-        fields: [...new Set(parsed.error.issues.map(({ path }) => path.join('.')))],
+        fields: [...new Set(parsed.error.issues.map(({ path }) => path.join('.')))].filter(Boolean),
       };
 }
 
