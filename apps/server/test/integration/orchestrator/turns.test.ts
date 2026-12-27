@@ -254,6 +254,19 @@ describe('turns', () => {
       expect(await chat.answers()).toEqual([]);
       expect(await chat.conversation()).toMatchObject({ mode: 'human', pendingSince: null });
     });
+
+    it('does not even ask the agent if a person took it before it began', async () => {
+      const chat = await waiting();
+      const turn = await claimOne(worker);
+      await inRestaurant((context) =>
+        worker.escalation.take(context, { conversationId: turn.conversationId, staffUserId }),
+      );
+      await worker.runner.run(turn);
+
+      expect(worker.agent.turns).toEqual([]);
+      expect(await chat.answers()).toEqual([]);
+      expect(await chat.conversation()).toMatchObject({ mode: 'human', pendingSince: null });
+    });
   });
 
   describe('T-07: a message that arrives during a turn', () => {

@@ -13,6 +13,8 @@ import type { Turn } from './turn-queue.js';
 
 export interface PendingMessage {
   id: string;
+  /** Order of arrival in the thread. */
+  sequence: bigint;
   kind: MessageKind;
   /** Of an image, what was written under it. Of a voice note, its transcription if it has one. */
   text: string | null;
@@ -93,22 +95,27 @@ export class TurnReader {
         ...(lastOfStaff && { sequence: { gt: lastOfStaff.sequence } }),
       },
       orderBy: { sequence: 'asc' },
-      select: { id: true, kind: true, text: true },
+      select: { id: true, sequence: true, kind: true, text: true },
     });
   }
 
-  /** What has no text, such as an image, says nothing to the model. */
+  /**
+   * What has no text, such as an image, says nothing to the model. A message that arrived since the
+   * pending ones were read belongs to the next turn, not to this one.
+   */
   private async history(
     { tx, restaurantId }: RestaurantContext,
     { conversationId }: Turn,
     pending: PendingMessage[],
   ): Promise<ThreadMessage[]> {
+    const last = pending.at(-1);
     const newestFirst = await tx.message.findMany({
       where: {
         restaurantId,
         conversationId,
         id: { notIn: pending.map(({ id }) => id) },
         AND: [{ text: { not: null } }, { text: { not: '' } }],
+        ...(last && { NOT: { author: 'customer', sequence: { gt: last.sequence } } }),
       },
       orderBy: { sequence: 'desc' },
       take: THREAD_HISTORY_LIMIT,

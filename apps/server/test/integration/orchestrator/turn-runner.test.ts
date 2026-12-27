@@ -543,6 +543,34 @@ describe('a turn', () => {
     });
   });
 
+  it.each(['   ', ''])('a text without words is asked for again: %j', async (text) => {
+    const chat = await waiting({ kind: 'text', text });
+    await runNext();
+
+    expect(await chat.answers()).toEqual([UNREADABLE]);
+    expect(worker.agent.turns).toEqual([]);
+    expect(await chat.conversation()).toMatchObject({ mode: 'bot', attempts: 0, turnCount: 1 });
+  });
+
+  it('T-07: a message stored while the turn is being read is only of the next one', async () => {
+    const chat = await waiting('Una hamburguesa');
+    const listOfCustomer = worker.orders.listOfCustomer.bind(worker.orders);
+    // Between the messages to answer and the history.
+    worker.orders.listOfCustomer = async (...args) => {
+      worker.orders.listOfCustomer = listOfCustomer;
+      await chat.write('y unas papas');
+      return listOfCustomer(...args);
+    };
+    await runNext();
+    clock.advance(3_000);
+    await runNext();
+
+    expect(worker.agent.turns).toMatchObject([
+      { messages: ['Una hamburguesa'], history: [] },
+      { messages: ['y unas papas'] },
+    ]);
+  });
+
   describe('a voice note', () => {
     it('reaches the agent as text, in its place', async () => {
       const chat = await waiting('Hola');
@@ -628,6 +656,16 @@ describe('a turn', () => {
       );
       await say(chat, 'Hola');
       expect(await chat.conversation()).toMatchObject({ mode: 'bot', turnCount: 1 });
+    });
+
+    it('beyond them, a receipt is still kept: a person will need it', async () => {
+      const { chat, orderId } = await withOrder('delivered');
+      await setLimits(1, 500_000);
+      await say(chat, IMAGE, VOICE_NOTE);
+
+      expect(await chat.answers()).toEqual([HANDOVER]);
+      expect(await paymentOf(orderId)).toMatchObject({ status: 'receipt_received' });
+      expect(worker.media.transcribed).toEqual([]);
     });
 
     it('the same answers over a longer time are fine', async () => {

@@ -107,7 +107,7 @@ docs/
 2. **Se guarda en `messages`,** único por id de Meta. Un reenvío no entra dos veces.
 3. **Se marca la conversación** con turno pendiente, procesable 3 segundos después del último mensaje y nunca más de 10 después del primero. Con una persona al mando el mensaje se guarda, pero no deja turno (D-50).
 4. **Un worker la reserva 60 segundos.** Toma la más antigua que esté libre, con `FOR UPDATE SKIP LOCKED`, y deja de estar pendiente (D-111).
-5. **Corre el turno:** aplica guardas, transcribe y llama al agente. Sin transacción abierta. Primero va lo que no cuesta: quién atiende, topes y horario.
+5. **Corre el turno:** aplica guardas, transcribe y llama al agente. Sin transacción abierta. Primero va lo que no cuesta: quién atiende, topes y horario. Solo un comprobante se descarga antes.
 6. **Cierra de una vez:** carrito, pedido y respuesta al outbox en una sola transacción.
 
 El vigilante también cierra las conversaciones sin actividad (D-112). El restaurante sale del identificador del número que recibió el mensaje. Los pasos 2 y 3 son una sola transacción del proceso `api`, una por mensaje, y el webhook responde 200 en milisegundos.

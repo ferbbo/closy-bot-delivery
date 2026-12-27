@@ -92,14 +92,14 @@ export class TurnRunner {
     deadline: Deadline,
   ): Promise<Attended> {
     const { messages, opening, hasOrderInProgress, hasUnpaidOrder } = situation;
-    // Whatever costs something comes after the checks that are free (H-10).
-    if (situation.isOverLimits) {
-      return finish({ kind: 'escalate', reason: 'limit_reached' });
-    }
     const receipts = hasUnpaidOrder ? messages.filter(({ kind }) => kind === 'image') : [];
     const kept = await this.keepImages(turn, receipts, deadline);
     if (!kept) {
       return { done: false };
+    }
+    // Whatever needs a model comes after the checks that are free (H-10).
+    if (situation.isOverLimits) {
+      return finish({ kind: 'escalate', reason: 'limit_reached' }, kept);
     }
     if (!opening.open && !hasOrderInProgress) {
       const isOnlyReceipts = receipts.length === messages.length && !messages.some(hasWords);
@@ -187,7 +187,8 @@ export class TurnRunner {
               return null;
           }
         }
-        const isReadable = message.kind === 'text' || (message.kind === 'image' && hasUnpaidOrder);
+        const isReadable =
+          message.kind === 'text' ? hasWords(message) : message.kind === 'image' && hasUnpaidOrder;
         return {
           ...(hasWords(message) && { text: message.text ?? '' }),
           ...(!isReadable && { note: UNREADABLE }),
