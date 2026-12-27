@@ -24,8 +24,8 @@ Archivos: `src/modules/webhook/`, `src/platform/whatsapp/webhook-signature.ts` y
 
 Ruta: todas en línea, sin motivo para delegar. Riesgo: punto 2 (la firma es una guarda de seguridad) y punto 4 (dos entregas en paralelo).
 
-- [ ] **T1** (S1, S2): firma y lectura de lo que manda Meta.
-- [ ] **T2** (S1 a S8): controlador, guardado único, marca de turno y estados de entrega.
+- [x] **T1** (S1, S2): firma y lectura de lo que manda Meta. RED: dos suites sin sus módulos. GREEN: 49 pruebas. Commit `9b78659`.
+- [x] **T2** (S1 a S8): controlador, guardado único, marca de turno y estados de entrega. RED: 30 de 31 fallan sin la implementación. GREEN: 31, contra Postgres.
 - [ ] **T3**: documentos y casillas.
 
 ## Log
@@ -48,3 +48,5 @@ Ruta: todas en línea, sin motivo para delegar. Riesgo: punto 2 (la firma es una
   > **Cubre** F-18. **Pruebas** T-01 (el mensaje se guarda una vez; la respuesta única se demuestra en M4.4), T-02, T-37.
 
 - **L2.** Carril A toma la funcionalidad, 2026-12-27 02:08 UTC.
+- **L3.** De Closy se portó la firma y el mapeo de mensajes, con sus casos. Diferencias: lo que Closy descartaba sin avisar aquí entra como «no admitido» o queda en los registros, y un cambio que trae estados ya no esconde sus mensajes.
+- **L4.** Hallazgo en la documentación de Meta (buscada en la web; `developers.facebook.com` no se puede abrir desde la sesión): un cliente con nombre de usuario puede escribir sin que llegue su teléfono. `customers.phone` es obligatorio y el envío usa el teléfono, así que atenderlo pide una migración y otro contrato. No bloquea M1: queda como P-15.

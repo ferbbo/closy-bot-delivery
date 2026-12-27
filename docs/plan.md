@@ -159,10 +159,10 @@ Ninguna pregunta abierta detiene M0: P-03, P-04, P-05 y P-14 tienen respuesta pr
 
 ### M1 · Webhook
 
-- [ ] Verificación del webhook de Meta y firma sobre el cuerpo crudo
-- [ ] Restaurante a partir del número que recibió el mensaje
-- [ ] Guardado único, alta del cliente y marca de turno pendiente, en una transacción
-- [ ] Eventos de estado de entrega, que solo avanzan
+- [x] Verificación del webhook de Meta y firma sobre el cuerpo crudo
+- [x] Restaurante a partir del número que recibió el mensaje
+- [x] Guardado único, alta del cliente y marca de turno pendiente, en una transacción
+- [x] Eventos de estado de entrega, que solo avanzan
 
 **Cubre** F-18. **Pruebas** T-01 (el mensaje se guarda una vez; la respuesta única se demuestra en M4.4), T-02, T-37.
 
