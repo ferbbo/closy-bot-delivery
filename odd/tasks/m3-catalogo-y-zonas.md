@@ -26,7 +26,7 @@ Archivos: `src/modules/catalog/`, `src/main.load-catalog.ts`, `test/integration/
 Ruta: todas en línea, sin motivo para delegar. Riesgo: punto 1 (la carga cambia datos guardados y borra variantes) y punto 4 (dos cargas a la vez).
 
 - [x] **T1** (S1 a S4, S6 a S9): `PostgresCatalog` y sus reglas de menú, búsqueda, zonas y horario. RED: cuatro suites sin sus módulos. GREEN: la serie del contrato y pruebas propias contra Postgres. Commit `10bd095`.
-- [x] **T2** (S5, S9): formato del archivo, carga y comando. RED: tres suites sin sus módulos. GREEN: 32 pruebas unitarias y 17 contra Postgres, tres de ellas con el comando compilado. Documentos, decisiones y casillas en el mismo commit.
+- [x] **T2** (S5, S9): formato del archivo, carga y comando. RED: tres suites sin sus módulos. GREEN: 32 pruebas unitarias y 17 contra Postgres, con el comando compilado. Documentos, decisiones y casillas en el mismo commit: `a4d5129`, con un tipo corregido en `e9b21dc`.
 
 ## Log
 
@@ -53,3 +53,9 @@ Ruta: todas en línea, sin motivo para delegar. Riesgo: punto 1 (la carga cambia
 - **L4.** El horario no lo carga este script: el plan pide «menú y zonas», y `closy_app` no puede cambiar `restaurants`. Queda para el alta del restaurante (M10.3).
 - **L5.** Hallazgo: JSON lee `22.000` como 22, así que un menú escrito con puntos de miles cobraría $22. El archivo lo rechaza (D-57).
 - **L6.** Límite conocido: sin una columna para «retirado», un plato que sale del menú se ve como agotado (D-55).
+- **L7.** Verificador independiente sobre `e9b21dc`: S2, S3, S4, S7 y S9 pasan; el horario coincide en 120.000 casos con `Intl`, y 60 rondas de cuatro cargas a la vez no dejan duplicados. Encontró cuatro bloqueos, cada uno reproducido como prueba en rojo antes de corregirlo:
+  - Un menú leído durante una carga mezclaba precios viejos y nuevos, porque Prisma lee cada tabla en su propia consulta. Ahora es una sola.
+  - «postre» no encontraba «Postres», ni «cafés» «Café».
+  - Cambiar el nombre de un grupo o la categoría de un plato volvía a poner a la venta lo agotado, sin decirlo.
+  - Un archivo en Latin-1 se cargaba con las tildes dañadas.
+- **L8.** Del mismo informe se corrigieron tres menores: `500.000` se aceptaba como $500, los fallos de la base mostraban la traza de Prisma y el aviso de agotados culpaba al encargado de lo que retiró la carga. Quedan abiertos dos: `setProductAvailability` con un id que no es UUID lanza un error en vez de `found: false` (quien lo reciba del panel lo valida en la frontera), y «hamburguesa sin cebolla» encuentra la hamburguesa con cebolla (la búsqueda no entiende negaciones; el agente lee la descripción).

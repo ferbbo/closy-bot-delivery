@@ -103,6 +103,18 @@ describe('searchProducts', () => {
     expect(search('hamburguesa doble vegana')).toEqual(['Hamburguesa doble']);
   });
 
+  it.each([
+    ['postre', 'Postres'],
+    ['postres', 'Postre'],
+    ['carne', 'Carnes'],
+    ['cafés', 'Café americano'],
+    ['arroces', 'Arroz con pollo'],
+    ['jamón', 'Jamones'],
+    ['aves', 'Ave María'],
+  ])('«%s» finds «%s», in singular or in plural', (query, name) => {
+    expect(search(query, [product(name)])).toEqual([name]);
+  });
+
   it.each(['sushi', 'la', 'de', '¿?', ''])('finds nothing for «%s»', (query) => {
     expect(searchProducts(menu, query)).toEqual({ products: [], soldOut: [] });
   });

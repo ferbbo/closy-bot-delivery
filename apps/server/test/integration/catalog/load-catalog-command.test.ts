@@ -84,6 +84,26 @@ describe('command that loads the catalog', () => {
     expect(await productCount()).toBe(0);
   });
 
+  it('rejects a file that is not in UTF-8, instead of storing its accents damaged', async () => {
+    const path = join(directory, 'latin1.json');
+    const products = [{ name: 'Café', category: 'Bebidas', price: 5_000 }];
+    await writeFile(path, JSON.stringify({ ...FILE, products }), 'latin1');
+    const { code, stderr } = await run([phoneNumberId, path]);
+
+    expect(code).toBe(1);
+    expect(stderr).toContain('UTF-8');
+    expect(await productCount()).toBe(0);
+  });
+
+  it('says in one line that the database does not answer', async () => {
+    const unreachable = 'postgresql://closy_app:secreta@127.0.0.1:1/closy';
+    const { code, stderr } = await run([phoneNumberId, await write(FILE)], unreachable);
+
+    expect(code).toBe(1);
+    expect(stderr).toMatch(/^No se cargó nada: falló la base de datos.*\n$/);
+    expect(stderr).not.toContain('secreta');
+  });
+
   it('loads nothing for a number or a name that are not of the same restaurant', async () => {
     const unknown = await run(['no-existe', await write(FILE)]);
     const other = await run([phoneNumberId, await write({ ...FILE, restaurant: 'Otro' })]);

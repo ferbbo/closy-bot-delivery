@@ -19,16 +19,17 @@ const EMPTY_WORDS = new Set(
   'a al con de del el en la las lo los me o para por sin un una unas uno unos y'.split(' '),
 );
 
-/** The words that count in a search, each one once and in singular. */
+/** The words that count in a search, each one once and without its plural. */
 export function searchWords(text: string): Set<string> {
   const words = normalize(text).split(' ');
-  return new Set(words.filter((word) => word !== '' && !EMPTY_WORDS.has(word)).map(singular));
+  return new Set(words.filter((word) => word !== '' && !EMPTY_WORDS.has(word)).map(rootOf));
 }
 
-/** Good enough to compare two words, because both go through it. It may not be a real word. */
-function singular(word: string): string {
-  if (/[^aeiou]es$/.test(word) && word.length > 4) {
-    return word.slice(0, -2);
-  }
-  return word.endsWith('s') && word.length > 3 ? word.slice(0, -1) : word;
+/**
+ * The part that a word shares with its plural: «postre» and «postres», «jamón» and «jamones»,
+ * «arroz» and «arroces». It may not be a real word; it is only for comparing.
+ */
+function rootOf(word: string): string {
+  const singular = word.length > 3 ? word.replace(/s$/, '') : word;
+  return singular.length > 3 ? singular.replace(/e$/, '').replace(/z$/, 'c') : singular;
 }

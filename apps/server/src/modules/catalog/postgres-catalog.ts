@@ -24,33 +24,39 @@ export class PostgresCatalog extends Catalog {
     super();
   }
 
-  /** Always in the same order, so that the customer and the panel see the same menu twice. */
-  async listProducts({ tx, restaurantId }: RestaurantContext): Promise<Product[]> {
-    return tx.product.findMany({
-      where: { restaurantId },
-      orderBy: [{ category: 'asc' }, { name: 'asc' }, { id: 'asc' }],
-      select: {
-        id: true,
-        name: true,
-        description: true,
-        category: true,
-        price: true,
-        available: true,
-        modifierGroups: {
-          orderBy: [{ minChoices: 'desc' }, { name: 'asc' }, { id: 'asc' }],
-          select: {
-            id: true,
-            name: true,
-            minChoices: true,
-            maxChoices: true,
-            modifiers: {
-              orderBy: [{ additionalPrice: 'asc' }, { name: 'asc' }, { id: 'asc' }],
-              select: { id: true, name: true, additionalPrice: true, available: true },
-            },
-          },
-        },
-      },
-    });
+  /**
+   * Always in the same order, so that the customer and the panel see the same menu twice. It is one
+   * statement on purpose: with one for each table, a menu that is loaded in the middle would give
+   * the old price of a dish with the new one of its sizes.
+   */
+  listProducts({ tx, restaurantId }: RestaurantContext): Promise<Product[]> {
+    return tx.$queryRaw<Product[]>`
+      SELECT p.id, p.name, p.description, p.category, p.price, p.available,
+        COALESCE((
+          SELECT jsonb_agg(
+            jsonb_build_object(
+              'id', g.id,
+              'name', g.name,
+              'minChoices', g.min_choices,
+              'maxChoices', g.max_choices,
+              'modifiers', COALESCE((
+                SELECT jsonb_agg(
+                  jsonb_build_object(
+                    'id', m.id,
+                    'name', m.name,
+                    'additionalPrice', m.additional_price,
+                    'available', m.available
+                  ) ORDER BY m.additional_price, m.name, m.id)
+                FROM modifiers m
+                WHERE m.restaurant_id = g.restaurant_id AND m.modifier_group_id = g.id
+              ), '[]'::jsonb)
+            ) ORDER BY g.min_choices DESC, g.name, g.id)
+          FROM modifier_groups g
+          WHERE g.restaurant_id = p.restaurant_id AND g.product_id = p.id
+        ), '[]'::jsonb) AS "modifierGroups"
+      FROM products p
+      WHERE p.restaurant_id = ${restaurantId}::uuid
+      ORDER BY p.category, p.name, p.id`;
   }
 
   async getMenu(context: RestaurantContext): Promise<Product[]> {

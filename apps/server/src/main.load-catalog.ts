@@ -28,7 +28,7 @@ async function run([phoneNumberId, path, ...rest]: string[]): Promise<Outcome> {
   if (!databaseUrl) {
     return failure('Falta DATABASE_URL');
   }
-  const content = await readFile(path, 'utf8').catch(() => undefined);
+  const content = await readFile(path).catch(() => undefined);
   if (content === undefined) {
     return failure(`No se pudo leer ${path}`);
   }
@@ -53,7 +53,9 @@ async function run([phoneNumberId, path, ...rest]: string[]): Promise<Outcome> {
     if (error instanceof SafeError) {
       return failure(error.message);
     }
-    throw error;
+    // The last line says what happened; the ones before it, where Prisma was in our code.
+    const reason = error instanceof Error ? error.message.trim().split('\n').at(-1) : undefined;
+    return failure(`No se cargó nada: falló la base de datos (${reason?.trim() ?? 'sin detalle'})`);
   } finally {
     await database.onApplicationShutdown();
   }
@@ -73,7 +75,7 @@ function describeResult(restaurant: string, result: LoadResult): Outcome {
       `${restaurant}: ${products} y ${zones}`,
       ...section('Ya no están en el archivo y quedaron como agotados', result.retiredProducts),
       ...section('Zonas que ya no están en el archivo y se desactivaron', result.retiredZones),
-      ...section('Siguen agotados, como los dejó el encargado', result.soldOut),
+      ...section('Siguen agotados: reactívalos en el panel si ya hay', result.soldOut),
     ],
   };
 }

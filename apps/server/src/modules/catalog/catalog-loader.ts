@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
 
 import type { RestaurantContext } from '../../platform/database/database.js';
-import type { Catalog, ModifierGroup, Product } from './catalog.js';
-import { type CatalogFile, groupKey, modifierKey, productKey, zoneKey } from './catalog-file.js';
+import type { Catalog } from './catalog.js';
+import { type CatalogFile, nameKey, productKey } from './catalog-file.js';
 
 export type LoadResult =
   | {
@@ -12,7 +12,7 @@ export type LoadResult =
       /** No longer in the file. They stay stored, because past orders point to them. */
       retiredProducts: string[];
       retiredZones: string[];
-      /** In the file, but the staff marked them as sold out and the load respects it. */
+      /** In the file, but sold out before the load, which never makes something available. */
       soldOut: string[];
     }
   /** The file is of a restaurant with another name. This is the real one. */
@@ -62,22 +62,30 @@ export class CatalogLoader {
   ): Promise<{ retired: string[]; soldOut: string[] }> {
     const { tx, restaurantId } = context;
     const stored = await this.catalog.listProducts(context);
-    const { rows, missing } = matchRows(products, stored, productKey);
-    const matchedGroups = rows.flatMap(({ id: productId, row, before }) => {
-      const groups = matchRows(row.modifierGroups, before?.modifierGroups ?? [], groupKey);
-      return [{ productId, ...groups }];
+    // One that changes category is still the same: it keeps its identifier and stays sold out.
+    const matched = matchRows(products, stored, [productKey, nameKey]);
+    const options = matched.rows.map(({ id: productId, row, before }) => {
+      const groups = matchRows(row.modifierGroups, before?.modifierGroups ?? [], [nameKey]);
+      // The same with an option and its group.
+      const modifiers = matchRows(
+        groups.rows.flatMap((group) =>
+          group.row.modifiers.map((modifier) => ({
+            ...modifier,
+            groupId: group.id,
+            category: group.row.name,
+          })),
+        ),
+        (before?.modifierGroups ?? []).flatMap((group) =>
+          group.modifiers.map((modifier) => ({ ...modifier, category: group.name })),
+        ),
+        [productKey, nameKey],
+      );
+      return { productId, productName: row.name, groups, modifiers };
     });
-    const groups = matchedGroups.flatMap(({ productId, rows: groupRows }) =>
-      groupRows.map((group) => ({ productId, ...group })),
-    );
-    const matchedModifiers = groups.map(({ id: modifierGroupId, row, before }) => ({
-      modifierGroupId,
-      ...matchRows(row.modifiers, before?.modifiers ?? [], modifierKey),
-    }));
 
     await upsertProducts(
       context,
-      rows.map(({ id, row: { name, description, category, price } }) => ({
+      matched.rows.map(({ id, row: { name, description, category, price } }) => ({
         id,
         name,
         description,
@@ -87,20 +95,22 @@ export class CatalogLoader {
     );
     await upsertGroups(
       context,
-      groups.map(({ id, productId, row: { name, minChoices, maxChoices } }) => ({
-        id,
-        product_id: productId,
-        name,
-        min_choices: minChoices,
-        max_choices: maxChoices,
-      })),
+      options.flatMap(({ productId, groups }) =>
+        groups.rows.map(({ id, row: { name, minChoices, maxChoices } }) => ({
+          id,
+          product_id: productId,
+          name,
+          min_choices: minChoices,
+          max_choices: maxChoices,
+        })),
+      ),
     );
     await upsertModifiers(
       context,
-      matchedModifiers.flatMap(({ modifierGroupId, rows: modifierRows }) =>
-        modifierRows.map(({ id, row: { name, additionalPrice } }) => ({
+      options.flatMap(({ modifiers }) =>
+        modifiers.rows.map(({ id, row: { groupId, name, additionalPrice } }) => ({
           id,
-          modifier_group_id: modifierGroupId,
+          modifier_group_id: groupId,
           name,
           additional_price: additionalPrice,
         })),
@@ -108,22 +118,25 @@ export class CatalogLoader {
     );
 
     // Nothing points to a group or a modifier: orders copy what they sold.
-    const oldGroups = matchedGroups.flatMap(({ missing: groupRows }) => groupRows);
-    const oldModifiers = [
-      ...oldGroups.flatMap(({ modifiers }) => modifiers),
-      ...matchedModifiers.flatMap(({ missing: modifierRows }) => modifierRows),
-    ];
+    const oldModifiers = options.flatMap(({ modifiers }) => modifiers.missing);
+    const oldGroups = options.flatMap(({ groups }) => groups.missing);
     await tx.modifier.deleteMany({ where: { restaurantId, id: { in: idsOf(oldModifiers) } } });
     await tx.modifierGroup.deleteMany({ where: { restaurantId, id: { in: idsOf(oldGroups) } } });
-    const retired = missing.filter(({ available }) => available);
+    const retired = matched.missing.filter(({ available }) => available);
     await tx.product.updateMany({
       where: { restaurantId, id: { in: idsOf(retired) } },
       data: { available: false },
     });
 
+    const soldOut = [
+      ...matched.rows.map(({ row, before }) => ({ name: row.name, before })),
+      ...options.flatMap(({ productName, modifiers }) =>
+        modifiers.rows.map(({ row, before }) => ({ name: `${productName}: ${row.name}`, before })),
+      ),
+    ].filter(({ before }) => before?.available === false);
     return {
       retired: retired.map(({ name }) => name),
-      soldOut: rows.flatMap(({ row, before }) => (before ? soldOutIn(row, before) : [])),
+      soldOut: soldOut.map(({ name }) => name),
     };
   }
 
@@ -138,7 +151,7 @@ export class CatalogLoader {
       orderBy: [{ active: 'desc' }, { name: 'asc' }, { id: 'asc' }],
       select: { id: true, name: true, active: true },
     });
-    const { rows, missing } = matchRows(zones, stored, zoneKey);
+    const { rows, missing } = matchRows(zones, stored, [nameKey]);
     await upsertZones(
       context,
       rows.map(({ id, row }) => ({ id, ...row })),
@@ -152,39 +165,33 @@ export class CatalogLoader {
   }
 }
 
-/** Each row of the file with the stored one it continues, and what is stored but not in the file. */
-function matchRows<Row, Stored extends { id: string }>(
+/**
+ * Each row of the file with the stored one it continues, and what is stored but not in the file. The
+ * first key decides; the next ones only look at what the previous ones left alone.
+ */
+function matchRows<Row extends Key, Stored extends Key & { id: string }, Key>(
   rows: Row[],
   stored: Stored[],
-  keyOf: (row: Row | Stored) => string,
+  keys: ((row: Key) => string)[],
 ): { rows: { id: string; row: Row; before: Stored | undefined }[]; missing: Stored[] } {
   const pending = new Set(stored);
-  const matched = rows.map((row) => {
-    const before = stored.find(
-      (candidate) => pending.has(candidate) && keyOf(candidate) === keyOf(row),
-    );
-    if (before) {
-      pending.delete(before);
+  const matches = new Map<Row, Stored>();
+  for (const keyOf of keys) {
+    for (const row of rows.filter((candidate) => !matches.has(candidate))) {
+      const before = [...pending].find((candidate) => keyOf(candidate) === keyOf(row));
+      if (before) {
+        matches.set(row, before);
+        pending.delete(before);
+      }
     }
-    return { id: before?.id ?? randomUUID(), row, before };
-  });
-  return { rows: matched, missing: [...pending] };
-}
-
-/** Only what is still in the file: a modifier that left it is no longer sold out, it is gone. */
-function soldOutIn(row: CatalogFile['products'][number], before: Product): string[] {
-  const kept = (group: ModifierGroup) => {
-    const inFile = row.modifierGroups.find((candidate) => groupKey(candidate) === groupKey(group));
-    const names = new Set(inFile?.modifiers.map(modifierKey));
-    return group.modifiers.filter((modifier) => names.has(modifierKey(modifier)));
+  }
+  return {
+    rows: rows.map((row) => {
+      const before = matches.get(row);
+      return { id: before?.id ?? randomUUID(), row, before };
+    }),
+    missing: [...pending],
   };
-  return [
-    ...(before.available ? [] : [row.name]),
-    ...before.modifierGroups
-      .flatMap(kept)
-      .filter(({ available }) => !available)
-      .map(({ name }) => `${row.name}: ${name}`),
-  ];
 }
 
 const idsOf = (rows: { id: string }[]) => rows.map(({ id }) => id);
@@ -230,10 +237,11 @@ async function upsertModifiers({ tx, restaurantId }: RestaurantContext, rows: ob
     FROM jsonb_to_recordset(${JSON.stringify(rows)}::jsonb)
       AS file(id uuid, modifier_group_id uuid, name text, additional_price int)
     ON CONFLICT (id) DO UPDATE SET
+      modifier_group_id = EXCLUDED.modifier_group_id,
       name = EXCLUDED.name,
       additional_price = EXCLUDED.additional_price
-    WHERE (stored.name, stored.additional_price)
-      IS DISTINCT FROM (EXCLUDED.name, EXCLUDED.additional_price)`;
+    WHERE (stored.modifier_group_id, stored.name, stored.additional_price)
+      IS DISTINCT FROM (EXCLUDED.modifier_group_id, EXCLUDED.name, EXCLUDED.additional_price)`;
 }
 
 async function upsertZones({ tx, restaurantId }: RestaurantContext, rows: object[]) {

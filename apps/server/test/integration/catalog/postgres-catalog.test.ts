@@ -120,6 +120,53 @@ describe('PostgresCatalog', () => {
     expect(groups[0]?.modifiers.map(({ name }) => name)).toEqual(['Pequeña', 'Grande']);
   });
 
+  it('never mixes the prices of before and after a change', async () => {
+    const [productId, groupId, modifierId] = [randomUUID(), randomUUID(), randomUUID()];
+    await load(db, restaurantId, {
+      products: [
+        {
+          id: productId,
+          name: 'Pizza',
+          description: '',
+          category: 'Pizzas',
+          price: 22_000,
+          available: true,
+          modifierGroups: [
+            {
+              id: groupId,
+              name: 'Tamaño',
+              minChoices: 1,
+              maxChoices: 1,
+              modifiers: [{ id: modifierId, name: 'Única', additionalPrice: 0, available: true }],
+            },
+          ],
+        },
+      ],
+      zones: [],
+      openingHours: [],
+    });
+    // The price moves from the dish to its size while someone reads the menu.
+    await db.owner.query('BEGIN');
+    await db.owner.query('LOCK TABLE modifiers IN ACCESS EXCLUSIVE MODE');
+    const reading = db.database.withRestaurant(restaurantId, (context) => catalog.getMenu(context));
+    let waiting = false;
+    while (!waiting) {
+      const { rowCount } = await db.owner.query(
+        "SELECT FROM pg_locks WHERE NOT granted AND relation = 'modifiers'::regclass",
+      );
+      waiting = rowCount === 1;
+    }
+    await db.owner.query('UPDATE products SET price = 0 WHERE id = $1', [productId]);
+    await db.owner.query('UPDATE modifiers SET additional_price = 22000 WHERE id = $1', [
+      modifierId,
+    ]);
+    await db.owner.query('COMMIT');
+
+    const [pizza] = await reading;
+    const size = pizza?.modifierGroups[0]?.modifiers[0];
+    expect([pizza?.price, size?.additionalPrice]).toEqual([0, 22_000]);
+  });
+
   it('calculates the hours with the clock, also after midnight in Bogota', async () => {
     const windows = [{ day: 5, open: '18:00', close: '02:00' }];
     await setOpeningHours(db, restaurantId, windows);

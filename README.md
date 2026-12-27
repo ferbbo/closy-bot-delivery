@@ -85,12 +85,12 @@ pnpm catalog:load demo-00000001 menu.json
 }
 ```
 
-- **El archivo manda.** Se carga completo o no se carga nada, y se puede repetir. Un plato se reconoce por su categoría y su nombre; una zona, por su nombre.
+- **El archivo manda.** Se carga completo o no se carga nada, y se puede repetir. Un plato, una adición o una zona se reconocen por su nombre: cambiarlo es retirar uno y crear otro. Cambiar un plato de categoría, o una adición de grupo, no lo es.
 - **Lo que sale del archivo no se borra:** el plato queda agotado y la zona, inactiva.
-- **Lo agotado sigue agotado.** Eso lo decide el encargado, no el archivo. El comando dice qué quedó así.
-- **Los precios van en pesos y sin puntos de miles:** `22000`. Un `22.000` se rechaza, porque JSON lo lee como 22.
+- **Lo agotado sigue agotado.** Eso lo decide el encargado, no el archivo. El comando dice qué quedó así, también un plato que había salido del archivo y vuelve.
+- **Los precios van en pesos y sin puntos de miles:** `22000`. Un `22.000` se rechaza, porque JSON lo lee como 22. Lo mismo un archivo que no esté en UTF-8, porque dañaría las tildes.
 - **`restaurant` es el nombre guardado del restaurante.** Si no coincide con el del número, no se carga nada.
-- **Un barrio va en una sola zona.** Si estuviera en dos, el bot no sabría qué tarifa cobrar.
+- **Un barrio va en una sola zona.** Si estuviera en dos, el bot no sabría qué tarifa cobrar. Escribe también sus nombres cortos: «Candelaria» no se reconoce si solo está «La Candelaria».
 
 El comando usa `DATABASE_URL`. El horario no va en el archivo.
 

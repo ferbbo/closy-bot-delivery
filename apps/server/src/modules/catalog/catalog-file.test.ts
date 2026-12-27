@@ -13,14 +13,16 @@ const burger = {
 const downtown = { name: 'Centro', neighborhoods: ['La Candelaria'], fee: 5_000 };
 const file = { restaurant: 'La Prueba', products: [burger], zones: [downtown] };
 
+const parse = (content: string) => parseCatalogFile(Buffer.from(content));
+
 const problemsOf = (content: unknown) => {
-  const result = parseCatalogFile(typeof content === 'string' ? content : JSON.stringify(content));
+  const result = parse(typeof content === 'string' ? content : JSON.stringify(content));
   return result.ok ? [] : result.problems;
 };
 
 describe('parseCatalogFile', () => {
   it('fills in what may be left out', () => {
-    expect(parseCatalogFile(JSON.stringify(file))).toEqual({
+    expect(parse(JSON.stringify(file))).toEqual({
       ok: true,
       file: {
         restaurant: 'La Prueba',
@@ -50,6 +52,13 @@ describe('parseCatalogFile', () => {
     expect(problemsOf(`\uFEFF${JSON.stringify(file)}`)).toEqual([]);
   });
 
+  it('rejects a file that is not in UTF-8', () => {
+    expect(parseCatalogFile(Buffer.from(JSON.stringify(file), 'latin1'))).toEqual({
+      ok: false,
+      problems: [expect.stringContaining('UTF-8')],
+    });
+  });
+
   it('accepts the same dish name in two categories', () => {
     const products = [
       { name: 'Hawaiana', category: 'Pizzas', price: 30_000 },
@@ -70,14 +79,23 @@ describe('parseCatalogFile', () => {
   });
 
   // JSON reads 22.000 as 22 and 150.000 as 150: the order would be charged at that price.
-  it.each(['22.000', '150.000', '1.500', '-5000', '22010', '"22000"', '99000000', 'null'])(
-    'rejects the price %s, and says where it is',
-    (price) => {
-      const content = JSON.stringify(file).replace('22000', price);
+  it.each([
+    '22.000',
+    '150.000',
+    '500.000',
+    '950.000',
+    '1.500',
+    '2e4',
+    '-5000',
+    '22010',
+    '"22000"',
+    '99000000',
+    'null',
+  ])('rejects the price %s, and says where it is', (price) => {
+    const content = JSON.stringify(file).replace('22000', price);
 
-      expect(problemsOf(content)).toEqual([expect.stringMatching(/^products\[0\]\.price: /)]);
-    },
-  );
+    expect(problemsOf(content)).toEqual([expect.stringMatching(/^products\[0\]\.price: /)]);
+  });
 
   it.each(['0', '500', '22050'])('accepts the price %s', (price) => {
     expect(problemsOf(JSON.stringify(file).replace('22000', price))).toEqual([]);
@@ -103,6 +121,16 @@ describe('parseCatalogFile', () => {
     {
       problem: 'a name with a control character, which Postgres may not store',
       content: { ...file, products: [{ ...burger, name: 'Ham\u0000burguesa' }] },
+      where: 'products[0].name: ',
+    },
+    {
+      problem: 'a name that was already damaged by another program',
+      content: { ...file, products: [{ ...burger, name: 'Hamburguesa cl\uFFFDsica' }] },
+      where: 'products[0].name: ',
+    },
+    {
+      problem: 'a name with half an emoji, which Postgres may not store',
+      content: { ...file, products: [{ ...burger, name: 'Hamburguesa \uD83D' }] },
       where: 'products[0].name: ',
     },
     {

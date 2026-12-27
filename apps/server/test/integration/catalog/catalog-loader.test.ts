@@ -220,12 +220,62 @@ describe('CatalogLoader', () => {
     const result = await load({ ...FILE, products: [burger, { ...fries, price: 9_000 }] });
 
     expect(result).toMatchObject({
-      soldOut: ['Hamburguesa clásica: Término medio', 'Papas a la francesa'],
+      soldOut: ['Papas a la francesa', 'Hamburguesa clásica: Término medio'],
     });
     expect(await productNamed('Papas a la francesa')).toMatchObject({
       price: 9_000,
       available: false,
     });
+  });
+
+  it('T-13 keeps sold out an option whose group changed its name', async () => {
+    await load(FILE);
+    const [doneness, extras] = (await productNamed('Hamburguesa clásica')).modifierGroups;
+    const bacon = extras?.modifiers.find(({ name }) => name === 'Tocineta');
+    await db.database.withRestaurant(restaurantId, (context) =>
+      catalog.setModifierAvailability(context, bacon?.id ?? '', false),
+    );
+    const renamed = burger.modifierGroups.map((group) =>
+      group.name === 'Adiciones' ? { ...group, name: 'Extras' } : group,
+    );
+
+    const result = await load({
+      ...FILE,
+      products: [{ ...burger, modifierGroups: renamed }, fries],
+    });
+
+    expect(result).toMatchObject({ soldOut: ['Hamburguesa clásica: Tocineta'] });
+    const after = (await productNamed('Hamburguesa clásica')).modifierGroups;
+    expect(after.map(({ name }) => name)).toEqual(['Término', 'Extras']);
+    expect(after[0]).toEqual(doneness);
+    expect(after[1]?.modifiers).toContainEqual({ ...bacon, available: false });
+  });
+
+  it('T-13 keeps sold out a dish that moved to another category', async () => {
+    await load(FILE);
+    const { id } = await productNamed('Papas a la francesa');
+    await setAvailable('Papas a la francesa', false);
+
+    const result = await load({ ...FILE, products: [burger, { ...fries, category: 'Entradas' }] });
+
+    expect(result).toMatchObject({ retiredProducts: [], soldOut: ['Papas a la francesa'] });
+    expect(await products()).toHaveLength(2);
+    expect(await productNamed('Papas a la francesa')).toMatchObject({
+      id,
+      category: 'Entradas',
+      available: false,
+    });
+  });
+
+  it('does not confuse two dishes with the same name in two categories', async () => {
+    const pizza = { ...fries, name: 'Hawaiana', category: 'Pizzas', price: 30_000 };
+    const other = { ...pizza, category: 'Hamburguesas', price: 24_000 };
+    await load({ ...FILE, products: [pizza, other] });
+    const before = await products();
+
+    await load({ ...FILE, products: [other, pizza] });
+
+    expect(await products()).toEqual(before);
   });
 
   it('retires what is no longer in the file without deleting it: past orders point to it', async () => {

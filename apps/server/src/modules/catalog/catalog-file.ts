@@ -2,22 +2,27 @@ import { z } from 'zod';
 
 import { normalize } from './words.js';
 
-/**
- * JSON reads `22.000` as 22, and whoever writes a menu in pesos may well write it like that. No
- * real price is that low or ends in anything but 0 or 50, so the mistake never reaches an order.
- */
+const PESOS_RULE =
+  'debe ser 0, o entre 500 y 10000000 en múltiplos de 50; sin puntos de miles (22000)';
+
+/** No real price is outside these limits: one that is, such as 22, was meant to be another. */
 const pesos = z
-  .number()
+  .number({ error: PESOS_RULE })
   .refine((value) => value === 0 || (value >= 500 && value <= 10_000_000 && value % 50 === 0), {
-    error: 'debe ser 0, o entre 500 y 10000000 en múltiplos de 50; sin puntos de miles (22000)',
+    error: PESOS_RULE,
   });
+
+/** Control characters, halves of an emoji and the mark that replaces a letter that was lost. */
+const UNREADABLE = /[\p{Cc}\p{Cs}\uFFFD]/u;
 
 const text = (maxLength: number) =>
   z
     .string()
     .trim()
     .max(maxLength)
-    .refine((value) => !/\p{Cc}/u.test(value), { error: 'tiene saltos de línea o signos ocultos' });
+    .refine((value) => !UNREADABLE.test(value), {
+      error: 'tiene signos ilegibles o saltos de línea',
+    });
 
 const name = text(100).refine((value) => normalize(value) !== '', {
   error: 'debe tener letras o números',
@@ -46,7 +51,7 @@ const modifierGroupSchema = z
         message: 'hay menos opciones que minChoices: el plato nunca se ofrecería',
       });
     }
-    rejectRepeated(context, modifiers, 'modifiers', modifierKey);
+    rejectRepeated(context, modifiers, 'modifiers', nameKey);
   });
 
 const productSchema = z
@@ -58,7 +63,7 @@ const productSchema = z
     modifierGroups: z.array(modifierGroupSchema).default([]),
   })
   .superRefine(({ modifierGroups }, context) => {
-    rejectRepeated(context, modifierGroups, 'modifierGroups', groupKey);
+    rejectRepeated(context, modifierGroups, 'modifierGroups', nameKey);
   });
 
 const zoneSchema = z.strictObject({
@@ -83,19 +88,23 @@ export type CatalogFile = z.infer<typeof catalogFileSchema>;
 
 export type CatalogFileResult = { ok: true; file: CatalogFile } | { ok: false; problems: string[] };
 
-/** What makes a row of the file the same one that is stored, even if its accents change. */
+/** Two rows with the same key are the same one, even if their accents or capitals are different. */
+export const nameKey = ({ name }: { name: string }) => normalize(name);
 export const productKey = ({ category, name }: { category: string; name: string }) =>
   `${normalize(category)}/${normalize(name)}`;
-export const groupKey = ({ name }: { name: string }) => normalize(name);
-export const modifierKey = groupKey;
-export const zoneKey = groupKey;
 
 /** Every problem, with its place in the file: whoever fixes it does not have to run it many times. */
-export function parseCatalogFile(content: string): CatalogFileResult {
+export function parseCatalogFile(content: Uint8Array): CatalogFileResult {
+  let text: string;
+  try {
+    // It also drops the invisible mark that some Windows editors write at the start.
+    text = new TextDecoder('utf-8', { fatal: true }).decode(content);
+  } catch {
+    return { ok: false, problems: ['El archivo no está en UTF-8: guárdalo con esa codificación'] };
+  }
   let json: unknown;
   try {
-    // Some Windows editors start the file with this invisible mark.
-    json = JSON.parse(content.replace(/^\uFEFF/, ''));
+    json = JSON.parse(text, keepWrittenDecimals);
   } catch {
     return { ok: false, problems: ['El archivo no es un JSON válido'] };
   }
@@ -107,6 +116,18 @@ export function parseCatalogFile(content: string): CatalogFileResult {
     ok: false,
     problems: result.error.issues.map(({ path, message }) => `${placeOf(path)}: ${message}`),
   };
+}
+
+/**
+ * JSON reads `22.000` as 22 and `500.000` as 500, and whoever writes a menu in pesos may well write
+ * it like that. No number of the file has decimals, so those stay as text and the schema rejects
+ * them in their place.
+ */
+function keepWrittenDecimals(_key: string, value: unknown, context?: { source?: string }): unknown {
+  const written = context?.source;
+  return typeof value === 'number' && written !== undefined && !/^-?\d+$/.test(written)
+    ? written
+    : value;
 }
 
 function placeOf(path: PropertyKey[]): string {
