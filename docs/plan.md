@@ -256,8 +256,8 @@ El agente es la versión falsa del contrato, con respuesta fija.
 
 ### M7 · Comanda
 
-- [ ] Destino de comanda intercambiable, con el panel como único destino
-- [ ] Servicio para publicar y actualizar la comanda dentro de la transacción que recibe
+- [x] Destino de comanda intercambiable, con el panel como único destino
+- [x] Servicio para publicar y actualizar la comanda dentro de la transacción que recibe
 
 **Cubre** F-09 en el servidor. Una segunda publicación del mismo pedido y destino no crea otra comanda. M6.1 la llama y completa T-18 y T-22.
 
