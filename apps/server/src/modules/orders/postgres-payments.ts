@@ -36,7 +36,7 @@ export class PostgresPayments extends Payments {
     private readonly alerts: PanelAlerts,
     private readonly clock: Clock,
     private readonly appLogger: AppLogger,
-    /** Nobody provides it yet: until M2.2 does, asking for a stored receipt fails (D-96). */
+    /** Nobody provides it yet. Until then, asking for a receipt that is stored fails (D-96). */
     @Optional() @Inject(Bucket) private readonly bucket?: Bucket,
   ) {
     super();
@@ -151,7 +151,7 @@ export class PostgresPayments extends Payments {
       return null;
     }
     if (!this.bucket) {
-      throw new SafeError('Todavía no hay un bucket conectado: lo hace M2.2');
+      throw new SafeError('Ningún proceso tiene todavía un bucket conectado');
     }
     const url = await this.bucket.signedUrl({
       restaurantId,

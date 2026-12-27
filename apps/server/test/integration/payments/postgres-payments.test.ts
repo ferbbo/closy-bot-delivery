@@ -563,20 +563,76 @@ describe('PostgresPayments', () => {
       expect(await paymentOf(newest.id)).toMatchObject({ status: 'paid', receiptMessageId: null });
     });
 
-    it('S10 also if the order hangs from an older conversation than the image', async () => {
+    it.each<[name: string, end: (context: RestaurantContext, id: string) => Promise<unknown>]>([
+      ['paid', (context, id) => markPaidIn(context, id)],
+      [
+        'cancelled',
+        (context, id) =>
+          orders.transition(context, {
+            orderId: id,
+            by: staff(),
+            to: 'cancelled',
+            reason: 'Sin gas',
+          }),
+      ],
+    ])('S10 also if it was %s from an older conversation than the image', async (_name, end) => {
       const older = await create();
       const newest = await create(await nextDraft());
       const messageId = await image({}, await nextConversation());
       let late: ReturnType<typeof register> | undefined;
 
       await inRestaurant(async (context) => {
-        await markPaidIn(context, newest.id);
+        await end(context, newest.id);
         late = register(messageId);
         await untilWaiting();
       });
 
       expect(await late).toMatchObject({ outcome: 'attached', order: { id: older.id } });
-      expect(await paymentOf(newest.id)).toMatchObject({ status: 'paid', receiptMessageId: null });
+      expect(await paymentEvents(newest.id)).not.toContainEqual(
+        expect.objectContaining({ toPayment: 'receipt_received' }),
+      );
+    });
+
+    it('S13 one of them waits for the other, even with orders of two conversations', async () => {
+      const older = await create();
+      const conversationId = await nextConversation();
+      const newer = await create(
+        await createDraft(db, restaurantId, draft.content, { ...draft, conversationId }),
+      );
+      const messageId = await image({}, conversationId);
+      let late: ReturnType<typeof assign> | undefined;
+
+      await inRestaurant(async (context) => {
+        await assignIn(context, older.id, messageId);
+        late = assign(newer.id, messageId);
+        await untilWaiting();
+      });
+
+      expect(await late).toMatchObject({ outcome: 'attached', order: { id: newer.id } });
+      expect(await paymentOf(older.id)).toEqual({ status: 'pending' });
+    });
+
+    it('S13 an order that is paid while its receipt is being moved keeps it', async () => {
+      const older = await create();
+      const conversationId = await nextConversation();
+      const messageId = await image({}, conversationId);
+      await register(messageId);
+      const newer = await create(
+        await createDraft(db, restaurantId, draft.content, { ...draft, conversationId }),
+      );
+      let late: ReturnType<typeof assign> | undefined;
+
+      await inRestaurant(async (context) => {
+        await markPaidIn(context, older.id);
+        late = assign(newer.id, messageId);
+        await untilWaiting();
+      });
+
+      expect(await late).toMatchObject({ outcome: 'attached', order: { id: newer.id } });
+      expect(await paymentOf(older.id)).toMatchObject({
+        status: 'paid',
+        receiptMessageId: messageId,
+      });
     });
 
     it('S13 a receipt that two people move at once ends in a single order', async () => {
