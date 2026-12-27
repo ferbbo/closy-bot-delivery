@@ -187,11 +187,11 @@ El agente es la versión falsa del contrato, con respuesta fija.
 
 ### M3 · Catálogo y zonas
 
-- [ ] Vista pública del menú con variantes, adiciones y disponibilidad
-- [ ] Horario del restaurante, también cuando cruza la medianoche
-- [ ] Zonas, tarifa y fuera de cobertura
-- [ ] Marcar agotado y reactivar
-- [ ] Script de carga del menú y las zonas
+- [x] Vista pública del menú con variantes, adiciones y disponibilidad
+- [x] Horario del restaurante, también cuando cruza la medianoche
+- [x] Zonas, tarifa y fuera de cobertura
+- [x] Marcar agotado y reactivar
+- [x] Script de carga del menú y las zonas
 
 **Cubre** la parte de servidor de F-01, F-03 y F-12.
 

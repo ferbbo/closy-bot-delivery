@@ -24,7 +24,7 @@
     "test:conversations": "node scripts/pending-command.mjs test:conversations M4.4",
     "db:migrate": "pnpm --filter @closy/server db:migrate",
     "db:seed": "pnpm build:server && node --env-file-if-exists=.env apps/server/dist/main.seed.js",
-    "catalog:load": "node scripts/pending-command.mjs catalog:load M3"
+    "catalog:load": "pnpm build:server && node --env-file-if-exists=.env apps/server/dist/main.load-catalog.js"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
