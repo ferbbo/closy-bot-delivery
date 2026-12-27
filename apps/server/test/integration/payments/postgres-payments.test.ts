@@ -656,6 +656,47 @@ describe('PostgresPayments', () => {
       }
     });
 
+    it.each([false, true])(
+      'S13 a receipt that a person already gave to an order stays only there (paid: %s)',
+      async (isPaid) => {
+        const chosen = await create();
+        const newest = await create(await nextDraft());
+        const messageId = await image();
+        await assign(chosen.id, messageId);
+        if (isPaid) {
+          await markPaid(chosen.id);
+        }
+        const before = await stored();
+
+        // The turn that answers the image closes after the panel did.
+        expect(await register(messageId)).toEqual({
+          outcome: 'attached',
+          order: await get(chosen.id),
+        });
+
+        expect(await stored()).toEqual(before);
+        expect(await paymentOf(newest.id)).toEqual({ status: 'pending' });
+      },
+    );
+
+    it('S11 crossing receipts between two conversations never blocks both', async () => {
+      const older = await create();
+      const oldImage = await image();
+      const conversationId = await nextConversation();
+      const newer = await create(
+        await createDraft(db, restaurantId, draft.content, { ...draft, conversationId }),
+      );
+      const newImage = await image({}, conversationId);
+
+      for (let round = 0; round < 10; round += 1) {
+        await Promise.all([assign(older.id, newImage), assign(newer.id, oldImage)]);
+        await Promise.all([assign(older.id, oldImage), assign(newer.id, newImage)]);
+      }
+
+      expect(await paymentOf(older.id)).toMatchObject({ receiptMessageId: oldImage });
+      expect(await paymentOf(newer.id)).toMatchObject({ receiptMessageId: newImage });
+    });
+
     it('T-23 paying and cancelling at once never leaves a payment without its refund', async () => {
       for (let round = 0; round < 10; round += 1) {
         const { id } = await create(await nextDraft());
@@ -696,6 +737,17 @@ describe('PostgresPayments', () => {
         `Tu pedido ${code} quedó confirmado. Total: $67.000.`,
       ]);
       expect(await stored()).toMatchObject({ tickets: 1 });
+    });
+
+    it('T-41 the threshold itself is not a large order: paying approves it', async () => {
+      await configureRestaurant(db.owner, restaurantId, {
+        prepayment: 'transfer_only',
+        approvalThreshold: 67_000,
+      });
+      const { id, hold } = await create(draft, 'nequi');
+      expect(hold).toBe('prepayment');
+
+      expect(await markPaid(id)).toMatchObject({ order: { status: 'confirmed', hold: null } });
     });
 
     it('D-79 a customer is new until one of their own orders is delivered', async () => {
