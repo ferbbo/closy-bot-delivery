@@ -199,7 +199,7 @@ El agente es la versión falsa del contrato, con respuesta fija.
 
 **M4.1 · Escalamiento**
 
-- [ ] Motivos, pausa del bot y devolución
+- [x] Motivos, pausa del bot y devolución
 
 **Cubre** F-08 en el servidor.
 

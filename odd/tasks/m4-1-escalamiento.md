@@ -5,11 +5,25 @@ Rama: `claude/m4-1-escalamiento`. Entrega: `single-pr`. Pruebas: Jest (`pnpm tes
 
 ## Specs
 
-Por completar.
+Contrato interno, copiado literalmente de `docs/plan.md`, `docs/producto.md`, `docs/contratos/lote-2.md` y `docs/decisiones.md`:
+
+- **S1.** «Motivos, pausa del bot y devolución»
+- **S2.** F-08: «Pedir hablar con una persona». «El bot pasa la conversación al encargado y deja de responder»
+- **S3.** «El motivo se guarda como texto en `escalation_reason`, y se valida al leerlo.»
+- **S4.** «Tomar y escalar cambian la fila con una condición sobre el modo.»
+- **S5.** «`release` registra quién lo hizo con `staff_user_id`, porque la conversación no tiene historial.»
+- **S6.** D-75: «Escalar o tomar una conversación borra su turno pendiente y la reserva del que esté corriendo. Devolverla deja un turno pendiente y pone en cero los contadores»
+- **S7.** «La versión falsa ya la pasa; la real la corre contra Postgres, desde `test/integration/<módulo>/`.» Aparte de la serie se prueba «que todo se deshace con la transacción, el texto exacto de los mensajes, los registros y los cruces que solo ocurren con el outbox real».
+
+Sin `T-xx` propias en el plan. T-08 y T-26 se apoyan en esto y se demuestran en M2.1 y M4.4.
+
+Archivos: `src/modules/escalation/` (sin `escalation.ts` ni su versión falsa) y `test/integration/escalation/`. Decisiones: D-80 a D-84.
 
 ## Tasks
 
-Por completar.
+Ruta: en línea, sin motivo para delegar. Riesgo: punto 4 (un turno, un mensaje y dos encargados se cruzan sobre la misma fila).
+
+- [x] **T1** (S1 a S7): `PostgresEscalation`, conectado al módulo, con su contrato y sus cruces contra Postgres, y los documentos. RED: la suite sin su módulo. GREEN: 43 pruebas.
 
 ## Log
 
@@ -30,3 +44,7 @@ Por completar.
   > **Cubre** F-08 en el servidor.
 
 - **L2.** Carril A toma la funcionalidad, 2026-12-27 12:07 UTC.
+- **L3.** De Closy no se trae código: `handoff.service.ts` depende de playbooks y avisa por WhatsApp (`docs/portar-de-closy.md`). Los motivos ya estaban en el contrato.
+- **L4.** S4: cada operación bloquea primero la fila abierta. Con una condición sola, un cambio que no toca ninguna fila no sabe si la conversación estaba cerrada, la tenía otro o la acababan de devolver. Es el mismo bloqueo de `Outbox.lockConversation`, así que se mantiene el orden de D-71.
+- **L5.** El RED solo probó que faltaba el módulo, así que se cambiaron 17 líneas una por una. Las pruebas detectaron 15. Una de las otras dos era un hueco, que `release` olvidara borrar al encargado, y ya tiene prueba. La otra, quitar el restaurante de la consulta, la cubren las políticas de fila.
+- **L6.** El registro se escribe dentro de la transacción que recibe: si esta se deshace, la línea queda aunque el cambio no.
