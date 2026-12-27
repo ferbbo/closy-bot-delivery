@@ -3,6 +3,34 @@
 Objetivo: guardar en el outbox lo que se le escribe al cliente y enviarlo por WhatsApp en orden, con reintentos, estados de entrega y alertas.
 Rama: `claude/m8-emisor-outbox`. Entrega: `single-pr`. Pruebas: Jest (`pnpm test`, `pnpm test:integration`).
 
+## Specs
+
+Contrato interno, copiado literalmente de `docs/plan.md`, `docs/producto.md`, `docs/pruebas.md`, `docs/arquitectura.md` y `docs/contratos/lote-1.md`:
+
+- **S1.** «Encolar con clave de idempotencia dentro de la transacción que recibe»
+- **S2.** «Envío en orden, con reintentos y errores definitivos»
+- **S3.** «Estados de entrega y alertas de fallo»
+- **S4.** F-19: «Reintentar los salientes y alertar si fallan». «Reintentos a los 2 s, 10 s, 1 min y 5 min. Un mensaje fallido genera una alerta. Un error definitivo no se reintenta: el panel lo muestra para que el encargado llame»
+- **S5.** T-27: «El outbox conserva el orden dentro de cada conversación, aun con reintentos»
+- **S6.** T-28: «Los reintentos siguen 2 s, 10 s, 1 min y 5 min; un error definitivo no se reintenta; ambos alertan»
+- **S7.** «Envía a Meta, una llamada por mensaje, con límite de 10 segundos.» «Marca enviado y guarda el id que devuelve Meta.» «Tras el quinto intento queda fallido y suena una alerta en el panel.» «Errores definitivos: número inválido o ventana de 24 horas vencida. Fallido de inmediato, sin reintentos.»
+- **S8.** Del contrato: «Al encolar, bloquea primero la fila de la conversación; si no, dos escritores pueden cruzar el orden. Un mensaje queda fallido por el emisor o por el webhook, y en los dos casos se alerta una sola vez.» «T-37 se demuestra dos veces: aquí, desde el webhook hasta `FakeOutbox`; en M8, contra Postgres.»
+- **S9.** De M0.3: «Meta avisa algunos límites de envío con un 400 y su propio código. Esos son `rate_limited`, no `rejected`.» «La prueba del cliente real debe revisar la dirección que arma.»
+- **S10.** `docs/modelo-de-datos.md`: «token de Meta cifrado». El emisor necesita abrirlo; sellarlo lo usará M10.3.
+
+Archivos: `src/modules/outbox/` (sin `outbox.ts` ni `fake-outbox.ts`), `src/platform/whatsapp/` (sin la firma), `src/platform/config/limits.ts`, `test/integration/outbox/`, `test/support/meta/`. Decisiones: D-65 a D-69.
+
+Supuesto: descargar archivos de Meta es de M2.2 («Descarga, bucket, transcripción guardada…»). Aquí falla al usarse, como manda D-45.
+
+## Tasks
+
+Ruta: en línea, sin motivo para delegar. Riesgo: punto 2 (credencial de Meta) y punto 4 (varios emisores a la vez).
+
+- [ ] **T1** (S7, S9, S10): cliente real de Meta y sello del token.
+- [ ] **T2** (S1, S3, S8): `PostgresOutbox`, encolar y estados de entrega.
+- [ ] **T3** (S2 a S7): cola, emisor y despachador en el `worker`.
+- [ ] **T4**: documentos, decisiones y casillas.
+
 ## Log
 
 - **L1** (2026-12-27). Fila del lote 1 en `docs/plan.md`, literal:

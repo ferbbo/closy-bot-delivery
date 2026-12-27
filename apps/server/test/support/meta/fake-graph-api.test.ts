@@ -102,6 +102,25 @@ describe('FakeGraphApi', () => {
     await expect(response.json()).rejects.toThrow('not valid JSON');
   });
 
+  it('fails without the code of Meta, and tells what arrived', async () => {
+    graph.failNext({ status: 502, code: null });
+
+    const response = await send(MESSAGE);
+
+    expect(response.status).toBe(502);
+    await expect(response.json()).rejects.toThrow('not valid JSON');
+    expect(graph.calls).toEqual(['POST /v1/1001/messages']);
+  });
+
+  it('answers only a part, and still stops', async () => {
+    graph.failNext('half_answer');
+
+    const response = await send(MESSAGE, { timeoutMs: 50 });
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).rejects.toThrow('timeout');
+  });
+
   it('never answers, and still stops', async () => {
     graph.failNext('timeout');
 

@@ -12,8 +12,12 @@ export interface SentMessage {
   text: string;
 }
 
-/** An error of Meta, a call that is never answered, or an answer that is not JSON. */
-export type GraphFailure = { status: number; code: number } | 'timeout' | 'invalid_response';
+/**
+ * An error of Meta, or one without its code as a proxy gives it; a call that is never answered, or
+ * only in part; or an answer that is not JSON.
+ */
+export type GraphFailure =
+  { status: number; code: number | null } | 'timeout' | 'half_answer' | 'invalid_response';
 
 const textMessageSchema = z.object({
   messaging_product: z.literal('whatsapp'),
@@ -29,6 +33,8 @@ const textMessageSchema = z.object({
 export class FakeGraphApi {
   /** The accepted messages, in order. */
   readonly sent: SentMessage[] = [];
+  /** Method and address of everything that arrived, in order. */
+  readonly calls: string[] = [];
   private readonly media = new Map<string, { content: Buffer; mimeType: string }>();
   private readonly failures: GraphFailure[] = [];
   private readonly accessToken: string;
@@ -69,13 +75,22 @@ export class FakeGraphApi {
   }
 
   private async handle(request: IncomingMessage, response: ServerResponse): Promise<void> {
+    this.calls.push(`${request.method ?? ''} ${request.url ?? ''}`);
     const body: unknown = request.method === 'POST' ? await json(request) : undefined;
     const failure = this.failures.shift();
     if (failure === 'timeout') {
       return;
     }
+    if (failure === 'half_answer') {
+      response.writeHead(200, { 'Content-Type': 'application/json' }).write('{"messages":');
+      return;
+    }
     if (failure === 'invalid_response') {
       response.writeHead(200, { 'Content-Type': 'text/html' }).end('<html></html>');
+      return;
+    }
+    if (failure?.code === null) {
+      response.writeHead(failure.status, { 'Content-Type': 'text/html' }).end('<html></html>');
       return;
     }
     if (failure) {
