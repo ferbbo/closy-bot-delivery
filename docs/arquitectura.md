@@ -1,6 +1,6 @@
 # Arquitectura
 
-Cómo se organiza el sistema y qué garantiza. Resume el [lienzo de arquitectura e infraestructura](https://claude.ai/artifact/Q7Y6XGrBuKhi4bjRCmpvop) (acceso privado) del 26 de diciembre de 2026. Lo marcado con _propuesta_ no está en ese lienzo y se confirma en [decisiones.md](decisiones.md).
+Cómo se organiza el sistema y qué garantiza. Resume el [lienzo de arquitectura e infraestructura](https://claude.ai/artifact/Q7Y6XGrBuKhi4bjRCmpvop) (acceso privado) del 26 de diciembre de 2026. Lo marcado con *propuesta* no está en ese lienzo y se confirma en [decisiones.md](decisiones.md).
 
 La idea en una línea: cada mensaje se guarda antes de procesarse, cada conversación se atiende de a un turno, y toda respuesta sale por el outbox.
 
@@ -36,12 +36,12 @@ flowchart LR
 
 Una sola imagen, dos servicios en Railway.
 
-| Unidad   | Qué corre                                                                        |
-| -------- | -------------------------------------------------------------------------------- |
-| `api`    | Webhook, API del panel, alertas en vivo (SSE) y los archivos estáticos del panel |
-| `worker` | Ejecutor de turnos, emisor del outbox y vigilante                                |
-| Postgres | Datos y las dos colas, por la red privada                                        |
-| Bucket   | Comprobantes y audios, con retención de 30 días                                  |
+| Unidad | Qué corre |
+| --- | --- |
+| `api` | Webhook, API del panel, alertas en vivo (SSE) y los archivos estáticos del panel |
+| `worker` | Ejecutor de turnos, emisor del outbox y vigilante |
+| Postgres | Datos y las dos colas, por la red privada |
+| Bucket | Comprobantes y audios, con retención de 30 días |
 
 Un cambio llega a producción así: pruebas, staging con un número de prueba de Meta, migraciones con el comando previo al despliegue, y producción. Al apagarse, el worker deja de tomar conversaciones y termina las que tiene en 30 segundos. Pasado ese límite, el proceso se corta y sale con error.
 
@@ -49,17 +49,17 @@ Los dos procesos salen de la misma imagen; el comando elige cuál arranca (`Dock
 
 ## Módulos
 
-| Módulo         | Responsabilidad                                                                        | Escribe en                                                                                                | Puede usar                                |
-| -------------- | -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
-| `webhook`      | Valida la firma, descarta duplicados, guarda y marca la conversación                   | `messages`, `customers`, `conversations` (turno pendiente)                                                | `outbox`, para los estados de entrega     |
+| Módulo | Responsabilidad | Escribe en | Puede usar |
+| --- | --- | --- | --- |
+| `webhook` | Valida la firma, descarta duplicados, guarda y marca la conversación | `messages`, `customers`, `conversations` (turno pendiente) | `outbox`, para los estados de entrega |
 | `orchestrator` | Reserva la conversación, transcribe, aplica guardas, llama al agente y cierra el turno | `conversations` (reserva, intentos, contadores), `messages` (transcripción), `customers` (aviso de datos) | `agent`, `escalation`, `orders`, `outbox` |
-| `agent`        | Bucle del modelo con herramientas y guarda de salida                                   | Nada directamente                                                                                         | `catalog`, `cart`, `orders`, `escalation` |
-| `catalog`      | Menú, disponibilidad, horario, zonas y tarifas                                         | `products`, `modifier_groups`, `modifiers`, `delivery_zones`                                              | —                                         |
-| `cart`         | Ítems, dirección, tarifa y total calculado                                             | `carts`                                                                                                   | `catalog`, `orders`                       |
-| `orders`       | Única máquina de estados, estado del pago e historial                                  | `orders`, `order_items`, `order_events`                                                                   | `kitchen`, `outbox`                       |
-| `kitchen`      | Publica y actualiza la comanda detrás de un destino intercambiable                     | `kitchen_tickets`                                                                                         | —                                         |
-| `escalation`   | Motivos, pausa y devolución al bot                                                     | `conversations` (modo, motivo, encargado)                                                                 | `outbox`                                  |
-| `outbox`       | Encola y envía con orden y reintentos                                                  | `outbox_messages`, `messages` (salientes)                                                                 | —                                         |
+| `agent` | Bucle del modelo con herramientas y guarda de salida | Nada directamente | `catalog`, `cart`, `orders`, `escalation` |
+| `catalog` | Menú, disponibilidad, horario, zonas y tarifas | `products`, `modifier_groups`, `modifiers`, `delivery_zones` | — |
+| `cart` | Ítems, dirección, tarifa y total calculado | `carts` | `catalog`, `orders` |
+| `orders` | Única máquina de estados, estado del pago e historial | `orders`, `order_items`, `order_events` | `kitchen`, `outbox` |
+| `kitchen` | Publica y actualiza la comanda detrás de un destino intercambiable | `kitchen_tickets` | — |
+| `escalation` | Motivos, pausa y devolución al bot | `conversations` (modo, motivo, encargado) | `outbox` |
+| `outbox` | Encola y envía con orden y reintentos | `outbox_messages`, `messages` (salientes) | — |
 
 El panel es un adaptador HTTP sobre estos módulos, no un décimo módulo con lógica propia. `restaurants` y `staff_users` pertenecen a la capa compartida de configuración y acceso.
 
@@ -70,7 +70,7 @@ Reglas entre módulos:
 - No hay ciclos. Si aparece uno, falta decidir quién es el dueño del dato.
 - Quien orquesta abre la transacción y la pasa; los servicios aceptan la que reciben.
 
-### Estructura de carpetas _(propuesta)_
+### Estructura de carpetas *(propuesta)*
 
 ```text
 apps/
@@ -109,11 +109,11 @@ docs/
 
 El restaurante sale del identificador del número que recibió el mensaje. Los pasos 2 y 3 son una sola transacción del proceso `api`, una por mensaje, y el webhook responde 200 en milisegundos.
 
-| Qué llega                                                            | Qué responde                                                        |
-| -------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| Firma inválida o ausente                                             | 401, sin guardar nada                                               |
+| Qué llega | Qué responde |
+| --- | --- |
+| Firma inválida o ausente | 401, sin guardar nada |
 | Algo que no se pudo guardar, por ejemplo porque Postgres no responde | 503: Meta lo reenvía hasta por 7 días. Lo que sí entró no se repite |
-| Un número que no es de ningún restaurante, o un evento ilegible      | 200 y un error en los registros: repetirlo no lo arregla (D-52)     |
+| Un número que no es de ningún restaurante, o un evento ilegible | 200 y un error en los registros: repetirlo no lo arregla (D-52) |
 
 - **Orden.** El turno lee todos los mensajes pendientes en orden de llegada. Uno que entra mientras corre queda pendiente y dispara el turno siguiente.
 - **Reintentos.** Hasta 3 intentos con espera creciente. Al tercer fallo la conversación pasa al encargado y el cliente recibe un único aviso.
@@ -143,25 +143,25 @@ Los mensajes del encargado y los avisos de pedido salen por esta misma tabla.
 
 Tres mecanismos: claves únicas (`INSERT … ON CONFLICT DO NOTHING`), cambios condicionales (`UPDATE … WHERE estado = …`) y una sola transacción al cerrar cada turno. No hace falta una tabla aparte.
 
-| Qué se repite                                               | La segunda vez                                       |
-| ----------------------------------------------------------- | ---------------------------------------------------- |
-| Meta reenvía un mensaje                                     | No se inserta; responde 200 y nada más               |
-| Los estados de entrega llegan repetidos o desordenados      | Un estado viejo no pisa uno nuevo                    |
-| El cliente dice «sí» dos veces                              | El bot responde que ese pedido ya quedó confirmado   |
-| Dos encargados tocan el mismo botón, o la tableta reintenta | El panel avisa que ya estaba hecho y quién lo hizo   |
-| La tableta reenvía un mensaje del encargado                 | Sale una sola vez, por la clave que genera cada clic |
-| Se marca pagado dos veces                                   | Se registra una sola vez                             |
+| Qué se repite | La segunda vez |
+| --- | --- |
+| Meta reenvía un mensaje | No se inserta; responde 200 y nada más |
+| Los estados de entrega llegan repetidos o desordenados | Un estado viejo no pisa uno nuevo |
+| El cliente dice «sí» dos veces | El bot responde que ese pedido ya quedó confirmado |
+| Dos encargados tocan el mismo botón, o la tableta reintenta | El panel avisa que ya estaba hecho y quién lo hizo |
+| La tableta reenvía un mensaje del encargado | Sale una sola vez, por la clave que genera cada clic |
+| Se marca pagado dos veces | Se registra una sola vez |
 
 ## Separación entre restaurantes
 
 La fase 1 atiende un restaurante, pero el código trabaja desde el principio como si hubiera varios. Agregarlo después obliga a revisar cada consulta.
 
-| Entrada                 | De dónde sale el restaurante                                                         |
-| ----------------------- | ------------------------------------------------------------------------------------ |
-| Mensaje entrante        | Del identificador del número de WhatsApp que lo recibió. Un solo endpoint para todos |
-| Panel                   | De la sesión del encargado                                                           |
-| Worker                  | De la conversación o el mensaje que reserva                                          |
-| Herramientas del agente | Del contexto del turno, nunca de los argumentos del modelo                           |
+| Entrada | De dónde sale el restaurante |
+| --- | --- |
+| Mensaje entrante | Del identificador del número de WhatsApp que lo recibió. Un solo endpoint para todos |
+| Panel | De la sesión del encargado |
+| Worker | De la conversación o el mensaje que reserva |
+| Herramientas del agente | Del contexto del turno, nunca de los argumentos del modelo |
 
 Tres capas, de la más débil a la más fuerte (D-19):
 
@@ -181,25 +181,25 @@ Quien cambia algo que el panel debe saber llama a `PanelAlerts.publish` dentro d
 
 Son valores iniciales, se nombran en un solo lugar de la configuración y se ajustan con el piloto.
 
-| Control                                                   | Valor                                                     |
-| --------------------------------------------------------- | --------------------------------------------------------- |
-| Turnos en paralelo                                        | 8 en total                                                |
-| Turnos en paralelo por restaurante                        | 8 en el piloto; 5 al llegar el segundo restaurante (D-21) |
-| Transcripciones en paralelo                               | 4                                                         |
-| Agrupar mensajes seguidos                                 | 3 s, máximo 10 s                                          |
-| Reserva de la conversación                                | 60 s                                                      |
-| Rondas de herramientas                                    | 4 por turno                                               |
-| Reintento por llamada al modelo                           | 1, con espera aleatoria                                   |
-| Historial que se envía al modelo                          | 12 mensajes y el carrito                                  |
-| Largo de la respuesta                                     | 300 tokens                                                |
-| Duración del audio                                        | 60 s                                                      |
-| Tiempo límite: transcribir                                | 10 s                                                      |
-| Tiempo límite: llamada al modelo                          | 20 s                                                      |
-| Tiempo límite: herramienta sobre Postgres                 | 2 s                                                       |
-| Tiempo límite: envío a Meta                               | 10 s                                                      |
-| Postgres: abrir una conexión · una consulta               | 5 s · 5 s                                                 |
-| Postgres: esperar una fila o el turno para tomar trabajo  | 2 s                                                       |
-| Postgres: transacción sin actividad, por un proceso caído | 10 s; luego suelta sus bloqueos                           |
+| Control | Valor |
+| --- | --- |
+| Turnos en paralelo | 8 en total |
+| Turnos en paralelo por restaurante | 8 en el piloto; 5 al llegar el segundo restaurante (D-21) |
+| Transcripciones en paralelo | 4 |
+| Agrupar mensajes seguidos | 3 s, máximo 10 s |
+| Reserva de la conversación | 60 s |
+| Rondas de herramientas | 4 por turno |
+| Reintento por llamada al modelo | 1, con espera aleatoria |
+| Historial que se envía al modelo | 12 mensajes y el carrito |
+| Largo de la respuesta | 300 tokens |
+| Duración del audio | 60 s |
+| Tiempo límite: transcribir | 10 s |
+| Tiempo límite: llamada al modelo | 20 s |
+| Tiempo límite: herramienta sobre Postgres | 2 s |
+| Tiempo límite: envío a Meta | 10 s |
+| Postgres: abrir una conexión · una consulta | 5 s · 5 s |
+| Postgres: esperar una fila o el turno para tomar trabajo | 2 s |
+| Postgres: transacción sin actividad, por un proceso caído | 10 s; luego suelta sus bloqueos |
 
 ## Servicios externos
 
@@ -208,13 +208,13 @@ Cada uno está detrás de una clase abstracta de `platform/`, que también sirve
 - Reciben `timeoutMs`, lo que queda del turno o del envío. Si no queda tiempo, fallan sin llamar.
 - No lanzan excepciones por un fallo esperado: devuelven un `ExternalResult`.
 
-| Fallo              | Qué pasó                                            | ¿Sirve repetir? |
-| ------------------ | --------------------------------------------------- | --------------- |
-| `timeout`          | No respondió a tiempo                               | Sí              |
-| `rate_limited`     | Un 429                                              | Sí, más tarde   |
-| `unavailable`      | Un 5xx, o no hubo conexión                          | Sí              |
-| `invalid_response` | La respuesta no cumple su esquema                   | Sí              |
-| `rejected`         | Rechazó esta petición; trae el código del proveedor | No              |
+| Fallo | Qué pasó | ¿Sirve repetir? |
+| --- | --- | --- |
+| `timeout` | No respondió a tiempo | Sí |
+| `rate_limited` | Un 429 | Sí, más tarde |
+| `unavailable` | Un 5xx, o no hubo conexión | Sí |
+| `invalid_response` | La respuesta no cumple su esquema | Sí |
+| `rejected` | Rechazó esta petición; trae el código del proveedor | No |
 
 ## Registros
 
@@ -227,25 +227,25 @@ Una línea JSON por registro en producción, y texto legible en local. Lo que im
 
 ## Cuando algo falla
 
-| Qué pasa                                           | Qué hace el sistema                                                                                                            |
-| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| Meta reenvía un webhook                            | El id único lo descarta                                                                                                        |
-| Un worker lento cierra después de que otro reservó | Su reserva ya no coincide y se deshace entero                                                                                  |
-| El worker cae a mitad de un turno                  | La reserva vence y el vigilante devuelve la conversación a la cola                                                             |
-| Falla el proveedor de IA                           | Reintenta una vez; con 30 % de errores en un minuto cambia al respaldo; si también falla, pasa al encargado con un único aviso |
-| Postgres no responde                               | El webhook devuelve error y Meta entrega más tarde                                                                             |
-| Meta rechaza un envío                              | El outbox reintenta; si es definitivo, alerta en el panel                                                                      |
+| Qué pasa | Qué hace el sistema |
+| --- | --- |
+| Meta reenvía un webhook | El id único lo descarta |
+| Un worker lento cierra después de que otro reservó | Su reserva ya no coincide y se deshace entero |
+| El worker cae a mitad de un turno | La reserva vence y el vigilante devuelve la conversación a la cola |
+| Falla el proveedor de IA | Reintenta una vez; con 30 % de errores en un minuto cambia al respaldo; si también falla, pasa al encargado con un único aviso |
+| Postgres no responde | El webhook devuelve error y Meta entrega más tarde |
+| Meta rechaza un envío | El outbox reintenta; si es definitivo, alerta en el panel |
 
 ## Qué se vigila
 
-| Señal                                 | Alerta cuando                |
-| ------------------------------------- | ---------------------------- |
-| Turno pendiente más antiguo           | Pasa de 30 s por 2 min       |
-| Latencia del turno                    | El percentil 95 pasa de 15 s |
-| Errores del modelo o del transcriptor | Más del 10 % en 5 min        |
-| Mensajes fallidos en el outbox        | Hay alguno                   |
-| Tokens y mensajes por pedido          | Suben 30 % en una semana     |
-| Conexiones a Postgres                 | Más del 80 % en uso          |
+| Señal | Alerta cuando |
+| --- | --- |
+| Turno pendiente más antiguo | Pasa de 30 s por 2 min |
+| Latencia del turno | El percentil 95 pasa de 15 s |
+| Errores del modelo o del transcriptor | Más del 10 % en 5 min |
+| Mensajes fallidos en el outbox | Hay alguno |
+| Tokens y mensajes por pedido | Suben 30 % en una semana |
+| Conexiones a Postgres | Más del 80 % en uso |
 
 ## Cómo se crece
 
