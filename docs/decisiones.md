@@ -4,7 +4,7 @@ Registro corto de lo decidido, lo propuesto y lo que falta. Una decisión se cam
 
 ## Aceptadas
 
-D-01 a D-08, D-14, D-17 y D-18 vienen de la especificación y del lienzo de arquitectura. D-09 a D-25 se aprobaron el 26 de diciembre de 2026. D-26 a D-31 las tomó M0.1; D-32 a D-37, M0.2; y D-38 a D-41, M0.3: son fáciles de revertir y ferbbo no las ha revisado.
+D-01 a D-08, D-14, D-17 y D-18 vienen de la especificación y del lienzo de arquitectura. D-09 a D-25 se aprobaron el 26 de diciembre de 2026. D-26 a D-31 las tomó M0.1; D-32 a D-37, M0.2; D-38 a D-41, M0.3; y D-42 a D-45, C1: son fáciles de revertir y ferbbo no las ha revisado.
 
 | ID | Decisión | Motivo |
 | --- | --- | --- |
@@ -49,6 +49,10 @@ D-01 a D-08, D-14, D-17 y D-18 vienen de la especificación y del lienzo de arqu
 | D-39 | Toda llamada externa devuelve un `ExternalResult` con cinco fallos posibles, y recibe cuánto puede tardar | El turno, el respaldo y el outbox deciden con el tipo de fallo, sin conocer al proveedor |
 | D-40 | Las versiones falsas viven en `src/`, junto a su interfaz. La Meta falsa por HTTP, en `test/support/` | En local reemplazan a los servicios (D-30). El servidor solo sirve para probar el cliente real |
 | D-41 | En producción, un secreto de menos de 8 caracteres no arranca | Uno más corto no se puede ocultar en los registros sin tapar palabras comunes |
+| D-42 | `outbox` bloquea la fila de la conversación al encolar y lee el teléfono del cliente al enviar, sin pasar por otro módulo | La alternativa, copiar el teléfono en cada mensaje, pide otra columna y repite un dato personal |
+| D-43 | Quien encola un mensaje dice su origen (turno, aviso de pedido o clic del encargado), y de ahí salen el autor y la clave de idempotencia | Así ningún módulo inventa una clave ni choca con la de otro |
+| D-44 | `orders` entrega la comanda completa a `kitchen`, aunque el panel solo guarde el pedido | `kitchen` no lee las tablas de `orders`, y un POS necesitará el contenido sin tocar el ciclo de vida (D-06) |
+| D-45 | Un módulo sin implementar falla al usarse; no se reemplaza por su versión falsa al arrancar | Un mensaje guardado en memoria se perdería sin que nadie lo supiera |
 
 ## Propuestas
 

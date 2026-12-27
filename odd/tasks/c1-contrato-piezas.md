@@ -20,10 +20,10 @@ Casillas que el contrato debe dejar alcanzables: las de M1, M3, M7 y M8 en `docs
 
 Ruta: todas en línea, sin motivo para delegar. Riesgo: ninguno; solo se agrega.
 
-- [ ] **T1** (S1, S2, S4): lo compartido: alertas al panel, configuración inyectable, cuerpo crudo en HTTP y límites.
-- [ ] **T2** (S1, S2, S3, S6): contrato de `outbox` y `kitchen`.
-- [ ] **T3** (S1, S2, S3, S6): contrato de `catalog`.
-- [ ] **T4** (S4, S5): módulos registrados, comandos y `docs/contratos/lote-1.md`.
+- [x] **T1** (S1, S2, S4): lo compartido: alertas al panel, configuración inyectable, cuerpo crudo en HTTP y límites. RED: dos suites sin sus módulos. GREEN: 4 pruebas. Commit `42c4ef0`.
+- [x] **T2** (S1, S2, S3, S6): contrato de `outbox` y `kitchen`. RED: dos suites sin sus módulos. GREEN: 22 pruebas. Commit `3c7c99e`.
+- [x] **T3** (S1, S2, S3, S6): contrato de `catalog`. RED: la suite sin su módulo. GREEN: 27 pruebas. Commit `f47d090`.
+- [x] **T4** (S4, S5): módulos registrados, comandos y `docs/contratos/lote-1.md`.
 
 ## Log
 
@@ -52,3 +52,6 @@ Ruta: todas en línea, sin motivo para delegar. Riesgo: ninguno; solo se agrega.
   > `catalog`, `kitchen` y `outbox` no usan otros módulos, y `webhook` solo usa los estados de entrega del outbox, que quedan en el contrato.
 
 - **L2.** Carril A toma la funcionalidad, 2026-12-27 00:07 UTC.
+- **L3.** Decisión de reparto: T-37 está en M1, pero `outbox_messages` es de `outbox`. La regla vive en M8 y M1 la usa por `Outbox.recordDeliveryStatus`; la serie de contrato la prueba en los dos lados.
+- **L4.** Antes de congelarlo se comprobó que el contrato se puede cumplir: una implementación desechable de los tres servicios contra Postgres pasó las 48 pruebas de las series. En `Catalog`, las reglas eran las de la versión falsa sobre datos leídos de la base. No quedó en el repositorio.
+- **L5.** `.env.example` no se leyó ni se editó: los permisos de la sesión lo niegan. No hay variables nuevas.

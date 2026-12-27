@@ -66,6 +66,7 @@ El panel es un adaptador HTTP sobre estos módulos, no un décimo módulo con l�
 Reglas entre módulos:
 
 - Un módulo llama al servicio exportado de otro. No lee ni escribe sus tablas ni importa sus archivos internos.
+- La única excepción es `outbox`: al encolar bloquea la fila de la conversación, para no cruzar el orden, y al enviar lee de ella el teléfono del cliente. No cambia ninguna de las dos (D-42).
 - No hay ciclos. Si aparece uno, falta decidir quién es el dueño del dato.
 - Quien orquesta abre la transacción y la pasa; los servicios aceptan la que reciben.
 
@@ -82,6 +83,7 @@ apps/
       platform/            lo que comparten los módulos, empezando por la configuración
         database/          `Database`: la única puerta a Postgres
         clock/             `Clock`: la única forma de saber la hora
+        alerts/            `PanelAlerts`: avisa al panel desde cualquiera de los dos procesos
         logging/           `AppLogger`: la única forma de escribir registros
         external/          resultado común de toda llamada a un servicio externo
         ai/                interfaces de modelo, transcriptor, decisor y guarda, y sus proveedores
@@ -165,6 +167,8 @@ Los archivos van en el bucket bajo `restaurantes/{id}/`, con enlaces firmados qu
 ## Alertas en vivo
 
 El panel las recibe por SSE. El worker y la API son procesos distintos, así que un evento nacido en el worker debe cruzar a la API: con `LISTEN/NOTIFY` de Postgres como señal, y la base como verdad (D-15). Al reconectarse, el panel vuelve a pedir el estado completo. Una alerta perdida nunca puede esconder un pedido.
+
+Quien cambia algo que el panel debe saber llama a `PanelAlerts.publish` dentro de su transacción: la alerta sale al confirmarse y, si la transacción se deshace, no sale. Solo lleva identificadores, por el canal `panel_alerts`.
 
 ## Límites y tiempos
 
