@@ -31,9 +31,9 @@ Archivos: `src/modules/orders/` (sin `orders.ts`, `payments.ts` ni sus versiones
 
 Ruta: en línea, sin motivo para delegar. Riesgo: punto 4 (dos personas, o una persona y un turno, cambian el mismo pago a la vez).
 
-- [ ] **T1** (S2, S7, S9, S17): la política de pago anticipado al crear el pedido, y la tabla comprobada en el único sitio que cambia el estado.
-- [ ] **T2** (S1, S3 a S15): `PostgresPayments`, conectado al módulo, con su contrato y sus cruces contra Postgres.
-- [ ] **T3** (S16): documentos, decisiones y casillas.
+- [x] **T1** (S2, S7, S9, S17): la política de pago anticipado al crear el pedido, y la tabla comprobada en el único sitio que cambia el estado. RED y GREEN en L5. Commit `cd45c10`.
+- [x] **T2** (S1, S3 a S15): `PostgresPayments`, conectado al módulo, con su contrato y sus cruces contra Postgres. RED y GREEN en L5. Commit `cd45c10`.
+- [x] **T3** (S16): documentos, decisiones y casillas.
 
 ## Log
 
@@ -53,3 +53,8 @@ Ruta: en línea, sin motivo para delegar. Riesgo: punto 4 (dos personas, o una p
   > **Cubre** F-25, y F-28 en el servidor. **Pruebas** T-24, T-36, T-39, T-41.
 
 - **L2.** Carril A toma la funcionalidad, 2026-12-27 17:05 UTC.
+- **L3.** Los pagos aprueban por `Orders.transition`, no con otra copia de la transición: la comanda, el aviso y el historial salen del mismo sitio. Lo que los dos servicios hacen igual (bloquear, leer, anotar y exigir que el pedido siga como se leyó) pasó de `postgres-orders.ts` a `order-changes.ts`, sin cambiar su comportamiento.
+- **L4.** Las ayudas de `postgres-orders.test.ts` pasaron a `test/integration/orders/order-fixtures.ts`, porque los pagos necesitan los mismos datos. Es un archivo fuera de los asignados a M6.2; M6.1 ya está fusionada y nadie más lo edita.
+- **L5.** RED: con `PostgresPayments` sin escribir, 53 pruebas fallan y las 94 de pedidos pasan. GREEN: las 147 pasan, y 62 del carrito.
+- **L6.** Un cliente puede tener pedidos de una conversación ya cerrada. Por eso la imagen se busca por su cliente y no por la conversación del pedido, y quien la une a un pedido bloquea antes la conversación de la imagen: así dos personas no dejan el mismo comprobante en dos pedidos sin pagar.
+- **L7.** Se rompieron 34 líneas, una por una, con un control sin cambios. Las pruebas detectaron 29. Tres eran huecos y ya tienen prueba (L6, con pedidos de dos conversaciones). Las otras dos no se pueden provocar: el filtro de `takeFromOthers` repite lo que se comprueba después de bloquear, y la condición del `UPDATE` la cubre el bloqueo, como en M6.1.

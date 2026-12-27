@@ -217,7 +217,7 @@ Cada uno está detrás de una clase abstracta de `platform/`, que también sirve
 - Reciben `timeoutMs`, lo que queda del turno o del envío. Si no queda tiempo, fallan sin llamar.
 - No lanzan excepciones por un fallo esperado: devuelven un `ExternalResult`.
 
-Fuera de producción, si falta algo de la configuración de WhatsApp el `worker` avisa y simula los envíos (D-69).
+Fuera de producción, si falta algo de la configuración de WhatsApp el `worker` avisa y simula los envíos (D-69). Todavía ningún proceso tiene un `Bucket` conectado: `Payments` lo recibirá cuando alguien lo provea (D-96).
 
 | Fallo | Qué pasó | ¿Sirve repetir? |
 | --- | --- | --- |

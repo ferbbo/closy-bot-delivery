@@ -4,7 +4,7 @@ Registro corto de lo decidido, lo propuesto y lo que falta. Una decisión se cam
 
 ## Aceptadas
 
-D-01 a D-08, D-14, D-17 y D-18 vienen de la especificación y del lienzo de arquitectura. D-09 a D-25 se aprobaron el 26 de diciembre de 2026. D-26 a D-31 las tomó M0.1; D-32 a D-37, M0.2; D-38 a D-41, M0.3; D-42 a D-45, C1; D-50 a D-52, M1; D-60 a D-62, M7; D-65 a D-69, M8; D-70 a D-79, C2; D-80 y D-81, M4.1; D-85 a D-87, M5; y D-90 a D-93, M6.1: son fáciles de revertir y ferbbo no las ha revisado.
+D-01 a D-08, D-14, D-17 y D-18 vienen de la especificación y del lienzo de arquitectura. D-09 a D-25 se aprobaron el 26 de diciembre de 2026. D-26 a D-31 las tomó M0.1; D-32 a D-37, M0.2; D-38 a D-41, M0.3; D-42 a D-45, C1; D-50 a D-52, M1; D-60 a D-62, M7; D-65 a D-69, M8; D-70 a D-79, C2; D-80 y D-81, M4.1; D-85 a D-87, M5;  a D-93, M6.1; y D-95 a D-97, M6.2: son fáciles de revertir y ferbbo no las ha revisado.
 
 | ID | Decisión | Motivo |
 | --- | --- | --- |
@@ -87,6 +87,9 @@ D-01 a D-08, D-14, D-17 y D-18 vienen de la especificación y del lienzo de arqu
 | D-91 | Un pedido se lee con una sola consulta, en `order-rows.ts`: pedido, platos, historial y tope de aprobación | Con una consulta por tabla, un cambio entre dos de ellas mezclaría los platos de un momento con el total de otro. Costo: es SQL escrito a mano, validado con un esquema al leer |
 | D-92 | `order_events.detail` guarda `prepaymentDemanded` al crear, `fromTotal` y `toTotal` al modificar, y `reason` al cancelar o rechazar. Si el pedido estaba pagado, también `refundDue`, con el total por devolver (D-23) | El historial dice qué pasó sin copiar la dirección ni las notas, que son datos personales y ahí no se pueden borrar |
 | D-93 | Al rechazar o cancelar, el aviso dice qué hacer si el cliente ya pagó, salvo en un pedido en efectivo sin comprobante. El motivo queda en un solo renglón | El cliente pudo transferir sin mandar el comprobante, y el restaurante no lo sabe. El encargado escribe el motivo, así que puede traer saltos de línea |
+| D-95 | `order_events.detail` guarda en un cambio de pago `receiptMessageId`, la imagen que entró o salió, o `paidWith`. Si el pedido ya estaba cancelado o rechazado al marcarlo pagado, también `refundDue`, con el total por devolver. Repetir la misma imagen en el mismo pedido no deja otra fila ni otra alerta | Completa D-92. El dinero que aparece después de cancelar también se devuelve (D-23), y el historial es el único sitio que lo dice |
+| D-96 | Mientras ningún proceso tenga un `Bucket` conectado, pedir el enlace de un comprobante guardado falla. Sin archivo guardado sigue siendo «no hay enlace» | Sigue D-45: devolver «no hay» escondería un comprobante que sí está. El lote 3 lo conecta para los dos procesos, porque el enlace lo pide el panel, y no hay que tocar `orders` |
+| D-97 | El enlace de un comprobante vence en 5 minutos, y el panel pide otro cada vez que lo muestra | Alcanza para abrir la imagen, y un enlace copiado deja de servir pronto. Es un solo valor en `postgres-payments.ts` |
 
 ## Propuestas
 
