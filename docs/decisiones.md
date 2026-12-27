@@ -4,7 +4,7 @@ Registro corto de lo decidido, lo propuesto y lo que falta. Una decisión se cam
 
 ## Aceptadas
 
-D-01 a D-08, D-14, D-17 y D-18 vienen de la especificación y del lienzo de arquitectura. D-09 a D-25 se aprobaron el 26 de diciembre de 2026. D-26 a D-31 las tomó M0.1; D-32 a D-37, M0.2; D-38 a D-41, M0.3; D-42 a D-45, C1; D-50 a D-52, M1; D-60 a D-62, M7; D-65 a D-69, M8; D-70 a D-79, C2; y D-80 y D-81, M4.1: son fáciles de revertir y ferbbo no las ha revisado.
+D-01 a D-08, D-14, D-17 y D-18 vienen de la especificación y del lienzo de arquitectura. D-09 a D-25 se aprobaron el 26 de diciembre de 2026. D-26 a D-31 las tomó M0.1; D-32 a D-37, M0.2; D-38 a D-41, M0.3; D-42 a D-45, C1; D-50 a D-52, M1; D-60 a D-62, M7; D-65 a D-69, M8; D-70 a D-79, C2; D-80 y D-81, M4.1; y D-85 a D-87, M5: son fáciles de revertir y ferbbo no las ha revisado.
 
 | ID | Decisión | Motivo |
 | --- | --- | --- |
@@ -80,6 +80,9 @@ D-01 a D-08, D-14, D-17 y D-18 vienen de la especificación y del lienzo de arqu
 | D-79 | Si un pedido exige pago anticipado se decide al crearlo y no cambia después. «Solo transferencia» incluye Nequi, y un cliente es nuevo hasta que se le entrega un pedido | Si se calculara cada vez, entregar otro pedido del mismo cliente dejaría este esperando a una persona aunque ya esté pagado |
 | D-80 | Al escalar, el cliente lee un solo texto fijo y neutro, sin importar el motivo: «Te va a atender una persona del restaurante por este mismo chat.» Quien escala puede dar otro | Sirve igual para un reclamo, un tope o un fallo nuestro, y no promete un tiempo de respuesta. Un texto por motivo puede agregarse sin tocar a quien escala |
 | D-81 | Si el motivo guardado no es uno conocido, leer quién atiende la conversación falla, pero tomarla y devolverla no | Solo este módulo lo escribe, así que es un error nuestro y no se disfraza de «sin motivo». El cliente no se queda sin quien lo atienda. Costo: un motivo nuevo debe conocerse en `api` y `worker` antes de usarse |
+| D-85 | El resumen es un renglón por plato, el domicilio, el medio de pago y el total, sin las columnas de puntos de Closy. Si no cabe en un mensaje, primero se omiten las notas, y se dice que se conservan; después se acortan los nombres. Cada plato conserva siempre su cantidad y su valor | La letra de WhatsApp no es de ancho fijo: los puntos no alinean nada y gastan espacio. La alternativa, partirlo en dos mensajes, rompe la regla de uno por turno. Costo: con unos 200 platos distintos por pedido ya no cabría; el tope por defecto es 50 |
+| D-86 | Las notas y la dirección se guardan en un solo renglón, sin signos de control ni marcas que invierten el texto | Con un salto de línea, una nota podría imitar un total dentro del resumen. Además, Postgres rechaza algunos de esos signos y el turno fallaría |
+| D-87 | Guardar un carrito cerrado falla, salvo que sea el cambio de un pedido (D-72). También falla si otro turno abre uno en la misma conversación al mismo tiempo | Con un turno a la vez no debería pasar. Si pasa, el turno se deshace y se repite con lo que quedó guardado, en vez de revivir un carrito que ya es un pedido |
 
 ## Propuestas
 
