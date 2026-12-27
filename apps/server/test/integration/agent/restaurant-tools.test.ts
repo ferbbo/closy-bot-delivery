@@ -698,6 +698,21 @@ describe('RestaurantTools', () => {
       });
     });
 
+    it('confirms the cart that was read, although it changed and went back', async () => {
+      await showSummary();
+      const session = await open(['Sí, confirmo']);
+      await session.run(add(id.fries));
+      const itemId = session.changes.cart?.items[0]?.id;
+      await change(session, { action: 'update', itemId, quantity: 1 });
+
+      expect(await run(session, 'confirmar_pedido')).toMatchObject({
+        ok: true,
+        ending: { kind: 'confirm' },
+      });
+      // It goes in the ending: saving it too would open it again.
+      expect(session.changes.cart).toBeNull();
+    });
+
     it('D-76 a summary that a person interrupted was never read', async () => {
       const session = await open();
       for (const call of callsToSummary(id)) {
@@ -1023,6 +1038,19 @@ describe('RestaurantTools', () => {
 
       expect(await listOrders()).toMatchObject([{ id: orderId, total: 21_000 }]);
       expect(await count('orders')).toBe(1);
+    });
+
+    it('opening it twice loses neither the changes nor the summary', async () => {
+      await placeOrder();
+      const session = await edit(add(id.fries), toolCall('resumen_pedido'));
+      const { summary, changes } = session;
+
+      expect(await run(session, 'modificar_pedido', { orderCode: null })).toMatchObject({
+        ok: true,
+      });
+
+      expect(session.summary).toBe(summary);
+      expect(session.changes).toEqual(changes);
     });
 
     it('does not mix it with another order that is being put together', async () => {

@@ -24,8 +24,8 @@ Ruta: en línea, sin motivo para delegar la escritura. Riesgo: punto 2 (guardas:
 
 - [x] **T1** (S7): `TurnEffects` real, con su serie contra Postgres.
 - [x] **T2** (S3): cuándo alcanza un «sí».
-- [ ] **T3** (S1 a S6, S8): las doce herramientas, con la serie del contrato contra Postgres.
-- [ ] **T4**: documentos, decisiones y casillas.
+- [x] **T3** (S1 a S6, S8): las doce herramientas, con la serie del contrato contra Postgres.
+- [x] **T4**: documentos, decisiones y casillas.
 
 ## Log
 

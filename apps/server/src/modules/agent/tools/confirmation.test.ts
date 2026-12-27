@@ -102,6 +102,11 @@ describe('readAnswer', () => {
       expect(read(['Sí'], asked)).toBe('yes');
     });
 
+    it('takes a short one after the summary, whatever the bot wrote with it', () => {
+      expect(read(['Sí'], [bot(`Así va tu pedido:\n\n${SUMMARY}`)])).toBe('yes');
+      expect(read(['Sí'], [bot('Así va tu pedido.')])).toBe('no');
+    });
+
     it('looks at what the restaurant said last, not at what the customer did', () => {
       const history: ThreadMessage[] = [
         ...AFTER_ANOTHER_ANSWER,
