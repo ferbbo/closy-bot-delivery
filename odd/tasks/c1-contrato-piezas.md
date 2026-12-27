@@ -55,3 +55,13 @@ Ruta: todas en línea, sin motivo para delegar. Riesgo: ninguno; solo se agrega.
 - **L3.** Decisión de reparto: T-37 está en M1, pero `outbox_messages` es de `outbox`. La regla vive en M8 y M1 la usa por `Outbox.recordDeliveryStatus`; la serie de contrato la prueba en los dos lados.
 - **L4.** Antes de congelarlo se comprobó que el contrato se puede cumplir: una implementación desechable de los tres servicios contra Postgres pasó las 48 pruebas de las series. En `Catalog`, las reglas eran las de la versión falsa sobre datos leídos de la base. No quedó en el repositorio.
 - **L5.** `.env.example` no se leyó ni se editó: los permisos de la sesión lo niegan. No hay variables nuevas.
+- **L6.** RDD. Evaluación acumulada de `42c4ef0` y `3c7c99e`: medio, bajo el presupuesto. La rama hasta `7288ce6`, con `f47d090`: alto, por el nombre `webhook` de una ruta. `3961439`: medio, bajo el presupuesto. Se revisó todo, en dos tramos:
+
+  | Tramo | Riesgo | Revisión | Resultado |
+  | --- | --- | --- | --- |
+  | `9ccf710` a `7288ce6` | Alto (ruta) | `review-33f602d96344961e`, legibilidad y fiabilidad | Aprobada y confirmada, 6 observaciones, atendidas en `3961439` |
+  | `3961439` | Medio | `review-47bde31bc4f68d76`, fiabilidad | Aprobada y confirmada, sin hallazgos |
+
+  Revisado hasta `3961439`. Después solo cambia este documento.
+- **L7.** De las seis observaciones, dos se atendieron con una nota en `docs/contratos/lote-1.md` y no con pruebas en la serie: el cálculo del horario (M3) y el contenido que muestra una comanda actualizada (M7).
+- **L8.** Riesgo: ninguno de los seis puntos. No se tocan datos, permisos ni un contrato que alguien ya use, y cada comportamiento nuevo tiene prueba. Por eso no hubo verificador independiente.
