@@ -1,5 +1,6 @@
 import type { Type } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 
 import { SystemClock } from '../clock/clock.js';
 import { parseAppConfig, secretsOf } from '../config/app-config.js';
@@ -9,6 +10,7 @@ import { AppLogger } from '../logging/app-logger.js';
 import { LogWriter } from '../logging/log-writer.js';
 import { NestLogger } from '../logging/nest-logger.js';
 import { PlatformModule } from '../platform.module.js';
+import { configureHttp, HTTP_OPTIONS } from './http-app.js';
 import type { ProcessName } from './process-name.js';
 
 const STOP_SIGNALS = ['SIGTERM', 'SIGINT'] as const;
@@ -49,16 +51,17 @@ export async function runProcess(
     logger.warn('Falta DATABASE_URL: el proceso arranca, pero toda consulta fallará');
   }
 
-  const app = await NestFactory.create(
+  const app = await NestFactory.create<NestExpressApplication>(
     {
       module: rootModule,
       imports: [
-        PlatformModule.with({ clock, logger: appLogger }),
+        PlatformModule.with({ config: result.config, clock, logger: appLogger }),
         DatabaseModule.forUrl(DATABASE_URL),
       ],
     },
-    { logger: new NestLogger(writer) },
+    { ...HTTP_OPTIONS, logger: new NestLogger(writer) },
   );
+  configureHttp(app);
   app.enableShutdownHooks([...STOP_SIGNALS], { useProcessExit: true });
   for (const signal of STOP_SIGNALS) {
     process.once(signal, () => {

@@ -19,6 +19,9 @@ Meta, el modelo, el transcriptor, el decisor y el bucket tienen una versión fal
 | El cliente real de Meta | `FakeGraphApi`, un servidor local con los mismos fallos, en `test/support/meta/` |
 | El webhook | `inboundMessage`, `deliveryStatus` y `signWebhook`, en la misma carpeta |
 | Lo que depende de la hora | `FakeClock` |
+| Código que usa otro módulo | `FakeCatalog`, `FakeKitchen` o `FakeOutbox`, junto a cada interfaz, con `contextWithoutDatabase` si no hay base |
+| Las alertas al panel | `FakePanelAlerts`, que guarda lo publicado |
+| Que una implementación cumple su contrato | `describeCatalogContract`, `describeKitchenContract` y `describeOutboxContract`, en `test/support/contracts/` |
 | Los registros | Un `LogWriter` con `write`, que recibe cada línea |
 
 ## Pruebas obligatorias

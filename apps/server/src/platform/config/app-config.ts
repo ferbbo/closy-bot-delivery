@@ -55,6 +55,9 @@ const localSchema = z.object({
 
 export type AppConfig = z.infer<typeof localSchema>;
 
+/** Injection token of the validated configuration. Nobody else reads `process.env`. */
+export const APP_CONFIG = Symbol('APP_CONFIG');
+
 export type AppConfigResult = { ok: true; config: AppConfig } | { ok: false; problems: string[] };
 
 export const APP_CONFIG_VARIABLES = Object.keys(productionSchema.shape);
