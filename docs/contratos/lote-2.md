@@ -6,25 +6,25 @@ Lo que M4.1, M5, M6.1 y M6.2 acuerdan antes de empezar. Está congelado: si no t
 
 El detalle de cada operación está en su archivo, que es la fuente.
 
-| Servicio | Contrato | Lo implementa | Lo usan |
-| --- | --- | --- | --- |
-| `Escalation`: quién atiende la conversación, escalar, tomar y devolver | `modules/escalation/escalation.ts` | M4.1 | El turno, en el lote 3, y el panel |
-| `Carts`: armar el pedido, resumirlo y confirmarlo | `modules/cart/cart.ts` | M5 | `agent` y el cierre del turno, en el lote 3 |
-| `Orders`: crear, modificar, cambiar de estado y leer pedidos | `modules/orders/orders.ts` | M6.1 | M5, el turno y el panel |
-| `Payments`: comprobante, marcar pagado y «Por cobrar» | `modules/orders/payments.ts` | M6.2 | El turno y el panel |
-| `Outbox.lockConversation`: reservar la conversación antes de cambiar un pedido | `modules/outbox/outbox.ts` | Ya está | M6.1 y M6.2 |
-| `formatPesos`: `$28.000` | `platform/text/pesos.ts` | Ya está | M5 y M6.1 |
+| Servicio                                                                       | Contrato                           | Lo implementa | Lo usan                                     |
+| ------------------------------------------------------------------------------ | ---------------------------------- | ------------- | ------------------------------------------- |
+| `Escalation`: quién atiende la conversación, escalar, tomar y devolver         | `modules/escalation/escalation.ts` | M4.1          | El turno, en el lote 3, y el panel          |
+| `Carts`: armar el pedido, resumirlo y confirmarlo                              | `modules/cart/cart.ts`             | M5            | `agent` y el cierre del turno, en el lote 3 |
+| `Orders`: crear, modificar, cambiar de estado y leer pedidos                   | `modules/orders/orders.ts`         | M6.1          | M5, el turno y el panel                     |
+| `Payments`: comprobante, marcar pagado y «Por cobrar»                          | `modules/orders/payments.ts`       | M6.2          | El turno y el panel                         |
+| `Outbox.lockConversation`: reservar la conversación antes de cambiar un pedido | `modules/outbox/outbox.ts`         | Ya está       | M6.1 y M6.2                                 |
+| `formatPesos`: `$28.000`                                                       | `platform/text/pesos.ts`           | Ya está       | M5 y M6.1                                   |
 
 ## Quién edita qué
 
 Las rutas son relativas a `apps/server/`.
 
-| Funcionalidad | Archivos suyos | Decisiones |
-| --- | --- | --- |
-| M4.1 | `src/modules/escalation/`, `test/integration/escalation/` | D-80 a D-84 |
-| M5 | `src/modules/cart/`, `test/integration/cart/` | D-85 a D-89 |
-| M6.1 | `src/modules/orders/`, `test/integration/orders/` | D-90 a D-94 |
-| M6.2, cuando M6.1 esté fusionada | `src/modules/orders/`, `test/integration/payments/` | D-95 a D-99 |
+| Funcionalidad                    | Archivos suyos                                            | Decisiones  |
+| -------------------------------- | --------------------------------------------------------- | ----------- |
+| M4.1                             | `src/modules/escalation/`, `test/integration/escalation/` | D-80 a D-84 |
+| M5                               | `src/modules/cart/`, `test/integration/cart/`             | D-85 a D-89 |
+| M6.1                             | `src/modules/orders/`, `test/integration/orders/`         | D-90 a D-94 |
+| M6.2, cuando M6.1 esté fusionada | `src/modules/orders/`, `test/integration/payments/`       | D-95 a D-99 |
 
 **Nadie edita** los cuatro contratos ni sus versiones falsas, `test/support/`, `test/integration/support/`, `api.module.ts`, `worker.module.ts`, `src/platform/`, los módulos del lote 1, el esquema ni las migraciones. Ninguna necesita una dependencia, una variable de entorno ni una migración nueva.
 
@@ -67,11 +67,11 @@ La serie cubre lo que ven los demás módulos. Cada funcionalidad agrega sus pru
 - **C3.** Si `place` no devuelve `placed`, algo cambió desde `review`: el cierre se deshace y el turno se repite.
 - **C3.** `orders` no escala. Quien llama lee el resultado y usa estos motivos, con `notice` en `null` si el turno ya tiene respuesta:
 
-  | Resultado | Motivo |
-  | --- | --- |
-  | Pedido creado con `hold: 'large_order'`, o cambio con `over_limit` | `large_order` |
+  | Resultado                                                                                   | Motivo                 |
+  | ------------------------------------------------------------------------------------------- | ---------------------- |
+  | Pedido creado con `hold: 'large_order'`, o cambio con `over_limit`                          | `large_order`          |
   | `too_late`, o una cancelación con `not_allowed`, si el pedido está en la cocina o en camino | `order_in_preparation` |
-  | `payment_started` o `paid` | `order_with_payment` |
+  | `payment_started` o `paid`                                                                  | `order_with_payment`   |
 
 - **C3.** Al devolver una conversación queda un turno pendiente. Los mensajes que atendió la persona siguen sin turno: el siguiente debe responder solo lo que llegó después del último mensaje enviado, y callar si no hay nada.
 - **C3.** Falta decidir quién descarga la imagen del comprobante al bucket. Sin ese archivo, `receiptUrl` devuelve `null`.

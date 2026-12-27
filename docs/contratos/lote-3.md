@@ -6,27 +6,27 @@ Lo que M2.1, M2.2, M4.2 y M4.3 acuerdan antes de empezar, y lo que M4.4 junta. E
 
 El detalle de cada operación está en su archivo, que es la fuente.
 
-| Servicio | Contrato | Lo implementa | Lo usa |
-| --- | --- | --- | --- |
-| `Agent`: responde un turno, sin escribir nada | `modules/agent/agent.ts` | M4.2 | M2.1 |
-| `AgentTools`: lo que el modelo puede consultar y preparar | `modules/agent/agent-tools.ts` | M4.3 | M4.2 |
-| Nombres y argumentos de las doce herramientas | `modules/agent/tool-arguments.ts` | Ya está | M4.2 y M4.3 |
-| `TurnEffects`: escribe lo preparado, al cerrar el turno | `modules/agent/turn-effects.ts` | M4.3 | M2.1 |
-| `InboundMedia`: transcribe notas de voz y guarda imágenes | `modules/orchestrator/media/inbound-media.ts` | M2.2 | M2.1 |
-| `Deadline`: cuánto queda del turno | `platform/clock/deadline.ts` | Ya está | Las cuatro |
-| `callHttp`, `readJson` y `failureOfStatus`: toda llamada HTTP | `platform/external/http-call.ts` | Ya está | M2.2 y M4.2 |
+| Servicio                                                      | Contrato                                      | Lo implementa | Lo usa      |
+| ------------------------------------------------------------- | --------------------------------------------- | ------------- | ----------- |
+| `Agent`: responde un turno, sin escribir nada                 | `modules/agent/agent.ts`                      | M4.2          | M2.1        |
+| `AgentTools`: lo que el modelo puede consultar y preparar     | `modules/agent/agent-tools.ts`                | M4.3          | M4.2        |
+| Nombres y argumentos de las doce herramientas                 | `modules/agent/tool-arguments.ts`             | Ya está       | M4.2 y M4.3 |
+| `TurnEffects`: escribe lo preparado, al cerrar el turno       | `modules/agent/turn-effects.ts`               | M4.3          | M2.1        |
+| `InboundMedia`: transcribe notas de voz y guarda imágenes     | `modules/orchestrator/media/inbound-media.ts` | M2.2          | M2.1        |
+| `Deadline`: cuánto queda del turno                            | `platform/clock/deadline.ts`                  | Ya está       | Las cuatro  |
+| `callHttp`, `readJson` y `failureOfStatus`: toda llamada HTTP | `platform/external/http-call.ts`              | Ya está       | M2.2 y M4.2 |
 
 ## Quién edita qué
 
 Las rutas son relativas a `apps/server/`.
 
-| Funcionalidad | Archivos suyos | Decisiones |
-| --- | --- | --- |
-| M2.1 | `src/modules/orchestrator/`, menos `media/`; `prisma/`; `src/platform/database/`; `test/integration/orchestrator/` | D-110 a D-114 |
-| M2.2 | `src/modules/orchestrator/media/`; `src/platform/storage/`; `src/platform/whatsapp/`; `transcriber*` en `src/platform/ai/`; `test/support/meta/`; `test/integration/media/` | D-115 a D-119 |
-| M4.2 | `src/modules/agent/loop/`; lo demás de `src/platform/ai/` | D-120 a D-124 |
-| M4.3 | `src/modules/agent/tools/`; `test/integration/agent/` | D-125 a D-129 |
-| M4.4, cuando las cuatro estén fusionadas | `agent.module.ts`, `test/conversations/`, `package.json` y lo que haga falta para juntarlas | D-130 a D-134 |
+| Funcionalidad                            | Archivos suyos                                                                                                                                                              | Decisiones    |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| M2.1                                     | `src/modules/orchestrator/`, menos `media/`; `prisma/`; `src/platform/database/`; `test/integration/orchestrator/`                                                          | D-110 a D-114 |
+| M2.2                                     | `src/modules/orchestrator/media/`; `src/platform/storage/`; `src/platform/whatsapp/`; `transcriber*` en `src/platform/ai/`; `test/support/meta/`; `test/integration/media/` | D-115 a D-119 |
+| M4.2                                     | `src/modules/agent/loop/`; lo demás de `src/platform/ai/`                                                                                                                   | D-120 a D-124 |
+| M4.3                                     | `src/modules/agent/tools/`; `test/integration/agent/`                                                                                                                       | D-125 a D-129 |
+| M4.4, cuando las cuatro estén fusionadas | `agent.module.ts`, `test/conversations/`, `package.json` y lo que haga falta para juntarlas                                                                                 | D-130 a D-134 |
 
 **Nadie edita** los contratos ni sus versiones falsas, `ai.module.ts`, `storage.module.ts`, `whatsapp.module.ts`, `worker.module.ts`, `api.module.ts`, `test/support/` (salvo `meta/`, que es de M2.2), `test/integration/support/` ni los módulos de los lotes 1 y 2. `limits.ts` ya tiene los tiempos y topes del turno; un valor que solo usa una funcionalidad va en su carpeta.
 
@@ -48,14 +48,14 @@ Las rutas son relativas a `apps/server/`.
    4. `TurnEffects.apply`.
    5. Escala o encola la respuesta, nunca las dos.
 
-| Qué devolvió | Qué hace el cierre |
-| --- | --- |
-| `failed`, del agente | Escala con `system_failure`, sin repetir el turno (D-106) |
-| `outdated`, de `apply` | Deshace la transacción completa. Cuenta como un intento fallido |
-| `escalate` | Escala con ese motivo y `text: null`: el cliente lee el texto fijo (D-101) |
-| `answered: true` | No encola nada: `orders` ya escribió la respuesta |
-| `escalation` de `apply` | Escala con ese motivo. Como el pedido ya respondió, `notice` va en `null` |
-| `reply` | Encola el texto, con lo que el orquestador tenga que agregar antes (D-108) |
+| Qué devolvió            | Qué hace el cierre                                                         |
+| ----------------------- | -------------------------------------------------------------------------- |
+| `failed`, del agente    | Escala con `system_failure`, sin repetir el turno (D-106)                  |
+| `outdated`, de `apply`  | Deshace la transacción completa. Cuenta como un intento fallido            |
+| `escalate`              | Escala con ese motivo y `text: null`: el cliente lee el texto fijo (D-101) |
+| `answered: true`        | No encola nada: `orders` ya escribió la respuesta                          |
+| `escalation` de `apply` | Escala con ese motivo. Como el pedido ya respondió, `notice` va en `null`  |
+| `reply`                 | Encola el texto, con lo que el orquestador tenga que agregar antes (D-108) |
 
 ## Cómo termina el agente
 
@@ -67,12 +67,12 @@ Las rutas son relativas a `apps/server/`.
 
 Cada contrato tiene su serie en `test/support/contracts/`: `describeAgentContract`, `describeAgentToolsContract`, `describeTurnEffectsContract` y `describeInboundMediaContract`. La versión falsa ya la pasa; la real la corre desde su carpeta. La de `TurnEffects` se comprobó además contra Postgres, con el carrito y los pedidos reales.
 
-| Para probar… | Usa |
-| --- | --- |
-| Un turno para el agente o las herramientas | `agentTurn`, en `test/support/agent-turn.ts` |
-| El orquestador | `FakeAgent`: `finishNext`, `failNext`, y `duringNext` para lo que ocurre a mitad de un turno. `FakeTurnEffects`, y `FakeInboundMedia` con `setVoiceNote` y `failNext` |
-| El bucle del modelo | `FakeLanguageModel` con `FakeAgentTools`, que valida los argumentos como las reales y responde lo que le prepares |
-| Los registros | `recordingLogger`, en `test/support/recording-logger.ts` |
+| Para probar…                               | Usa                                                                                                                                                                   |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Un turno para el agente o las herramientas | `agentTurn`, en `test/support/agent-turn.ts`                                                                                                                          |
+| El orquestador                             | `FakeAgent`: `finishNext`, `failNext`, y `duringNext` para lo que ocurre a mitad de un turno. `FakeTurnEffects`, y `FakeInboundMedia` con `setVoiceNote` y `failNext` |
+| El bucle del modelo                        | `FakeLanguageModel` con `FakeAgentTools`, que valida los argumentos como las reales y responde lo que le prepares                                                     |
+| Los registros                              | `recordingLogger`, en `test/support/recording-logger.ts`                                                                                                              |
 
 ## Lo que ya está conectado
 

@@ -7,7 +7,7 @@ El trabajo se reparte en lotes. Un lote agrupa funcionalidades que se pueden con
 ## Reglas de ejecución
 
 1. **«Depende de» manda.** Una funcionalidad se puede tomar cuando todo lo que aparece en esa columna está fusionado en `main`. «Lote N» significa todas las funcionalidades de ese lote.
-2. **El modo dice con quién convive.** *Paralelo*: puede avanzar a la vez que las otras paralelas de su lote. *Secuencial*: espera a las que nombra en «Depende de», y las que dependen de ella la esperan.
+2. **El modo dice con quién convive.** _Paralelo_: puede avanzar a la vez que las otras paralelas de su lote. _Secuencial_: espera a las que nombra en «Depende de», y las que dependen de ella la esperan.
 3. **El paralelo parte de un contrato común.** Los lotes 1 a 4 empiezan con una funcionalidad `C`, que se fusiona antes de abrir las paralelas.
 4. **El estado no se escribe aquí, se lee de GitHub.** Fusionada: hay un pull request de su rama fusionado en `main`. En curso: su rama existe. Pendiente: ninguna de las dos. Solo cuentan ramas y pull requests de este repositorio, nunca los de un fork.
 5. **Una funcionalidad, una rama, un pull request.** La rama es `claude/<nombre>` y su documento de ODD, `odd/tasks/<nombre>.md`, con el nombre de la tabla.
@@ -29,26 +29,26 @@ El contrato común es entre funcionalidades. Lo que cada una debe cumplir por de
 
 ### Qué exige un pull request para fusionarse
 
-| Control | Cuándo aplica |
-| --- | --- |
-| Lint, tipos y compilación | Siempre |
-| Pruebas unitarias | Siempre |
-| Pruebas de integración | Cuando la columna «Integración» dice sí, o si el cambio toca SQL, transacciones, reservas o políticas de fila |
-| RDD de gentle-ai | Siempre: cada commit evaluado, y ninguna revisión pendiente, rechazada o sin confirmar |
-| CI en verde sobre el último commit, con la rama al día con `main` | Siempre |
+| Control                                                           | Cuándo aplica                                                                                                 |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Lint, tipos y compilación                                         | Siempre                                                                                                       |
+| Pruebas unitarias                                                 | Siempre                                                                                                       |
+| Pruebas de integración                                            | Cuando la columna «Integración» dice sí, o si el cambio toca SQL, transacciones, reservas o políticas de fila |
+| RDD de gentle-ai                                                  | Siempre: cada commit evaluado, y ninguna revisión pendiente, rechazada o sin confirmar                        |
+| CI en verde sobre el último commit, con la rama al día con `main` | Siempre                                                                                                       |
 
 ## Fecha límite
 
 **Jueves 31 de diciembre de 2026, 5:00 p. m. (Bogotá).** Para esa hora los lotes 0 a 5 deben estar fusionados. La salida a producción depende también de «Lo que hace una persona».
 
-| Lote | Meta para fusionarlo |
-| --- | --- |
-| 0 | 27 de diciembre, mediodía |
-| 1 | 28 de diciembre, 8 a. m. |
-| 2 | 28 de diciembre, 9 p. m. |
-| 3 | 29 de diciembre, 8 p. m. |
-| 4 | 30 de diciembre, 5 p. m. |
-| 5 | 31 de diciembre, 4 p. m. |
+| Lote | Meta para fusionarlo      |
+| ---- | ------------------------- |
+| 0    | 27 de diciembre, mediodía |
+| 1    | 28 de diciembre, 8 a. m.  |
+| 2    | 28 de diciembre, 9 p. m.  |
+| 3    | 29 de diciembre, 8 p. m.  |
+| 4    | 30 de diciembre, 5 p. m.  |
+| 5    | 31 de diciembre, 4 p. m.  |
 
 Las metas suponen tres funcionalidades a la vez y unas cuatro horas para cada una. Si un lote se atrasa, los controles no se aflojan: se recorta el lote 5 en este orden, M10.4, M10.3 y M10.1. Desde las 3 p. m. del 31 no se toma nada nuevo, solo se cierra lo que está en curso.
 
@@ -56,71 +56,71 @@ Las metas suponen tres funcionalidades a la vez y unas cuatro horas para cada un
 
 ### Lote 0 · Base (secuencial)
 
-| ID | Nombre | Modo | Depende de | Integración |
-| --- | --- | --- | --- | --- |
-| M0.1 | `m0-1-espacio-de-trabajo` | Secuencial | Ninguna propuesta sin confirmar en [decisiones.md](decisiones.md) | No |
-| M0.2 | `m0-2-datos-y-separacion` | Secuencial | M0.1 | Sí |
-| M0.3 | `m0-3-plataforma-y-falsos` | Secuencial | M0.2 | No |
+| ID   | Nombre                     | Modo       | Depende de                                                        | Integración |
+| ---- | -------------------------- | ---------- | ----------------------------------------------------------------- | ----------- |
+| M0.1 | `m0-1-espacio-de-trabajo`  | Secuencial | Ninguna propuesta sin confirmar en [decisiones.md](decisiones.md) | No          |
+| M0.2 | `m0-2-datos-y-separacion`  | Secuencial | M0.1                                                              | Sí          |
+| M0.3 | `m0-3-plataforma-y-falsos` | Secuencial | M0.2                                                              | No          |
 
 Todo lo demás se apoya en esto, y cada paso usa el anterior: no hay nada que paralelizar.
 
 ### Lote 1 · Piezas independientes (paralelo)
 
-| ID | Nombre | Modo | Depende de | Integración |
-| --- | --- | --- | --- | --- |
-| C1 | `c1-contrato-piezas` | Secuencial | Lote 0 | No |
-| M1 | `m1-webhook` | Paralelo | C1 | Sí |
-| M3 | `m3-catalogo-y-zonas` | Paralelo | C1 | Sí |
-| M7 | `m7-comanda` | Paralelo | C1 | Sí |
-| M8 | `m8-emisor-outbox` | Paralelo | C1 | Sí |
+| ID  | Nombre                | Modo       | Depende de | Integración |
+| --- | --------------------- | ---------- | ---------- | ----------- |
+| C1  | `c1-contrato-piezas`  | Secuencial | Lote 0     | No          |
+| M1  | `m1-webhook`          | Paralelo   | C1         | Sí          |
+| M3  | `m3-catalogo-y-zonas` | Paralelo   | C1         | Sí          |
+| M7  | `m7-comanda`          | Paralelo   | C1         | Sí          |
+| M8  | `m8-emisor-outbox`    | Paralelo   | C1         | Sí          |
 
 `catalog`, `kitchen` y `outbox` no usan otros módulos, y `webhook` solo usa los estados de entrega del outbox, que quedan en el contrato.
 
 ### Lote 2 · Pedido (paralelo, con cierre secuencial)
 
-| ID | Nombre | Modo | Depende de | Integración |
-| --- | --- | --- | --- | --- |
-| C2 | `c2-contrato-pedido` | Secuencial | Lote 1 | No |
-| M4.1 | `m4-1-escalamiento` | Paralelo | C2 | Sí |
-| M5 | `m5-carrito-y-checkout` | Paralelo | C2 | Sí |
-| M6.1 | `m6-1-ciclo-de-vida` | Paralelo | C2 | Sí |
-| M6.2 | `m6-2-pagos` | Secuencial | M6.1 | Sí |
+| ID   | Nombre                  | Modo       | Depende de | Integración |
+| ---- | ----------------------- | ---------- | ---------- | ----------- |
+| C2   | `c2-contrato-pedido`    | Secuencial | Lote 1     | No          |
+| M4.1 | `m4-1-escalamiento`     | Paralelo   | C2         | Sí          |
+| M5   | `m5-carrito-y-checkout` | Paralelo   | C2         | Sí          |
+| M6.1 | `m6-1-ciclo-de-vida`    | Paralelo   | C2         | Sí          |
+| M6.2 | `m6-2-pagos`            | Secuencial | M6.1       | Sí          |
 
 M4.1, M5 y M6.1 avanzan a la vez. El pago va después del ciclo de vida porque escriben la misma tabla y marcar pagado puede aprobar el pedido.
 
 ### Lote 3 · Conversación (paralelo, con cierre secuencial)
 
-| ID | Nombre | Modo | Depende de | Integración |
-| --- | --- | --- | --- | --- |
-| C3 | `c3-contrato-turno` | Secuencial | Lote 2 | No |
-| M2.1 | `m2-1-turnos` | Paralelo | C3 | Sí |
-| M2.2 | `m2-2-notas-de-voz` | Paralelo | C3 | Sí |
-| M4.2 | `m4-2-modelo-y-guardas` | Paralelo | C3 | No |
-| M4.3 | `m4-3-herramientas` | Paralelo | C3 | Sí |
-| M4.4 | `m4-4-conversacion-completa` | Secuencial | M2.1, M2.2, M4.2, M4.3 | Sí |
+| ID   | Nombre                       | Modo       | Depende de             | Integración |
+| ---- | ---------------------------- | ---------- | ---------------------- | ----------- |
+| C3   | `c3-contrato-turno`          | Secuencial | Lote 2                 | No          |
+| M2.1 | `m2-1-turnos`                | Paralelo   | C3                     | Sí          |
+| M2.2 | `m2-2-notas-de-voz`          | Paralelo   | C3                     | Sí          |
+| M4.2 | `m4-2-modelo-y-guardas`      | Paralelo   | C3                     | No          |
+| M4.3 | `m4-3-herramientas`          | Paralelo   | C3                     | Sí          |
+| M4.4 | `m4-4-conversacion-completa` | Secuencial | M2.1, M2.2, M4.2, M4.3 | Sí          |
 
 Las cuatro del medio trabajan contra versiones falsas. M4.4 las junta y demuestra el flujo de punta a punta.
 
 ### Lote 4 · Panel (paralelo)
 
-| ID | Nombre | Modo | Depende de | Integración |
-| --- | --- | --- | --- | --- |
-| C4 | `c4-contrato-panel` | Secuencial | Lote 3 | No |
-| M9.1 | `m9-1-acceso-y-armazon` | Secuencial | C4 | Sí |
-| M9.2 | `m9-2-pedidos-y-comanda` | Paralelo | M9.1 | Sí |
-| M9.3 | `m9-3-conversaciones` | Paralelo | M9.1 | Sí |
-| M9.4 | `m9-4-cobros-y-agotados` | Paralelo | M9.1 | Sí |
+| ID   | Nombre                   | Modo       | Depende de | Integración |
+| ---- | ------------------------ | ---------- | ---------- | ----------- |
+| C4   | `c4-contrato-panel`      | Secuencial | Lote 3     | No          |
+| M9.1 | `m9-1-acceso-y-armazon`  | Secuencial | C4         | Sí          |
+| M9.2 | `m9-2-pedidos-y-comanda` | Paralelo   | M9.1       | Sí          |
+| M9.3 | `m9-3-conversaciones`    | Paralelo   | M9.1       | Sí          |
+| M9.4 | `m9-4-cobros-y-agotados` | Paralelo   | M9.1       | Sí          |
 
 Las tres pantallas necesitan la sesión y las alertas en vivo, por eso M9.1 va sola.
 
 ### Lote 5 · Preparar la salida (secuencial)
 
-| ID | Nombre | Modo | Depende de | Integración |
-| --- | --- | --- | --- | --- |
-| M10.1 | `m10-1-prueba-de-carga` | Secuencial | Lote 4 | Sí |
-| M10.2 | `m10-2-despliegue` | Secuencial | M10.1 | No |
-| M10.3 | `m10-3-alta-en-meta` | Secuencial | M10.2 | No |
-| M10.4 | `m10-4-comparativa-de-modelos` | Secuencial | M10.3 | No |
+| ID    | Nombre                         | Modo       | Depende de | Integración |
+| ----- | ------------------------------ | ---------- | ---------- | ----------- |
+| M10.1 | `m10-1-prueba-de-carga`        | Secuencial | Lote 4     | Sí          |
+| M10.2 | `m10-2-despliegue`             | Secuencial | M10.1      | No          |
+| M10.3 | `m10-3-alta-en-meta`           | Secuencial | M10.2      | No          |
+| M10.4 | `m10-4-comparativa-de-modelos` | Secuencial | M10.3      | No          |
 
 Estas dejan listo el código, la configuración y las guías. Lo que toca servicios reales está en «Lo que hace una persona» y ninguna tarea programada lo toma.
 
@@ -181,7 +181,7 @@ El agente es la versión falsa del contrato, con respuesta fija.
 
 **M2.2 · Notas de voz**
 
-- [ ] Descarga, bucket, transcripción guardada y límite de 60 segundos
+- [x] Descarga, bucket, transcripción guardada y límite de 60 segundos
 
 **Cubre** F-22. **Pruebas** T-11.
 
