@@ -61,6 +61,7 @@ describe('MetaWhatsAppClient', () => {
     ['the limit for one customer', { status: 400, code: 131056 }, { reason: 'rate_limited' }],
     ['the limit of the app', { status: 400, code: 4 }, { reason: 'rate_limited' }],
     ['the limit of the account', { status: 400, code: 80007 }, { reason: 'rate_limited' }],
+    ['the limit for complaints', { status: 400, code: 131048 }, { reason: 'rate_limited' }],
     ['an outage with a 400', { status: 400, code: 131016 }, { reason: 'unavailable' }],
     ['an unknown error with a 400', { status: 400, code: 131000 }, { reason: 'unavailable' }],
     ['an overload with a 400', { status: 400, code: 2 }, { reason: 'unavailable' }],

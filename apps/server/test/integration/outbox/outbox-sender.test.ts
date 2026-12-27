@@ -354,6 +354,20 @@ describe('OutboxSender', () => {
     });
   });
 
+  it('insists on writing that Meta accepted the message, instead of sending it twice', async () => {
+    const id = await enqueue('Uno');
+    const claimed = await claim();
+    const markSent = queue.markSent.bind(queue);
+    let failures = 1;
+    queue.markSent = (...args) =>
+      failures-- > 0 ? Promise.reject(new Error('Postgres no responde')) : markSent(...args);
+
+    await sender.deliver(claimed);
+
+    expect((await storedMessage(db, id)).status).toBe('sent');
+    expect(sentTexts()).toEqual(['Uno']);
+  });
+
   describe('a delivery status that arrives before the message is marked as sent', () => {
     const record = (whatsappMessageId: string) =>
       db.database.withRestaurant(restaurant.restaurantId, (context) =>

@@ -29,7 +29,7 @@ Ruta: en línea, sin motivo para delegar. Riesgo: punto 2 (credencial de Meta) y
 - [x] **T1** (S7, S9, S10): cliente real de Meta y sello del token. RED: dos suites sin sus módulos. GREEN: 33 pruebas nuevas. Commit `5c2b565`; un error de tipos de su prueba se corrige en el siguiente.
 - [x] **T2** (S1, S3, S8): `PostgresOutbox`, encolar y estados de entrega.
 - [x] **T3** (S2 a S7): cola, emisor y despachador en el `worker`. T2 y T3 van en un commit: 51 pruebas de integración. Las pruebas se escribieron antes que el código, pero su primera corrida fue ya con él: en vez de un RED, 11 mutantes en una copia, y las pruebas detectan los 11.
-- [x] **T4**: documentos, decisiones y casillas, en el mismo commit.
+- [x] **T4**: documentos, decisiones y casillas, en el mismo commit, `59da84c`.
 
 ## Log
 
@@ -53,3 +53,8 @@ Ruta: en línea, sin motivo para delegar. Riesgo: punto 2 (credencial de Meta) y
 - **L3.** De Closy se trae la forma de la petición a Meta y el formato del token sellado. No se trae: decidir solo por el estado HTTP, aceptar tokens sin cifrar, ni el envío de a uno cada 10 segundos.
 - **L4.** Códigos de Meta tomados de su documentación oficial, leída el 2026-12-27. Recomienda decidir por el código y no por el estado HTTP (D-65).
 - **L5.** `FakeWhatsAppClient` numeraba sus mensajes desde 1. Al reiniciar el `worker` en local, el mismo identificador chocaría con el guardado: ahora son únicos.
+- **L6.** Verificador independiente sobre `59da84c`, con dos `worker` y un `api` reales, `SIGKILL`, `SIGTERM`, conexiones cortadas y 15 emisores a la vez: S1, S2, S4 a S7, S9 y S10 pasan. Un bloqueante en S3 y S8: si el emisor marcaba el mensaje justo entre dos consultas de `recordDeliveryStatus`, un fallo de entrega se daba por repetido y nadie recibía la alerta (1 de 124 en procesos reales). Se corrigió cambiando el orden de las consultas. Su prueba, `crossed-status.test.ts`, falla antes y pasa después; su sonda de carga, repetida dos veces con el arreglo, no perdió ninguno.
+- **L7.** De sus observaciones se atendieron dos, con su prueba en rojo primero: el código 131048, que Meta lista entre los límites, se reintenta; y si Postgres falla al marcar un envío aceptado, el emisor insiste, en vez de repetirle el mensaje al cliente. Quedan abiertas:
+  - **C2 o segundo restaurante:** los 8 envíos en paralelo son de todos. Con uno cuyos envíos no responden, el mensaje de otro esperó 29,6 s. Hará falta un tope por restaurante, como el de los turnos (D-21).
+  - **M10.3:** un token con caracteres que no caben en una cabecera se reintenta cinco veces sin llamar a Meta. El alta debe validarlo antes de sellarlo.
+  - **M2.2:** escribe `downloadMedia` en `meta-whatsapp-client.ts`, y abre el token con `connectWhatsApp`.

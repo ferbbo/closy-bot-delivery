@@ -1,6 +1,12 @@
+import { setTimeout as sleep } from 'node:timers/promises';
+
 import { Injectable } from '@nestjs/common';
 
-import { OUTBOX_RETRY_DELAYS_MS, WHATSAPP_SEND_LIMIT_MS } from '../../platform/config/limits.js';
+import {
+  OUTBOX_MARK_RETRY_DELAYS_MS,
+  OUTBOX_RETRY_DELAYS_MS,
+  WHATSAPP_SEND_LIMIT_MS,
+} from '../../platform/config/limits.js';
 import { AppLogger } from '../../platform/logging/app-logger.js';
 import { AccessTokenVault } from '../../platform/whatsapp/access-token-vault.js';
 import { WhatsAppClient } from '../../platform/whatsapp/whatsapp-client.js';
@@ -44,7 +50,7 @@ export class OutboxSender {
       timeoutMs: WHATSAPP_SEND_LIMIT_MS,
     });
     if (result.ok) {
-      const marked = await this.queue.markSent(message, result.value.messageId);
+      const marked = await this.markSent(message, result.value.messageId);
       if (marked) {
         this.logger.info('Mensaje enviado', fieldsOf(message));
       } else {
@@ -57,6 +63,18 @@ export class OutboxSender {
       return;
     }
     await this.retry(message, result.failure.reason);
+  }
+
+  private async markSent(message: ClaimedMessage, whatsappMessageId: string): Promise<boolean> {
+    for (const delay of OUTBOX_MARK_RETRY_DELAYS_MS) {
+      try {
+        return await this.queue.markSent(message, whatsappMessageId);
+      } catch (error) {
+        this.logger.warn('No se pudo guardar un envío: se insiste', fieldsOf(message), error);
+        await sleep(delay);
+      }
+    }
+    return this.queue.markSent(message, whatsappMessageId);
   }
 
   private async retry(message: ClaimedMessage, reason: string): Promise<void> {

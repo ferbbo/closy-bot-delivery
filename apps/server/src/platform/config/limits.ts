@@ -41,3 +41,9 @@ export const OUTBOX_ERROR_PAUSE_MS = 5_000;
  * first one died. It must be longer than the send limit, or a slow answer would be sent twice.
  */
 export const OUTBOX_SEND_LEASE_MS = 30_000;
+
+/**
+ * Waits before writing again that Meta accepted a message, when Postgres does not answer. If it is
+ * never written, the message is sent twice.
+ */
+export const OUTBOX_MARK_RETRY_DELAYS_MS = [500, 2_000, 5_000] as const;

@@ -135,7 +135,7 @@ El restaurante sale del identificador del número que recibió el mensaje. Los p
 
 - **Reintentos:** ante un 429, un 5xx o silencio, a los 2 s, 10 s, 1 min y 5 min, contados desde la respuesta. Tras el quinto intento queda fallido y suena una alerta en el panel. Mientras tanto, los siguientes de esa conversación esperan.
 - **Errores definitivos:** número inválido, ventana de 24 horas vencida o cualquier otro rechazo de Meta, y un restaurante sin un token que se pueda abrir. Fallido de inmediato, sin reintentos y con alerta. El código de Meta manda sobre el estado HTTP (D-65).
-- **Duplicados:** la clave única impide escribir dos veces el mismo mensaje. Si el proceso cae entre enviar y marcar, el envío puede repetirse; ese riesgo se acepta en la fase 1.
+- **Duplicados:** la clave única impide escribir dos veces el mismo mensaje. Si Postgres no responde al marcar un envío, el emisor insiste a los 0,5, 2 y 5 s. Si no lo logra, o el proceso cae entre enviar y marcar, el envío puede repetirse; ese riesgo se acepta en la fase 1.
 - **Caídas:** la reserva vence y otro emisor toma el mensaje. Cuenta como un intento: tras cinco cortados, queda fallido y alerta.
 - **Un estado que llega antes de marcar el envío** se rechaza y Meta lo repite, para no perder un fallo (D-67).
 

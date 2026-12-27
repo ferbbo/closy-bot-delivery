@@ -10,10 +10,11 @@ import { type MediaFile, type TextMessage, WhatsAppClient } from './whatsapp-cli
  * https://developers.facebook.com/documentation/business-messaging/whatsapp/support/error-codes
  */
 const KNOWN_CODES = new Map<number, 'rate_limited' | 'unavailable' | 'rejected'>([
-  /** Limits: calls of the app, the account, the number, and messages to the same customer. */
+  /** Limits: calls of the app, the account, the number, complaints, and the same customer. */
   [4, 'rate_limited'],
   [80007, 'rate_limited'],
   [130429, 'rate_limited'],
+  [131048, 'rate_limited'],
   [131056, 'rate_limited'],
   /** Meta is overloaded, has an unknown error or keeps the number in maintenance. */
   [2, 'unavailable'],

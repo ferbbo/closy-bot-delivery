@@ -83,8 +83,13 @@ export class PostgresOutbox extends Outbox {
   ): Promise<DeliveryStatusOutcome> {
     const { tx, restaurantId } = context;
     const { whatsappMessageId } = update;
-    // Asked before looking for the message: whatever is no longer on its way is already marked.
+    // The sender may mark the message between any two of these queries, and each one sees what is
+    // committed by then. In this order, what the first two miss is found by the change.
     const isSending = await this.isSending(context);
+    const known = await tx.outboxMessage.findFirst({
+      where: { restaurantId, whatsappMessageId },
+      select: { id: true },
+    });
     const [changed] = await tx.outboxMessage.updateManyAndReturn({
       where: { restaurantId, whatsappMessageId, status: { in: PREVIOUS[update.status] } },
       data: {
@@ -104,10 +109,6 @@ export class PostgresOutbox extends Outbox {
       }
       return 'recorded';
     }
-    const known = await tx.outboxMessage.findFirst({
-      where: { restaurantId, whatsappMessageId },
-      select: { id: true },
-    });
     if (known) {
       return 'ignored';
     }
