@@ -109,11 +109,8 @@ describe('command that loads the catalog', () => {
     const path = await write(FILE);
     const first = await run([phoneNumberId, path]);
 
-    expect(first).toEqual({
-      code: 0,
-      stderr: '',
-      stdout: expect.stringContaining('Restaurante de prueba: 1 plato y 1 zona') as string,
-    });
+    expect(first).toMatchObject({ code: 0, stderr: '' });
+    expect(first.stdout).toContain('Restaurante de prueba: 1 plato y 1 zona');
     expect(await productCount()).toBe(1);
 
     const products = [{ name: 'Limonada', category: 'Bebidas', price: 6_000 }];
