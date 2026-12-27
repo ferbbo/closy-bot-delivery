@@ -4,7 +4,7 @@ Registro corto de lo decidido, lo propuesto y lo que falta. Una decisión se cam
 
 ## Aceptadas
 
-D-01 a D-08, D-14, D-17 y D-18 vienen de la especificación y del lienzo de arquitectura. D-09 a D-25 se aprobaron el 26 de diciembre de 2026. D-26 a D-31 las tomó M0.1; D-32 a D-37, M0.2; D-38 a D-41, M0.3; D-42 a D-45, C1; D-50 a D-52, M1; D-60 a D-62, M7; D-65 a D-69, M8; y D-70 a D-79, C2: son fáciles de revertir y ferbbo no las ha revisado.
+D-01 a D-08, D-14, D-17 y D-18 vienen de la especificación y del lienzo de arquitectura. D-09 a D-25 se aprobaron el 26 de diciembre de 2026. D-26 a D-31 las tomó M0.1; D-32 a D-37, M0.2; D-38 a D-41, M0.3; D-42 a D-45, C1; D-50 a D-52, M1; D-60 a D-62, M7; D-65 a D-69, M8; D-70 a D-79, C2; y D-80 y D-81, M4.1: son fáciles de revertir y ferbbo no las ha revisado.
 
 | ID | Decisión | Motivo |
 | --- | --- | --- |
@@ -78,6 +78,8 @@ D-01 a D-08, D-14, D-17 y D-18 vienen de la especificación y del lienzo de arqu
 | D-77 | Cancelar o rechazar desde el panel exige un motivo, y el cliente lo lee en el aviso | Extiende P-11 al rechazo. Sin motivo, el cliente escribe a preguntar. El panel debe avisar que el texto se envía |
 | D-78 | Cada cambio de un pedido da una sola alerta al panel: la de la comanda si la publica o la actualiza, y si no, una de `orders`. Cancelar no retira la comanda | Dos alertas por un cambio suenan dos veces. El panel lee el estado del pedido; un POS necesitará su propio aviso de cancelación en la fase 3 |
 | D-79 | Si un pedido exige pago anticipado se decide al crearlo y no cambia después. «Solo transferencia» incluye Nequi, y un cliente es nuevo hasta que se le entrega un pedido | Si se calculara cada vez, entregar otro pedido del mismo cliente dejaría este esperando a una persona aunque ya esté pagado |
+| D-80 | Al escalar, el cliente lee un solo texto fijo y neutro, sin importar el motivo: «Te va a atender una persona del restaurante por este mismo chat.» Quien escala puede dar otro | Sirve igual para un reclamo, un tope o un fallo nuestro, y no promete un tiempo de respuesta. Un texto por motivo puede agregarse sin tocar a quien escala |
+| D-81 | Si el motivo guardado no es uno conocido, leer quién atiende la conversación falla, pero tomarla y devolverla no | Solo este módulo lo escribe, así que es un error nuestro y no se disfraza de «sin motivo». El cliente no se queda sin quien lo atienda. Costo: un motivo nuevo debe conocerse en `api` y `worker` antes de usarse |
 
 ## Propuestas
 
