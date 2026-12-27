@@ -112,7 +112,7 @@ El límite de Groq (250.000 tokens por minuto en el plan Developer) cubre la rá
 
 ## Notas de voz
 
-WhatsApp entrega un archivo OGG con códec Opus y un identificador de medio. El orquestador lo descarga con la Media API, revisa la duración, lo guarda en el bucket y lo transcribe. La transcripción se guarda **antes** de llamar al modelo: un reintento del turno no vuelve a transcribir. El agente siempre recibe texto.
+WhatsApp entrega un archivo OGG con códec Opus y un identificador de medio. El orquestador lo descarga con la Media API, revisa la duración (D-118), y lo guarda en el bucket mientras lo transcribe. Si solo falla el bucket, el turno sigue: la persona lee la nota, aunque no la pueda oír. Uno de más de 60 segundos no se guarda ni se transcribe. La transcripción se guarda **antes** de llamar al modelo: un reintento del turno no vuelve a transcribir. El agente siempre recibe texto.
 
 ## Voz del bot
 

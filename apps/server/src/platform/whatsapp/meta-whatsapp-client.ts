@@ -1,9 +1,14 @@
 import { z } from 'zod';
 
+import { MEDIA_SIZE_LIMIT_BYTES } from '../config/limits.js';
 import type { ExternalFailure, ExternalResult } from '../external/external-result.js';
 import { callHttp, failureOfStatus, type HttpAnswer, readJson } from '../external/http-call.js';
-import { SafeError } from '../logging/safe-error.js';
-import { type MediaFile, type TextMessage, WhatsAppClient } from './whatsapp-client.js';
+import {
+  type MediaFile,
+  type MediaRequest,
+  type TextMessage,
+  WhatsAppClient,
+} from './whatsapp-client.js';
 
 /**
  * The codes of Meta decide before the HTTP status, which is not reliable: a limit may come with a
@@ -30,6 +35,11 @@ const KNOWN_CODES = new Map<number, 'rate_limited' | 'unavailable' | 'rejected'>
 ]);
 
 const acceptedSchema = z.object({ messages: z.tuple([z.object({ id: z.string().min(1) })]) });
+const mediaSchema = z.object({
+  url: z.url({ protocol: /^https?$/ }),
+  mime_type: z.string().min(1),
+  file_size: z.number().optional(),
+});
 const errorSchema = z.object({ error: z.object({ code: z.number().int() }) });
 
 export class MetaWhatsAppClient extends WhatsAppClient {
@@ -66,10 +76,44 @@ export class MetaWhatsAppClient extends WhatsAppClient {
       : { ok: false, failure: { reason: 'invalid_response' } };
   }
 
-  downloadMedia(): Promise<ExternalResult<MediaFile>> {
-    return Promise.reject(
-      new SafeError('La descarga de archivos de Meta todavía no existe: la implementa M2.2'),
-    );
+  /** Meta gives first the address of the file, which works for five minutes, and then the file. */
+  async downloadMedia({
+    mediaId,
+    accessToken,
+    timeoutMs,
+  }: MediaRequest): Promise<ExternalResult<MediaFile>> {
+    const headers = { Authorization: `Bearer ${accessToken}` };
+    const startedAt = performance.now();
+    const described = await callHttp(`${this.baseUrl}/${encodeURIComponent(mediaId)}`, {
+      headers,
+      timeoutMs,
+    });
+    if (!described.ok) {
+      return described;
+    }
+    if (described.value.status !== 200) {
+      return { ok: false, failure: failureOf(described.value) };
+    }
+    const media = mediaSchema.safeParse(readJson(described.value));
+    if (!media.success) {
+      return { ok: false, failure: { reason: 'invalid_response' } };
+    }
+    const { url, mime_type: mimeType, file_size: bytes } = media.data;
+    if (bytes !== undefined && bytes > MEDIA_SIZE_LIMIT_BYTES) {
+      return { ok: false, failure: { reason: 'rejected', code: 'too_large' } };
+    }
+    const file = await callHttp(url, {
+      headers,
+      maximumBytes: MEDIA_SIZE_LIMIT_BYTES,
+      // Whole milliseconds: both calls share one limit.
+      timeoutMs: Math.floor(timeoutMs - (performance.now() - startedAt)),
+    });
+    if (!file.ok) {
+      return file;
+    }
+    return file.value.status === 200
+      ? { ok: true, value: { content: file.value.body, mimeType } }
+      : { ok: false, failure: failureOf(file.value) };
   }
 }
 

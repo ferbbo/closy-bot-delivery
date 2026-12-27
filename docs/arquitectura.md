@@ -191,7 +191,7 @@ Son valores iniciales, se nombran en un solo lugar de la configuración y se aju
 | --- | --- |
 | Turnos en paralelo | 8 en total; se cambia en la base, sin desplegar (D-110) |
 | Turnos en paralelo por restaurante | 8 en el piloto; 5 al llegar el segundo restaurante (D-21) |
-| Transcripciones en paralelo | 4 |
+| Transcripciones en paralelo | 4 por `worker` |
 | Agrupar mensajes seguidos | 3 s, máximo 10 s |
 | Reserva de la conversación | 60 s |
 | Mirar los turnos listos · las reservas vencidas | 0,5 s · 5 s |
@@ -204,7 +204,9 @@ Son valores iniciales, se nombran en un solo lugar de la configuración y se aju
 | Historial que se envía al modelo | 12 mensajes y el carrito |
 | Largo de la respuesta | 300 tokens |
 | Duración del audio | 60 s |
-| Tiempo límite: transcribir | 10 s |
+| Tiempo límite: transcribir | 10 s: 6 el primero y 4 el respaldo (D-116) |
+| Tiempo límite: bajar un archivo de Meta · guardarlo en el bucket | 10 s · 10 s |
+| Peso de un archivo | 16 MB |
 | Tiempo límite: llamada al modelo | 20 s |
 | Tiempo límite: herramienta sobre Postgres | 2 s |
 | Tiempo límite: envío a Meta | 10 s |

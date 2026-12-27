@@ -181,7 +181,7 @@ El agente es la versión falsa del contrato, con respuesta fija.
 
 **M2.2 · Notas de voz**
 
-- [ ] Descarga, bucket, transcripción guardada y límite de 60 segundos
+- [x] Descarga, bucket, transcripción guardada y límite de 60 segundos
 
 **Cubre** F-22. **Pruebas** T-11.
 

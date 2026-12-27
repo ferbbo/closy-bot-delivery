@@ -6,6 +6,7 @@ import { recordingLogger } from '../../../test/support/recording-logger.js';
 import type { AppConfig } from '../config/app-config.js';
 import { connectBucket } from './bucket-connection.js';
 import { FakeBucket } from './fake-bucket.js';
+import { S3Bucket } from './s3-bucket.js';
 
 const CONFIGURED: AppConfig = {
   NODE_ENV: 'development',
@@ -34,21 +35,19 @@ describe('connectBucket', () => {
     expect(records).toMatchObject([{ level: 'warn' }]);
   });
 
-  it('does not use the fake one when everything is configured', async () => {
+  it('is the configured one when nothing is missing', async () => {
     const { logger, records } = recordingLogger();
     const bucket = connectBucket(CONFIGURED, logger);
+    const restaurantId = randomUUID();
 
-    expect(bucket).not.toBeInstanceOf(FakeBucket);
+    expect(bucket).toBeInstanceOf(S3Bucket);
     expect(records).toEqual([]);
-    // Until M2.2.
-    await expect(
-      bucket.save({
-        restaurantId: randomUUID(),
-        name: 'nota.ogg',
-        content: new Uint8Array(),
-        contentType: 'audio/ogg',
-        timeoutMs: 1_000,
-      }),
-    ).rejects.toThrow('El bucket todavía no existe: lo implementa M2.2');
+    const url = await bucket.signedUrl({
+      restaurantId,
+      key: `restaurantes/${restaurantId}/foto.jpg`,
+      expiresInSeconds: 60,
+    });
+    expect(url).toMatch(/^https:\/\/closy\.bucket\.example\.com\/restaurantes\//);
+    expect(url).toMatch(/X-Amz-Credential=bucket-id-value%2F\d{8}%2Fauto%2Fs3%2Faws4_request/);
   });
 });

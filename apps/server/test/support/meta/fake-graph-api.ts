@@ -2,6 +2,7 @@ import { once } from 'node:events';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { json } from 'node:stream/consumers';
+import { setTimeout as sleep } from 'node:timers/promises';
 
 import { z } from 'zod';
 
@@ -19,6 +20,13 @@ export interface SentMessage {
 export type GraphFailure =
   { status: number; code: number | null } | 'timeout' | 'half_answer' | 'invalid_response';
 
+export interface GraphFile {
+  content: Buffer;
+  mimeType: string;
+  /** What Meta says that it measures, if it is not the truth. */
+  announcedBytes?: number;
+}
+
 const textMessageSchema = z.object({
   messaging_product: z.literal('whatsapp'),
   to: z.string().regex(/^\d{8,15}$/),
@@ -35,8 +43,9 @@ export class FakeGraphApi {
   readonly sent: SentMessage[] = [];
   /** Method and address of everything that arrived, in order. */
   readonly calls: string[] = [];
-  private readonly media = new Map<string, { content: Buffer; mimeType: string }>();
-  private readonly failures: GraphFailure[] = [];
+  private readonly media = new Map<string, GraphFile>();
+  private readonly failures: (GraphFailure | null)[] = [];
+  private delayMs = 0;
   private readonly accessToken: string;
   private readonly server = createServer((request, response) => {
     this.handle(request, response).catch(() => {
@@ -66,7 +75,17 @@ export class FakeGraphApi {
     this.failures.push(...failures);
   }
 
-  putMedia(id: string, file: { content: Buffer; mimeType: string }): void {
+  /** The next call takes this long to be answered. */
+  delayNext(milliseconds: number): void {
+    this.delayMs = milliseconds;
+  }
+
+  /** The next call works, and the one after it fails: a file takes two. */
+  failSecond(failure: GraphFailure): void {
+    this.failures.push(null, failure);
+  }
+
+  putMedia(id: string, file: GraphFile): void {
     this.media.set(id, file);
   }
 
@@ -78,6 +97,9 @@ export class FakeGraphApi {
     this.calls.push(`${request.method ?? ''} ${request.url ?? ''}`);
     const body: unknown = request.method === 'POST' ? await json(request) : undefined;
     const failure = this.failures.shift();
+    const delayMs = this.delayMs;
+    this.delayMs = 0;
+    await sleep(delayMs);
     if (failure === 'timeout') {
       return;
     }
@@ -140,7 +162,7 @@ export class FakeGraphApi {
         id,
         url: `${this.url}/files/${id}`,
         mime_type: file.mimeType,
-        file_size: file.content.length,
+        file_size: file.announcedBytes ?? file.content.length,
       });
     }
   }
