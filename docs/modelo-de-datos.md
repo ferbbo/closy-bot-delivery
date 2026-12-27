@@ -29,7 +29,7 @@ Quince tablas de Postgres en cuatro áreas. El modelo se aprobó el 26 de diciem
 | `carts` | Pedido en armado, o cambio de uno confirmado (D-72) | Ítems elegidos (JSON), dirección, zona, medio de pago, huella del último resumen |
 | `orders` | Pedido que el cliente confirmó | Código, carrito de origen, estado, medio de pago, dirección, tarifa, subtotal, total, tomado por bot o persona, estado del pago, medio con que se pagó, pagado en y por quién, comprobante |
 | `order_items` | Líneas del pedido | Nombre y precio copiados, cantidad, adiciones, notas |
-| `order_events` | Historial | Tipo (transición, modificación o pago), estado anterior y nuevo, detalle, quién, momento |
+| `order_events` | Historial | Tipo (transición, modificación o pago), estado anterior y nuevo, detalle (D-92), quién, momento |
 | `kitchen_tickets` | La comanda publicada | Destino (panel o POS), vista por, vista en, actualizada en |
 
 Si se agregan costos de proveedor, van en una tabla que ninguna herramienta del agente lee.
@@ -109,6 +109,8 @@ La función de transición, en una sola transacción:
 3. Escribe el estado y la fila de `order_events`.
 4. Al entrar en `confirmed`, publica la comanda y encola la confirmación al cliente.
 5. Al entrar en `cancelled` o `rejected` por acción del local, encola el aviso al cliente, con el motivo (D-77). Si cancela el cliente, alerta al panel.
+
+La tabla está en `order-lifecycle.ts`, que también dice qué puede hacer cada quien con un pedido.
 
 Crear un pedido directamente en `confirmed` pasa por el mismo paso 4. Modificarlo (F-23) no cambia el estado: recalcula el total, actualiza la comanda existente y deja un evento de tipo modificación. El bot no puede llevar un pedido confirmado por encima del tope de aprobación (D-73).
 
