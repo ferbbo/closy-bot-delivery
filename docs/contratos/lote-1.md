@@ -6,12 +6,12 @@ Lo que M1, M3, M7 y M8 acuerdan antes de avanzar a la vez. Está congelado: si n
 
 El detalle de cada operación está en su archivo, que es la fuente.
 
-| Servicio                                                      | Contrato                          | Lo implementa | Lo usan                                                                       |
-| ------------------------------------------------------------- | --------------------------------- | ------------- | ----------------------------------------------------------------------------- |
-| `Outbox`: encolar un mensaje y registrar un estado de entrega | `modules/outbox/outbox.ts`        | M8            | M1, para los estados de entrega; desde el lote 2, quien le escriba al cliente |
-| `Kitchen`: publicar y actualizar la comanda                   | `modules/kitchen/kitchen.ts`      | M7            | `orders`, en el lote 2                                                        |
-| `Catalog`: menú, búsqueda, agotados, zonas y horario          | `modules/catalog/catalog.ts`      | M3            | `cart`, `agent` y el panel, desde el lote 2                                   |
-| `PanelAlerts`: avisar al panel dentro de la transacción       | `platform/alerts/panel-alerts.ts` | Ya está       | M7 y M8                                                                       |
+| Servicio | Contrato | Lo implementa | Lo usan |
+| --- | --- | --- | --- |
+| `Outbox`: encolar un mensaje y registrar un estado de entrega | `modules/outbox/outbox.ts` | M8 | M1, para los estados de entrega; desde el lote 2, quien le escriba al cliente |
+| `Kitchen`: publicar y actualizar la comanda | `modules/kitchen/kitchen.ts` | M7 | `orders`, en el lote 2 |
+| `Catalog`: menú, búsqueda, agotados, zonas y horario | `modules/catalog/catalog.ts` | M3 | `cart`, `agent` y el panel, desde el lote 2 |
+| `PanelAlerts`: avisar al panel dentro de la transacción | `platform/alerts/panel-alerts.ts` | Ya está | M7 y M8 |
 
 `webhook` no exporta nada: su entrada es `/webhooks/whatsapp`, `GET` para la verificación de Meta y `POST` para los eventos.
 
@@ -19,19 +19,19 @@ El detalle de cada operación está en su archivo, que es la fuente.
 
 Las rutas son relativas a `apps/server/`, salvo las que empiezan por `docs/` y las de la raíz.
 
-| Funcionalidad | Archivos suyos                                                                                                                                                     |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| M1            | `src/modules/webhook/`, `src/platform/whatsapp/webhook-signature.ts` y su prueba, `test/integration/webhook/`                                                      |
-| M3            | `src/modules/catalog/`, `src/main.load-catalog.ts`, `test/integration/catalog/`. De la raíz: `package.json` (el comando `catalog:load`), `AGENTS.md` y `README.md` |
-| M7            | `src/modules/kitchen/`, `test/integration/kitchen/`                                                                                                                |
-| M8            | `src/modules/outbox/`, el resto de `src/platform/whatsapp/`, `src/platform/config/limits.ts`, `test/integration/outbox/`, `test/support/meta/`                     |
+| Funcionalidad | Archivos suyos |
+| --- | --- |
+| M1 | `src/modules/webhook/`, `src/platform/whatsapp/webhook-signature.ts` y su prueba, `test/integration/webhook/` |
+| M3 | `src/modules/catalog/`, `src/main.load-catalog.ts`, `test/integration/catalog/`. De la raíz: `package.json` (el comando `catalog:load`), `AGENTS.md` y `README.md` |
+| M7 | `src/modules/kitchen/`, `test/integration/kitchen/` |
+| M8 | `src/modules/outbox/`, el resto de `src/platform/whatsapp/`, `src/platform/config/limits.ts`, `test/integration/outbox/`, `test/support/meta/` |
 
 **Nadie edita** los tres contratos ni sus versiones falsas, `test/support/contracts/`, `test/integration/support/`, `api.module.ts`, `worker.module.ts`, `src/platform/` fuera de lo asignado, el esquema ni las migraciones. Ninguna de las cuatro necesita una dependencia ni una variable de entorno nueva.
 
 **Los documentos son la excepción:** todas los actualizan. Cada una toca solo sus casillas del plan y sus secciones, y usa estos números para sus decisiones. Si dos agregan filas en el mismo sitio, al traer `main` se conservan las dos.
 
-| M1          | M3          | M7          | M8          |
-| ----------- | ----------- | ----------- | ----------- |
+| M1 | M3 | M7 | M8 |
+| --- | --- | --- | --- |
 | D-50 a D-54 | D-55 a D-59 | D-60 a D-64 | D-65 a D-69 |
 
 ## Cómo se demuestra
