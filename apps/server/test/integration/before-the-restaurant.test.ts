@@ -231,6 +231,46 @@ describe('what happens before the restaurant is known (D-20)', () => {
     expect(await release()).toBeUndefined();
   });
 
+  describe('idle conversations', () => {
+    it('gives the watchdog only the ones that can be closed, and works as their restaurant', async () => {
+      const idle = await conversationIn(second.restaurantId);
+      await conversationIn(first.restaurantId, { pendingSince: secondsFromNow(-1) });
+      await conversationIn(first.restaurantId, { leaseExpiresAt: secondsFromNow(60) });
+      await db.owner.query('UPDATE conversations SET created_at = $1', [secondsFromNow(-10)]);
+      const close = (idleSince: Date) =>
+        db.database.claimIdleConversation(
+          idleSince,
+          async ({ tx, restaurantId }, conversationId) => {
+            const { count } = await tx.conversation.updateMany({ data: { closedAt: NOW } });
+            return { restaurantId, conversationId, count };
+          },
+        );
+
+      expect(await close(secondsFromNow(-10.001))).toBeUndefined();
+      expect(await close(secondsFromNow(-10))).toEqual({
+        restaurantId: second.restaurantId,
+        conversationId: idle,
+        count: 1,
+      });
+      expect(await close(NOW)).toBeUndefined();
+    });
+
+    it('does not wait for a conversation that somebody is using', async () => {
+      const conversationId = await conversationIn(first.restaurantId);
+      await db.owner.query('UPDATE conversations SET created_at = $1', [NOW]);
+      await db.owner.query('BEGIN');
+      await db.owner.query('SELECT 1 FROM conversations WHERE id = $1 FOR UPDATE', [
+        conversationId,
+      ]);
+      const claimed = await db.database.claimIdleConversation(NOW, (_context, id) =>
+        Promise.resolve(id),
+      );
+      await db.owner.query('ROLLBACK');
+
+      expect(claimed).toBeUndefined();
+    });
+  });
+
   describe('outbox', () => {
     function enqueue(
       restaurantId: string,

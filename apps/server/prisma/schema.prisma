@@ -3,7 +3,7 @@
 // Prisma only describes tables, foreign keys and plain indexes. Check constraints, partial indexes,
 // row policies, privileges and functions live in the migrations, as SQL.
 //
-// Every table carries `restaurantId`, and every foreign key between business tables includes it:
+// Every table of the business carries `restaurantId`, and every foreign key between them includes it:
 // `@@unique([restaurantId, id])` on the parent is what those composite keys point at.
 
 generator client {
@@ -126,6 +126,16 @@ enum KitchenDestination {
   pos
 
   @@map("kitchen_destination")
+}
+
+/// One row, of the whole system: only the owner of the database changes it. The processes read it
+/// through `max_concurrent_turns()`.
+model SystemSettings {
+  id                 Boolean @id @default(true)
+  /// Turns that may run at once in all the restaurants (P-08).
+  maxConcurrentTurns Int     @default(8) @map("max_concurrent_turns")
+
+  @@map("system_settings")
 }
 
 model Restaurant {
