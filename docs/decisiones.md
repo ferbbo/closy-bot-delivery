@@ -4,7 +4,7 @@ Registro corto de lo decidido, lo propuesto y lo que falta. Una decisión se cam
 
 ## Aceptadas
 
-D-01 a D-08, D-14, D-17 y D-18 vienen de la especificación y del lienzo de arquitectura. D-09 a D-25 se aprobaron el 26 de diciembre de 2026. D-26 a D-31 las tomó M0.1; D-32 a D-37, M0.2; D-38 a D-41, M0.3; D-42 a D-45, C1; D-50 a D-52, M1; D-60 a D-62, M7; D-65 a D-69, M8; D-70 a D-79, C2; D-80 y D-81, M4.1; D-85 a D-87, M5; D-90 a D-93, M6.1; D-95 a D-98, M6.2; D-100 a D-109, C3; y D-115 a D-118, M2.2: son fáciles de revertir y ferbbo no las ha revisado.
+D-01 a D-08, D-14, D-17 y D-18 vienen de la especificación y del lienzo de arquitectura. D-09 a D-25 se aprobaron el 26 de diciembre de 2026. D-26 a D-31 las tomó M0.1; D-32 a D-37, M0.2; D-38 a D-41, M0.3; D-42 a D-45, C1; D-50 a D-52, M1; D-60 a D-62, M7; D-65 a D-69, M8; D-70 a D-79, C2; D-80 y D-81, M4.1; D-85 a D-87, M5; D-90 a D-93, M6.1; D-95 a D-98, M6.2; D-100 a D-109, C3; y D-115 a D-119, M2.2: son fáciles de revertir y ferbbo no las ha revisado.
 
 | ID | Decisión | Motivo |
 | --- | --- | --- |
@@ -110,6 +110,7 @@ D-01 a D-08, D-14, D-17 y D-18 vienen de la especificación y del lienzo de arqu
 | D-116 | El respaldo del transcriptor es `whisper-large-v3` en Groq, fijo en `transcriber-connection.ts`. Entra ante cualquier fallo del primero, también un rechazo. De los 10 s, el primero tiene 6 y el respaldo 4 | Un rechazo puede ser del proveedor (sin saldo, formato), no del audio. El reparto fijo deja siempre tiempo al respaldo, y los dos caben en el límite. Costo: un primero que tarde 7 s se paga dos veces |
 | D-117 | Solo se transcribe un OGG con Opus, que es lo que graba WhatsApp. Otro audio, como una canción o un archivo dañado, se guarda si su tipo se conoce y recibe «no entendí tu nota de voz» | Sin leer la duración no se sabe cuánto costaría, y el límite de 60 s no se podría cumplir. La persona que atienda lo tiene en el bucket |
 | D-118 | La duración es la mayor entre la que anuncia el archivo y la suma de sus paquetes, en segundos completos | Se paga por segundo y el archivo lo arma quien lo envía: uno puede anunciar 5 s y traer una hora. En segundos completos coincide con lo que muestra el teléfono: 1:00 se admite |
+| D-119 | Si Meta no acepta el token o su permiso, traer un archivo es un fallo que se repite y acaba en una persona, no un «envíamelo otra vez». Una transcripción no empieza con menos de 3 s por delante | El archivo sigue ahí y reenviarlo no arregla nada: con «otra vez», la nota quedaría como atendida sin que nadie la oyera. Lo segundo evita pagar una llamada que se cortaría y pagarla de nuevo en el siguiente turno |
 
 ## Propuestas
 

@@ -19,12 +19,12 @@ Archivos: `src/modules/orchestrator/media/`; `src/platform/storage/`; `src/platf
 
 ## Tasks
 
-Ruta: en línea, sin motivo para delegar la escritura.
+Ruta: en línea, sin motivo para delegar la escritura. Riesgo: punto 4 (tope de transcripciones y escritura entre dos turnos), que pide un verificador independiente al final.
 
-- [ ] **T1** (S1, S4, S6): descarga de Meta y bucket con su firma.
-- [ ] **T2** (S5, S6): transcriptor y su respaldo.
-- [ ] **T3** (S1 a S4, S6, S7): `InboundMedia` real, con la duración del OGG y el tope de transcripciones.
-- [ ] **T4**: documentos, decisiones y casilla.
+- [x] **T1** (S1, S4, S6): descarga de Meta y bucket con su firma. Commit `5676a41`.
+- [x] **T2** (S5, S6): transcriptor y su respaldo. Commit `3a42ec4`.
+- [x] **T3** (S1 a S4, S6, S7): `InboundMedia` real, con la duración del OGG y el tope de transcripciones. Commits `54275b7` y `38e7809`.
+- [x] **T4**: documentos, decisiones y casilla. Commits `728be63` y `161a319`.
 
 ## Log
 
@@ -41,3 +41,26 @@ Ruta: en línea, sin motivo para delegar la escritura.
 ### L2 · 2026-12-27T21:26Z
 
 Carril A toma la funcionalidad.
+
+### L3 · Cómo se construyó
+
+- Primero las pruebas. RED: 8 suites unitarias y la de integración fallan sin el código.
+- La firma reproduce los dos ejemplos publicados por AWS (cabecera y enlace). El verificador la comparó además con la de botocore.
+- OpenRouter y Groq documentan el mismo formulario `multipart`, así que una sola clase sirve para los dos. Ninguna prueba llama a los proveedores: falta comprobarlo con una clave real, antes del piloto.
+- 24 líneas rotas a propósito. La primera pasada mostró cinco huecos y una prueba inestable; corregidos, las 24 se detectan.
+- Un formateo lanzado desde `apps/server` cambió las tablas de `docs/`. Se devolvieron a su formato en `161a319`.
+
+### L4 · Verificador independiente, por el punto 4
+
+Sobre `161a319`. Con 8 turnos de 5 notas nunca hubo más de 4 transcripciones a la vez, y ningún turno pasó de 45 s. Midió 150 audios reales de ffmpeg y 60.000 archivos dañados sin un fallo. Encontró dos defectos, corregidos con prueba (RED: 9 pruebas fallan; GREEN: pasan):
+
+- Un OGG armado a mano, con dos grabaciones intercaladas, decía 4 s y traía 599. Ahora no se mide y no se transcribe. Repetido con sus archivos: los dos falsos se rechazan y los reales no cambian.
+- Con el token de Meta vencido, el bot pedía «envíamela otra vez» y la nota quedaba como atendida. Ahora el turno falla y llega a una persona (D-119).
+
+De sus observaciones, corregidas: se pagaba una transcripción sin tiempo para terminarla (D-119), el registro no decía de qué mensaje era, y `BUCKET_ENDPOINT` perdía su ruta. Quedan anotadas:
+
+- Para M4.2: si las notas consumen los 45 s del turno, el agente se queda sin tiempo, y por D-106 eso escala en vez de repetir.
+- Para quien toque `turn-runner.ts`: si una nota lanza un error de Postgres, el turno se devuelve sin esperar a las otras, y el siguiente las paga de nuevo.
+- Un audio que rechazan los dos proveedores gasta los tres intentos y pasa a una persona como `system_failure`.
+- Una nota de entre 60,94 y 61 s con paquetes de 60 ms se lee como 61 y se rechaza.
+- Un archivo de 16 MB hecho de paquetes vacíos ocupa el proceso 0,9 s.
