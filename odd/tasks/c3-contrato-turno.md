@@ -24,7 +24,7 @@ Ruta: todas en línea, sin motivo para delegar.
 - [x] **T2** (S1, S2, S3, S6): contrato del agente, `Agent`, entre M2.1 y M4.2. GREEN: 18 pruebas con la versión falsa.
 - [x] **T3** (S1, S2, S3, S6): contratos de las herramientas, `AgentTools`, y de lo que aplica el cierre, `TurnEffects`, entre M4.2, M4.3 y M2.1. GREEN: 39 pruebas con las versiones falsas.
 - [x] **T4** (S1, S2, S3, S6): contrato de los archivos que manda el cliente, `InboundMedia`, entre M2.1 y M2.2. GREEN: 11 pruebas con la versión falsa.
-- [ ] **T5** (S4, S5): módulos conectados y `docs/contratos/lote-3.md`.
+- [x] **T5** (S4, S5): módulos conectados y `docs/contratos/lote-3.md`. GREEN: 2 pruebas que arman el orquestador como el proceso.
 
 ## Log
 
@@ -53,3 +53,8 @@ Ruta: todas en línea, sin motivo para delegar.
   > Las cuatro del medio trabajan contra versiones falsas. M4.4 las junta y demuestra el flujo de punta a punta.
 
 - **L2.** Carril A toma la funcionalidad, 2026-12-27 18:08 UTC.
+- **L3.** Commits: T1 en `7a98bb2`, T2 en `e63b066`, T3 en `f07ceb8`, T4 en `21ecf10` y T5 en el siguiente.
+- **L4.** Antes de congelarlo se comprobó que el cierre se puede cumplir con el esquema actual: la serie de `TurnEffects` pasó contra Postgres con el carrito, los pedidos y el catálogo reales (10 pruebas). Esa prueba desechable no quedó en el repositorio: la real es de M4.3.
+- **L5.** C2 anotó que un turno responde «solo lo que llegó después del último mensaje enviado». Tomado al pie de la letra pierde un mensaje que llega durante un turno (T-07), así que D-102 lo precisa: después del último mensaje de una persona.
+- **L6.** `.env.example` no se leyó ni se editó: los permisos de la sesión lo niegan. No hay variables nuevas.
+- **L7.** El Postgres del entorno no traía el usuario de las pruebas: se creó `closy` con los valores del README.

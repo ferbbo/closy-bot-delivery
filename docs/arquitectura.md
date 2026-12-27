@@ -52,8 +52,8 @@ Los dos procesos salen de la misma imagen; el comando elige cuál arranca (`Dock
 | Módulo | Responsabilidad | Escribe en | Puede usar |
 | --- | --- | --- | --- |
 | `webhook` | Valida la firma, descarta duplicados, guarda y marca la conversación | `messages`, `customers`, `conversations` (turno pendiente) | `outbox`, para los estados de entrega |
-| `orchestrator` | Reserva la conversación, transcribe, aplica guardas, llama al agente y cierra el turno | `conversations` (reserva, intentos, contadores), `messages` (transcripción), `customers` (aviso de datos) | `agent`, `escalation`, `orders`, `outbox` |
-| `agent` | Bucle del modelo con herramientas y guarda de salida | Nada directamente | `catalog`, `cart`, `orders`, `escalation` |
+| `orchestrator` | Reserva la conversación, transcribe, aplica guardas, llama al agente y cierra el turno | `conversations` (reserva, intentos, contadores), `messages` (transcripción, archivo y turno), `customers` (aviso de datos) | `agent`, `catalog` (horario), `escalation`, `orders`, `outbox` |
+| `agent` | Bucle del modelo con herramientas y guarda de salida. Aplica lo preparado cuando el turno cierra (D-100) | Nada directamente | `catalog`, `cart`, `orders`, `escalation` |
 | `catalog` | Menú, disponibilidad, horario, zonas y tarifas | `products`, `modifier_groups`, `modifiers`, `delivery_zones` | — |
 | `cart` | Ítems, dirección, tarifa y total calculado | `carts` | `catalog`, `orders` |
 | `orders` | Única máquina de estados, estado del pago e historial | `orders`, `order_items`, `order_events` | `kitchen`, `outbox` |
@@ -85,10 +85,10 @@ apps/
       panel/               controladores HTTP, sesión y SSE
       platform/            lo que comparten los módulos, empezando por la configuración
         database/          `Database`: la única puerta a Postgres
-        clock/             `Clock`: la única forma de saber la hora
+        clock/             `Clock`: la única forma de saber la hora; `Deadline`: lo que queda del turno
         alerts/            `PanelAlerts`: avisa al panel desde cualquiera de los dos procesos
         logging/           `AppLogger`: la única forma de escribir registros
-        external/          resultado común de toda llamada a un servicio externo
+        external/          resultado común de toda llamada a un servicio externo, y `callHttp`
         ai/                interfaces de modelo, transcriptor, decisor y guarda, y sus proveedores
         whatsapp/          cliente de Meta: envío, medios y firma
         text/              cómo se escriben los valores en pesos
@@ -217,7 +217,7 @@ Cada uno está detrás de una clase abstracta de `platform/`, que también sirve
 - Reciben `timeoutMs`, lo que queda del turno o del envío. Si no queda tiempo, fallan sin llamar.
 - No lanzan excepciones por un fallo esperado: devuelven un `ExternalResult`.
 
-Fuera de producción, si falta algo de la configuración de WhatsApp el `worker` avisa y simula los envíos (D-69). Todavía ningún proceso tiene un `Bucket` conectado: `Payments` lo recibirá cuando alguien lo provea (D-96).
+Fuera de producción, si falta algo de la configuración de WhatsApp el `worker` avisa y simula los envíos (D-69). Lo mismo pasa con los modelos, el transcriptor y el bucket. Todas las llamadas HTTP pasan por `callHttp`, que limita el tiempo y no sigue redirecciones.
 
 | Fallo | Qué pasó | ¿Sirve repetir? |
 | --- | --- | --- |
