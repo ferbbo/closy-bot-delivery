@@ -47,3 +47,6 @@ export const OUTBOX_SEND_LEASE_MS = 30_000;
  * never written, the message is sent twice.
  */
 export const OUTBOX_MARK_RETRY_DELAYS_MS = [500, 2_000, 5_000] as const;
+
+/** Orders of a customer that the bot and the panel read at once, from the newest. */
+export const RECENT_ORDERS_LIMIT = 10;
