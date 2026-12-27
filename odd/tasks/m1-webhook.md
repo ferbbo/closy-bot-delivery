@@ -5,11 +5,28 @@ Rama: `claude/m1-webhook`. Entrega: `single-pr`. Pruebas: Jest (`pnpm test`, `pn
 
 ## Specs
 
-Pendiente de copiar.
+Contrato interno, copiado literalmente de `docs/plan.md`, `docs/producto.md` y `docs/pruebas.md`:
+
+- **S1.** «Verificación del webhook de Meta y firma sobre el cuerpo crudo»
+- **S2.** «Restaurante a partir del número que recibió el mensaje»
+- **S3.** «Guardado único, alta del cliente y marca de turno pendiente, en una transacción»
+- **S4.** «Eventos de estado de entrega, que solo avanzan»
+- **S5.** F-18: «Procesar cada mensaje entrante una sola vez». «Un reintento de Meta no genera dos respuestas ni dos pedidos, aunque el worker se caiga a mitad del turno»
+- **S6.** T-01: «El mismo webhook entregado dos veces, también en paralelo, deja un mensaje y una respuesta» («el mensaje se guarda una vez; la respuesta única se demuestra en M4.4»)
+- **S7.** T-02: «Una firma inválida se rechaza sin guardar nada»
+- **S8.** T-37: «Un estado de entrega repetido o atrasado no pisa uno más nuevo»
+
+De `docs/arquitectura.md`: «procesable 3 segundos después del último mensaje y nunca más de 10 después del primero»; «Si Postgres no responde, el webhook devuelve error y Meta reintenta.» De `docs/contratos/lote-1.md`: «Un estado con `unknown_message` responde 200».
+
+Archivos: `src/modules/webhook/`, `src/platform/whatsapp/webhook-signature.ts` y su prueba, `test/integration/webhook/`. Decisiones: D-50 a D-54.
 
 ## Tasks
 
-Pendiente.
+Ruta: todas en línea, sin motivo para delegar. Riesgo: punto 2 (la firma es una guarda de seguridad) y punto 4 (dos entregas en paralelo).
+
+- [ ] **T1** (S1, S2): firma y lectura de lo que manda Meta.
+- [ ] **T2** (S1 a S8): controlador, guardado único, marca de turno y estados de entrega.
+- [ ] **T3**: documentos y casillas.
 
 ## Log
 
