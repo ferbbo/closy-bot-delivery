@@ -7,10 +7,10 @@ El diseño supone que el modelo puede ser engañado: lo que no debe revelar no e
 ## Recorrido de un turno
 
 1. El orquestador entrega el mensaje ya en texto y aplica las guardas de entrada. Con un escalamiento activo, el agente no se llama.
-2. El agente recibe las instrucciones, los últimos 12 mensajes y el carrito.
+2. El agente recibe las instrucciones, los últimos 12 mensajes y el carrito. Lo que escribió el cliente va marcado (D-124).
 3. El modelo pide herramientas, hasta 4 rondas. Cada una valida sus argumentos y devuelve datos o el resultado de una operación.
 4. El modelo redacta un solo mensaje, de 300 tokens como máximo.
-5. La guarda de salida lo revisa y sale por el outbox.
+5. La guarda de salida lo revisa. Si trae una cifra o un enlace que no dio una herramienta, el modelo lo corrige una vez; si vuelve a fallar, sale un texto fijo (D-123). Sale por el outbox.
 6. El turno queda guardado con los tokens usados.
 
 Las instrucciones y las definiciones de herramientas van primero y no cambian entre turnos, para aprovechar la caché del proveedor. El menú entra por herramienta, nunca en las instrucciones.

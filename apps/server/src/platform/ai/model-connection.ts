@@ -1,10 +1,14 @@
+import { type Clock, SystemClock } from '../clock/clock.js';
 import type { AppConfig } from '../config/app-config.js';
 import type { AppLogger } from '../logging/app-logger.js';
-import { notBuiltYet } from '../not-built-yet.js';
-import { Decider } from './decider.js';
+import type { Decider } from './decider.js';
 import { FakeDecider, FakeInjectionGuard, FakeLanguageModel } from './fake-ai.js';
-import { InjectionGuard } from './injection-guard.js';
-import { LanguageModel } from './language-model.js';
+import { HttpDecider } from './http-decider.js';
+import { HttpInjectionGuard } from './http-injection-guard.js';
+import { HttpLanguageModel } from './http-language-model.js';
+import type { InjectionGuard } from './injection-guard.js';
+import type { LanguageModel } from './language-model.js';
+import { InjectionGuardWithBackup, LanguageModelWithBackup } from './model-backup.js';
 
 export interface ModelConnection {
   /** With its backup behind: whoever asks does not know which one answered. */
@@ -13,23 +17,22 @@ export interface ModelConnection {
   injectionGuard: InjectionGuard;
 }
 
-const pending = notBuiltYet('Los modelos todavía no existen: los implementa M4.2');
+const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
+const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
+const DECISIONS_URL = 'https://openrouter.ai/api/v1/decisions';
 
-/** They hold the place of the real ones until M4.2 writes them. */
-class PendingLanguageModel extends LanguageModel {
-  reply = pending;
-}
-
-class PendingDecider extends Decider {
-  decide = pending;
-}
-
-class PendingInjectionGuard extends InjectionGuard {
-  assess = pending;
-}
+/**
+ * OpenRouter also sends requests to Groq, that is what just failed. And what the customer writes
+ * does not go to whoever keeps it (D-121).
+ */
+const ROUTING = { provider: { ignore: ['groq'], data_collection: 'deny' } };
 
 /** The models of the agent, or fake ones if a setting is missing. Not in production (D-30). */
-export function connectModels(config: AppConfig, logger: AppLogger): ModelConnection {
+export function connectModels(
+  config: AppConfig,
+  logger: AppLogger,
+  clock: Clock = new SystemClock(),
+): ModelConnection {
   const {
     GROQ_API_KEY,
     OPENROUTER_API_KEY,
@@ -46,10 +49,42 @@ export function connectModels(config: AppConfig, logger: AppLogger): ModelConnec
     DECIDER_MODEL &&
     INJECTION_GUARD_MODEL
   ) {
+    const decider = new HttpDecider({
+      url: DECISIONS_URL,
+      apiKey: OPENROUTER_API_KEY,
+      model: DECIDER_MODEL,
+    });
     return {
-      model: new PendingLanguageModel(),
-      decider: new PendingDecider(),
-      injectionGuard: new PendingInjectionGuard(),
+      model: new LanguageModelWithBackup(
+        {
+          provider: 'groq',
+          model: new HttpLanguageModel({
+            url: GROQ_URL,
+            apiKey: GROQ_API_KEY,
+            model: AGENT_MODEL,
+          }),
+        },
+        {
+          provider: 'openrouter',
+          model: new HttpLanguageModel({
+            url: OPENROUTER_URL,
+            apiKey: OPENROUTER_API_KEY,
+            model: AGENT_FALLBACK_MODEL,
+            extra: ROUTING,
+          }),
+        },
+        { clock, logger },
+      ),
+      decider,
+      injectionGuard: new InjectionGuardWithBackup(
+        new HttpInjectionGuard({
+          url: GROQ_URL,
+          apiKey: GROQ_API_KEY,
+          model: INJECTION_GUARD_MODEL,
+        }),
+        decider,
+        logger,
+      ),
     };
   }
   logger.warn('Falta configurar los modelos: el bot responde siempre un texto de prueba');
