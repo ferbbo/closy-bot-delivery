@@ -22,10 +22,10 @@ Archivos: `src/modules/agent/loop/`; en `src/platform/ai/`, lo que no es `transc
 
 Ruta: en línea, sin motivo para delegar la escritura. Riesgo: punto 2 (guardas), que pide un verificador independiente al final.
 
-- [ ] **T1** (S1, S4, S8): modelo, decisor y guarda de inyección por HTTP, con su respaldo.
-- [ ] **T2** (S3, S5, S6): guarda de salida.
-- [ ] **T3** (S2, S4, S6, S7): bucle del agente e instrucciones.
-- [ ] **T4**: documentos, decisiones y casillas.
+- [x] **T1** (S1, S4, S8): modelo, decisor y guarda de inyección por HTTP, con su respaldo. Commit `e4604c6`.
+- [x] **T2** (S3, S5, S6): guarda de salida. Commits `05d6775` y `3ad82ac`.
+- [x] **T3** (S2, S4, S6, S7): bucle del agente e instrucciones. Commit `f182ce3`.
+- [x] **T4**: documentos, decisiones y casillas. Commit `2bb3a33`.
 
 ## Log
 
@@ -44,3 +44,16 @@ Ruta: en línea, sin motivo para delegar la escritura. Riesgo: punto 2 (guardas)
 ### L2 · 2026-12-27T22:07Z
 
 Carril A toma la funcionalidad.
+
+### L3 · Cómo se construyó
+
+- Prueba primero en la guarda de salida, el bucle y las correcciones: RED con la suite sin el código, y 37 pruebas en rojo antes de corregir lo del verificador. En los proveedores de T1 no hubo RED: el código y sus pruebas se escribieron juntos.
+- 32 líneas rotas a propósito: la primera pasada dejó vivas dos, y se agregaron sus pruebas.
+- Se leyó la documentación actual de Groq y OpenRouter. Ninguna prueba llama a los proveedores: falta comprobarlo con una clave real, antes del piloto. Lo que más conviene mirar es la respuesta de Llama Prompt Guard, que Groq no documenta (D-122), y que quede algún proveedor en OpenRouter con `data_collection: deny` (D-121).
+- La documentación del proveedor muestra que gpt-oss gasta en razonar del mismo tope de tokens. Con los 300 de `MODEL_OUTPUT_TOKENS` podía quedarse sin respuesta: de ahí D-120.
+
+Para quien sigue:
+
+- **M4.3.** Lo que devuelve una herramienta autoriza a decir sus cifras y enlaces, también si vienen de una nota del cliente. Conviene no repetir en `content` más texto suyo que el necesario. `TOOL_LIMIT_MS` lo aplica cada herramienta: el bucle solo revisa, entre una y otra, que al turno le quede tiempo.
+- **M4.4.** `ModelAgent` está en `modules/agent/loop/model-agent.ts`, y pide `LanguageModel`, `AgentTools` y `AppLogger`. Una cantidad que solo dijo el cliente («¿quieres 2 hamburguesas?») se corrige antes de salir: si en las conversaciones pasa mucho, se ajustan las instrucciones.
+- Si las notas de voz consumen el turno, el agente devuelve `failed` y la conversación pasa a una persona (D-106), como anotó M2.2.
