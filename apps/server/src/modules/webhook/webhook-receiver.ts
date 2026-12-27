@@ -4,7 +4,7 @@ import { Database } from '../../platform/database/database.js';
 import { AppLogger } from '../../platform/logging/app-logger.js';
 import { Outbox } from '../outbox/outbox.js';
 import { MessageInbox } from './message-inbox.js';
-import type { NumberEvents, SkipReason, WebhookEvents } from './webhook-payload.js';
+import type { InboundMessage, NumberEvents, SkipReason, WebhookEvents } from './webhook-payload.js';
 
 /** Each message and each status goes in its own transaction: one that fails does not undo others. */
 @Injectable()
@@ -28,27 +28,34 @@ export class WebhookReceiver {
         count: unreadable,
       });
     }
+    const waiting = new Set<string>();
     let complete = true;
     for (const event of numbers) {
       // One at a time, in the order of Meta: it is also the order of the conversation.
-      complete = (await this.receiveOne(event)) && complete;
+      complete = (await this.receiveOne(event, waiting)) && complete;
     }
     return complete ? 'complete' : 'incomplete';
   }
 
-  private async receiveOne(event: NumberEvents): Promise<boolean> {
+  /**
+   * `waiting` has the customers with a message that failed in this webhook. Their next ones also
+   * wait for Meta to repeat them: the bot must not answer the second one without the first.
+   */
+  private async receiveOne(event: NumberEvents, waiting: Set<string>): Promise<boolean> {
+    const customerOf = ({ phone }: InboundMessage) => `${event.phoneNumberId} ${phone}`;
     let restaurantId: string | undefined;
     const found = await this.attempt(undefined, async () => {
       restaurantId = await this.database.findRestaurantByPhoneNumberId(event.phoneNumberId);
     });
     if (!found) {
+      event.messages.forEach((message) => waiting.add(customerOf(message)));
       return false;
     }
     if (restaurantId === undefined) {
       // Repeating it would not help: no restaurant can keep it.
       this.logger.error('Llegó un webhook para un número que no es de ningún restaurante', {
         reason: 'unknown_number',
-        count: event.messages.length,
+        count: event.messages.length + event.statuses.length + event.skipped.length,
       });
       return true;
     }
@@ -57,10 +64,18 @@ export class WebhookReceiver {
 
     let complete = true;
     for (const message of event.messages) {
-      const stored = await this.attempt(inRestaurant, () =>
-        this.database.withRestaurant(inRestaurant, (context) => this.inbox.store(context, message)),
-      );
-      complete = stored && complete;
+      const customer = customerOf(message);
+      const stored =
+        !waiting.has(customer) &&
+        (await this.attempt(inRestaurant, () =>
+          this.database.withRestaurant(inRestaurant, (context) =>
+            this.inbox.store(context, message),
+          ),
+        ));
+      if (!stored) {
+        waiting.add(customer);
+        complete = false;
+      }
     }
     for (const status of event.statuses) {
       const recorded = await this.attempt(inRestaurant, () =>

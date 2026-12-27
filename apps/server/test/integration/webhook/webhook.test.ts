@@ -380,7 +380,16 @@ describe('webhook of WhatsApp', () => {
 
     it('accepts and reports a message for a number of nobody', async () => {
       expect((await post(textMessage('Hola', { to: 'unknown-number' }))).status).toBe(200);
-      expect(logs).toMatchObject([{ level: 'error', reason: 'unknown_number' }]);
+      expect(logs).toMatchObject([{ level: 'error', reason: 'unknown_number', count: 1 }]);
+    });
+
+    it('counts the delivery statuses of a number of nobody', async () => {
+      const status = { messageId: 'wamid.1', status: 'read', to: phone, at: START } as const;
+
+      expect((await post(deliveryStatus({ ...status, phoneNumberId: 'unknown' }))).status).toBe(
+        200,
+      );
+      expect(logs).toMatchObject([{ level: 'error', reason: 'unknown_number', count: 1 }]);
     });
 
     it('accepts and reports what it cannot read', async () => {
@@ -402,19 +411,27 @@ describe('webhook of WhatsApp', () => {
       ]);
     });
 
-    it('asks Meta to repeat what could not be stored, without losing the rest', async () => {
+    it('asks Meta to repeat what could not be stored, without losing or crossing the rest', async () => {
+      const fromAnother = inboundMessage({
+        from: `${phone}9`,
+        at: START,
+        phoneNumberId,
+        content: { type: 'text', text: { body: 'De otro cliente' } },
+      });
       const webhook = textMessage('Este falla');
-      webhook.entry.push(...textMessage('Este entra').entry);
+      webhook.entry.push(...textMessage('Y este va después').entry, ...fromAnother.entry);
       const refuseOne = "IF NEW.text = 'Este falla' THEN RAISE EXCEPTION 'refused'; END IF";
       await refuseMessages(refuseOne, async () => {
         expect((await post(webhook)).status).toBe(503);
-        expect(await rows('messages')).toMatchObject([{ text: 'Este entra' }]);
+        // The bot must not answer the second one of a customer without the first.
+        expect(await rows('messages')).toMatchObject([{ text: 'De otro cliente' }]);
       });
 
       expect((await post(webhook)).status).toBe(200);
       expect(await rows('messages')).toMatchObject([
-        { text: 'Este entra' },
+        { text: 'De otro cliente' },
         { text: 'Este falla' },
+        { text: 'Y este va después' },
       ]);
     });
 
