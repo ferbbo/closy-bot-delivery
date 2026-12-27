@@ -5,7 +5,35 @@ Rama: `claude/m6-2-pagos`. Entrega: `single-pr`. Pruebas: Jest (`pnpm test`, `pn
 
 ## Specs
 
-Se completan antes del primer cambio de código.
+Contrato interno, copiado literalmente de `docs/plan.md`, `docs/producto.md`, `docs/pruebas.md`, `docs/contratos/lote-2.md`, `docs/modelo-de-datos.md` y `src/modules/orders/payments.ts`:
+
+- **S1.** «Estado del pago, comprobante y marca de pagado»
+- **S2.** «Pago anticipado, que retiene el pedido y lo aprueba al pagarse (D-22)»
+- **S3.** F-25: «Puede llegar antes o después de la entrega. La imagen se guarda unida al pedido sin pagar más reciente del cliente (si tiene varios, el encargado elige) y el bot acusa recibo. El encargado la ve junto al pedido y desde ahí lo marca pagado; el bot nunca lo da por recibido»
+- **S4.** T-24: «El comprobante se une al pedido sin pagar más reciente, también después de entregar; no cambia el estado del pedido ni lo da por pagado»
+- **S5.** F-28: «El pago es un estado aparte (pendiente, comprobante recibido, pagado) y se marca en cualquier momento, también después de entregar. El encargado elige el medio con que se pagó, y queda quién y cuándo. La vista «Por cobrar» lista los entregados sin pagar. Si el restaurante exige pago anticipado (por defecto no), el pedido espera por aprobar hasta el pago»
+- **S6.** T-39: «Marcar pagado dos veces, también en paralelo, registra un solo pago con quién, cuándo y medio»
+- **S7.** T-41: «Con pago anticipado exigido, el pedido no llega a cocina hasta el pago, y marcarlo pagado lo aprueba salvo que supere $300.000; por defecto no se exige»
+- **S8.** T-36: «No se genera un enlace a un archivo de otro restaurante»
+- **S9.** ««Solo transferencia» incluye Nequi, y un cliente es nuevo hasta que se le entrega un pedido (D-79). Para validar un comprobante lee el mensaje de `messages`, sin cambiarlo.»
+- **S10.** «Es un cambio condicional (`WHERE payment_status <> 'paid'`): el segundo clic no registra nada.» «Un comprobante que llega con el pedido ya pagado no lo devuelve a `receipt_received`.»
+- **S11.** «Siempre la conversación, después el pedido y al final la comanda.»
+- **S12.** «Same rules as `Orders`: the transaction it receives, the conversation locked before the order, a row in the history and a single alert for each change.»
+- **S13.** «The panel chooses another order for a receipt. The unpaid one that had it goes back to pending; a paid one keeps it, because one transfer may pay two orders.»
+- **S14.** «A link to the image that expires. Null if the order has no receipt, if its file is not stored, or if any of them is of another restaurant (T-36).»
+- **S15.** «La versión falsa ya la pasa; la real la corre contra Postgres, desde `test/integration/<módulo>/`.» Aparte de la serie se prueba «que todo se deshace con la transacción, el texto exacto de los mensajes, los registros y los cruces que solo ocurren con el outbox real».
+- **S16.** «La línea «Estado del repositorio» de `AGENTS.md` la actualiza M6.2, que cierra el lote.»
+- **S17.** Pendiente de la revisión de M6.1 (su L8): «Al cancelar el cliente, `transition` usa el destino que trae la petición sin compararlo con la tabla. […] conviene comprobarlo también en el código.»
+
+Archivos: `src/modules/orders/` (sin `orders.ts`, `payments.ts` ni sus versiones falsas) y `test/integration/payments/`. Decisiones: D-95 a D-99.
+
+## Tasks
+
+Ruta: en línea, sin motivo para delegar. Riesgo: punto 4 (dos personas, o una persona y un turno, cambian el mismo pago a la vez).
+
+- [ ] **T1** (S2, S7, S9, S17): la política de pago anticipado al crear el pedido, y la tabla comprobada en el único sitio que cambia el estado.
+- [ ] **T2** (S1, S3 a S15): `PostgresPayments`, conectado al módulo, con su contrato y sus cruces contra Postgres.
+- [ ] **T3** (S16): documentos, decisiones y casillas.
 
 ## Log
 
