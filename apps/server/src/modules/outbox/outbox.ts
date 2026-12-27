@@ -1,11 +1,12 @@
 import { z } from 'zod';
 
+import { MESSAGE_TEXT_LIMIT } from '../../platform/config/limits.js';
 import type { RestaurantContext } from '../../platform/database/database.js';
 import type { OrderStatus } from '../../platform/database/generated/enums.js';
 import { SafeError } from '../../platform/logging/safe-error.js';
 
 /** Meta refuses a text without content or longer than this. */
-export const messageTextSchema = z.string().max(4_096).regex(/\S/);
+export const messageTextSchema = z.string().max(MESSAGE_TEXT_LIMIT).regex(/\S/);
 
 /** The answer of a turn, with the tokens it used. A turn has only one: a second is not written. */
 export interface TurnOrigin {

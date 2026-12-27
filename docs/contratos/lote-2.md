@@ -52,7 +52,7 @@ Cada contrato tiene su serie en `test/support/contracts/`: `describeEscalationCo
 
 Para armar los datos están `createStaffUser` y `configureRestaurant` en `fixtures.ts`, y `loadCatalog` en `catalog.ts`, los dos en `test/integration/support/`. `createConversation` recibe el teléfono: dos clientes del mismo restaurante necesitan uno distinto.
 
-La serie cubre lo que ven los demás módulos. Cada funcionalidad agrega sus pruebas, y estas no están en la serie: que todo se deshace con la transacción, el texto exacto de los mensajes y los cruces que solo ocurren con el outbox real.
+La serie cubre lo que ven los demás módulos. Cada funcionalidad agrega sus pruebas, y estas no están en la serie: que todo se deshace con la transacción, el texto exacto de los mensajes los registros y los cruces que solo ocurren con el outbox real.
 
 ## Para cada una
 
@@ -75,6 +75,7 @@ La serie cubre lo que ven los demás módulos. Cada funcionalidad agrega sus pru
 
 - **C3.** Al devolver una conversación queda un turno pendiente. Los mensajes que atendió la persona siguen sin turno: el siguiente debe responder solo lo que llegó después del último mensaje enviado, y callar si no hay nada.
 - **C3.** Falta decidir quién descarga la imagen del comprobante al bucket. Sin ese archivo, `receiptUrl` devuelve `null`.
+- **C3.** M5 prueba su carrito con `FakeOrders`, porque avanza a la vez que M6.1. El carrito y los pedidos reales se juntan por primera vez en este lote: confirmar dos veces en paralelo y deshacer la confirmación completa se demuestran aquí.
 - **C3.** El carrito no mira el horario. No tomar pedidos con el local cerrado (P-09) es de las guardas de entrada.
 - **C4.** Los botones de un pedido salen de `staffMoves`. El motivo de cancelar o rechazar es obligatorio y el cliente lo lee: el campo debe decirlo (D-77).
 - **C4.** Un pedido cancelado conserva su comanda: la pantalla de cocina debe mostrar el estado del pedido y retirarla.

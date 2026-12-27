@@ -21,6 +21,9 @@ export const TURN_GROUPING_MS = 3_000;
 /** …but never later than this after the first one. */
 export const TURN_GROUPING_LIMIT_MS = 10_000;
 
+/** Characters that Meta admits in a text message. */
+export const MESSAGE_TEXT_LIMIT = 4_096;
+
 /** Time Meta has to answer when a message is sent. */
 export const WHATSAPP_SEND_LIMIT_MS = 10_000;
 

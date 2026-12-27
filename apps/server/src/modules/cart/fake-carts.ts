@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
+import { MESSAGE_TEXT_LIMIT } from '../../platform/config/limits.js';
 import type { RestaurantContext } from '../../platform/database/database.js';
 import type { PaymentMethod } from '../../platform/database/generated/enums.js';
 import { formatPesos } from '../../platform/text/pesos.js';
@@ -19,6 +20,7 @@ import {
   Carts,
   type CartView,
   type ChangeOutcome,
+  type CheckoutProblem,
   type DeliveryOutcome,
   type EditOutcome,
   type OrderSummary,
@@ -45,8 +47,6 @@ const DEFAULTS: FakeCartSettings = {
   maxQuantityPerItem: 20,
   maxItemsPerOrder: 50,
 };
-
-const LONGEST_MESSAGE = 4_096;
 
 type AddOrUpdate = Omit<CartItem, 'id'>;
 
@@ -245,7 +245,6 @@ export class FakeCarts extends Carts {
     { customerId, turn }: { customerId: string; turn: TurnOrigin },
   ): Promise<PlaceOutcome> {
     const reviewed = await this.review(context, cart);
-    // From here to the change of the order nothing waits, so of two at once only one passes.
     const stored = this.stored.get(cart.id);
     if (stored && !stored.open) {
       const order = await this.orders.getByCart(context, cart.id);
@@ -256,6 +255,7 @@ export class FakeCarts extends Carts {
     if (reviewed.outcome !== 'ready') {
       return reviewed;
     }
+    // Closed before waiting for the order: of two at once, the second one finds it closed.
     if (stored) {
       stored.open = false;
     }
@@ -280,6 +280,10 @@ export class FakeCarts extends Carts {
       case 'modified':
         return { outcome: 'placed', order: result.order };
       case 'blocked':
+        // In Postgres, undoing the transaction leaves it open again.
+        if (stored) {
+          stored.open = true;
+        }
         return { outcome: 'order_blocked', reason: result.reason };
       case 'not_found':
         throw new Error('El pedido que cambia este carrito no es de ese cliente');
@@ -320,10 +324,7 @@ export class FakeCarts extends Carts {
   private async checkout(
     context: RestaurantContext,
     cart: Cart,
-  ): Promise<
-    | { outcome: 'ready'; summary: OrderSummary; fingerprint: string }
-    | Exclude<ReviewOutcome, { outcome: 'ready' | 'summary_outdated' }>
-  > {
+  ): Promise<{ outcome: 'ready'; summary: OrderSummary; fingerprint: string } | CheckoutProblem> {
     if (cart.items.length === 0) {
       return { outcome: 'empty' };
     }
@@ -390,6 +391,7 @@ export class FakeCarts extends Carts {
     return items.map(({ id, productId, modifierIds, quantity, notes }) => {
       const product = products.find((candidate) => candidate.id === productId);
       if (!product) {
+        // Nobody deletes one: what leaves the menu is sold out (D-55).
         throw new Error('Un plato del carrito ya no está en el catálogo');
       }
       const chosen = modifiersOf(product).filter((modifier) => modifierIds.includes(modifier.id));
@@ -482,5 +484,5 @@ function textOf({ content, total }: Omit<OrderSummary, 'text'>): string {
       `Total: ${formatPesos(total)}`,
     ].join('\n');
   const complete = write(true);
-  return complete.length <= LONGEST_MESSAGE ? complete : write(false);
+  return complete.length <= MESSAGE_TEXT_LIMIT ? complete : write(false);
 }

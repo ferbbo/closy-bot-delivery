@@ -7,6 +7,7 @@ import type { Catalog, DeliveryAddress } from '../../../src/modules/catalog/cata
 import type { CatalogData } from '../../../src/modules/catalog/fake-catalog.js';
 import type { FakeOrders } from '../../../src/modules/orders/fake-orders.js';
 import type { Order } from '../../../src/modules/orders/orders.js';
+import { MESSAGE_TEXT_LIMIT } from '../../../src/platform/config/limits.js';
 import type { RestaurantContext } from '../../../src/platform/database/database.js';
 import type { PaymentMethod } from '../../../src/platform/database/generated/enums.js';
 import { type ExampleCatalog, exampleCatalog } from './example-catalog.js';
@@ -446,7 +447,7 @@ export function describeCartsContract(name: string, create: () => Promise<CartsH
 
         const text = result.outcome === 'ready' ? result.summary.text : '';
         expect(text).toContain('Total');
-        expect(text.length).toBeLessThanOrEqual(4_096);
+        expect(text.length).toBeLessThanOrEqual(MESSAGE_TEXT_LIMIT);
       });
     });
 
