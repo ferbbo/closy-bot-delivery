@@ -31,7 +31,7 @@ Archivos: `src/modules/orders/` (sin `orders.ts`, `payments.ts` ni sus versiones
 
 Ruta: en línea, sin motivo para delegar. Riesgo: punto 4 (dos personas, o una persona y un turno, cambian el mismo pedido a la vez).
 
-- [ ] **T1** (S1 a S17): `PostgresOrders`, conectado al módulo, con su contrato y sus cruces contra Postgres, la tabla de transiciones, los textos y los documentos.
+- [x] **T1** (S1 a S17): `PostgresOrders`, conectado al módulo, con su contrato y sus cruces contra Postgres, la tabla de transiciones, los textos y los documentos. Sin RED observado (L6). GREEN: 110 pruebas unitarias del módulo y 91 de integración. Commits `28dde60`, `1743d2c`, `73dbb44` y `c7bcd42`.
 
 ## Log
 
@@ -68,3 +68,7 @@ Ruta: en línea, sin motivo para delegar. Riesgo: punto 4 (dos personas, o una p
   - **C3:** la conversación y el cliente salen siempre de la conversación reservada. `orders` no puede comprobar que van juntos, porque no lee esa tabla.
   - **C4:** el panel valida en su frontera el identificador del pedido. Aquí uno mal formado da un error de Postgres.
   - El registro se escribe antes de confirmar la transacción: si se deshace, la línea queda. Es lo mismo que en M4.1. Los pedidos se cuentan en la base, no en los registros.
+- **L8.** RDD. El tramo completo desde `main` hasta `c7bcd42` se evaluó alto, por el punto 4, y se revisó junto: `review-95200f4289d2360b`, con los revisores de riesgo, resiliencia y fiabilidad. Aprobada y confirmada, con 2 observaciones sin bloqueo. Revisado hasta `c7bcd42`. Después solo cambia este documento.
+  - Al cancelar el cliente, `transition` usa el destino que trae la petición sin compararlo con la tabla. El tipo del contrato solo admite `cancelled`, así que hoy no se puede llegar a otro. Para M6.2, que edita este archivo: conviene comprobarlo también en el código.
+  - La hora del último cambio viaja como texto y podría correrse sin zona horaria. No aplica: la columna es `timestamptz` y el texto lleva su diferencia horaria. Se comprobó con la sesión en hora de Bogotá, y el contrato la compara con el reloj.
+- **L9.** Cierre sobre `c7bcd42`, con `main` al día: lint, tipos y compilación pasan; 615 pruebas unitarias y 505 de integración. La CI y la fusión se ven en el pull request.
