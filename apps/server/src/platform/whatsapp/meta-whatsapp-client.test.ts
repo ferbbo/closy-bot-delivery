@@ -3,13 +3,14 @@ import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 import { FakeGraphApi } from '../../../test/support/meta/fake-graph-api.js';
 import type { ExternalFailure } from '../external/external-result.js';
 import { MetaWhatsAppClient } from './meta-whatsapp-client.js';
+import type { WhatsAppClient } from './whatsapp-client.js';
 
 const TOKEN = 'fake-token';
 
 describe('MetaWhatsAppClient', () => {
   let graph: FakeGraphApi;
   let url: string;
-  let client: MetaWhatsAppClient;
+  let client: WhatsAppClient;
 
   beforeEach(async () => {
     graph = new FakeGraphApi({ accessToken: TOKEN });

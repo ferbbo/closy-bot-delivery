@@ -26,10 +26,10 @@ Supuesto: descargar archivos de Meta es de M2.2 («Descarga, bucket, transcripci
 
 Ruta: en línea, sin motivo para delegar. Riesgo: punto 2 (credencial de Meta) y punto 4 (varios emisores a la vez).
 
-- [ ] **T1** (S7, S9, S10): cliente real de Meta y sello del token.
-- [ ] **T2** (S1, S3, S8): `PostgresOutbox`, encolar y estados de entrega.
-- [ ] **T3** (S2 a S7): cola, emisor y despachador en el `worker`.
-- [ ] **T4**: documentos, decisiones y casillas.
+- [x] **T1** (S7, S9, S10): cliente real de Meta y sello del token. RED: dos suites sin sus módulos. GREEN: 33 pruebas nuevas. Commit `5c2b565`; un error de tipos de su prueba se corrige en el siguiente.
+- [x] **T2** (S1, S3, S8): `PostgresOutbox`, encolar y estados de entrega.
+- [x] **T3** (S2 a S7): cola, emisor y despachador en el `worker`. T2 y T3 van en un commit: 51 pruebas de integración. Las pruebas se escribieron antes que el código, pero su primera corrida fue ya con él: en vez de un RED, 11 mutantes en una copia, y las pruebas detectan los 11.
+- [x] **T4**: documentos, decisiones y casillas, en el mismo commit.
 
 ## Log
 
@@ -50,3 +50,6 @@ Ruta: en línea, sin motivo para delegar. Riesgo: punto 2 (credencial de Meta) y
   > **Cubre** F-19. **Pruebas** T-27, T-28.
 
 - **L2.** Carril A toma la funcionalidad, 2026-12-27 08:07 UTC.
+- **L3.** De Closy se trae la forma de la petición a Meta y el formato del token sellado. No se trae: decidir solo por el estado HTTP, aceptar tokens sin cifrar, ni el envío de a uno cada 10 segundos.
+- **L4.** Códigos de Meta tomados de su documentación oficial, leída el 2026-12-27. Recomienda decidir por el código y no por el estado HTTP (D-65).
+- **L5.** `FakeWhatsAppClient` numeraba sus mensajes desde 1. Al reiniciar el `worker` en local, el mismo identificador chocaría con el guardado: ahora son únicos.

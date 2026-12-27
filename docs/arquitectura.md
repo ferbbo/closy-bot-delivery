@@ -127,15 +127,17 @@ El restaurante sale del identificador del número que recibió el mensaje. Los p
 
 ## Cola de salida: outbox
 
-1. Se escribe en la misma transacción del turno o del cambio de estado.
-2. El emisor toma el más antiguo de cada conversación, para no cruzar el orden.
+1. Se escribe en la misma transacción del turno o del cambio de estado. Encolar bloquea la fila de la conversación: el orden de la cola es el de las transacciones.
+2. El emisor toma el más antiguo de cada conversación, para no cruzar el orden. Lo reserva 30 segundos y cierra la transacción (D-66).
 3. Envía a Meta, una llamada por mensaje, con límite de 10 segundos.
 4. Marca enviado y guarda el id que devuelve Meta.
 5. El webhook de estado marca entregado o fallido. El estado solo avanza: uno repetido o atrasado no pisa uno más nuevo.
 
-- **Reintentos:** ante un 429, un 5xx o silencio, a los 2 s, 10 s, 1 min y 5 min. Tras el quinto intento queda fallido y suena una alerta en el panel.
-- **Errores definitivos:** número inválido o ventana de 24 horas vencida. Fallido de inmediato, sin reintentos.
+- **Reintentos:** ante un 429, un 5xx o silencio, a los 2 s, 10 s, 1 min y 5 min, contados desde la respuesta. Tras el quinto intento queda fallido y suena una alerta en el panel. Mientras tanto, los siguientes de esa conversación esperan.
+- **Errores definitivos:** número inválido, ventana de 24 horas vencida o cualquier otro rechazo de Meta, y un restaurante sin un token que se pueda abrir. Fallido de inmediato, sin reintentos y con alerta. El código de Meta manda sobre el estado HTTP (D-65).
 - **Duplicados:** la clave única impide escribir dos veces el mismo mensaje. Si el proceso cae entre enviar y marcar, el envío puede repetirse; ese riesgo se acepta en la fase 1.
+- **Caídas:** la reserva vence y otro emisor toma el mensaje. Cuenta como un intento: tras cinco cortados, queda fallido y alerta.
+- **Un estado que llega antes de marcar el envío** se rechaza y Meta lo repite, para no perder un fallo (D-67).
 
 Los mensajes del encargado y los avisos de pedido salen por esta misma tabla.
 
@@ -169,7 +171,7 @@ Tres capas, de la más débil a la más fuerte (D-19):
 2. **Modelo de datos.** Claves foráneas compuestas con el restaurante.
 3. **Postgres.** Seguridad a nivel de fila: cada transacción declara su restaurante. Si `DATABASE_URL` usa un rol que se salta las políticas, el proceso no arranca. El detalle está en [modelo-de-datos.md](modelo-de-datos.md).
 
-Los archivos van en el bucket bajo `restaurantes/{id}/`, con enlaces firmados que solo se generan para el restaurante de la sesión. El token de Meta se guarda cifrado por restaurante. Un tope de turnos por restaurante evita que el pico de uno haga esperar a los demás.
+Los archivos van en el bucket bajo `restaurantes/{id}/`, con enlaces firmados que solo se generan para el restaurante de la sesión. El token de Meta se guarda cifrado por restaurante, y el de uno no abre en la fila de otro (D-68). Un tope de turnos por restaurante evita que el pico de uno haga esperar a los demás.
 
 ## Alertas en vivo
 
@@ -197,6 +199,9 @@ Son valores iniciales, se nombran en un solo lugar de la configuración y se aju
 | Tiempo límite: llamada al modelo | 20 s |
 | Tiempo límite: herramienta sobre Postgres | 2 s |
 | Tiempo límite: envío a Meta | 10 s |
+| Envíos a Meta en paralelo · mirar el outbox vacío | 8, cada uno de otra conversación · 0,5 s |
+| Reserva de un mensaje mientras se envía | 30 s |
+| Pausa del emisor si Postgres no responde | 5 s |
 | Postgres: abrir una conexión · una consulta | 5 s · 5 s |
 | Postgres: esperar una fila o el turno para tomar trabajo | 2 s |
 | Postgres: transacción sin actividad, por un proceso caído | 10 s; luego suelta sus bloqueos |
@@ -207,6 +212,8 @@ Cada uno está detrás de una clase abstracta de `platform/`, que también sirve
 
 - Reciben `timeoutMs`, lo que queda del turno o del envío. Si no queda tiempo, fallan sin llamar.
 - No lanzan excepciones por un fallo esperado: devuelven un `ExternalResult`.
+
+Fuera de producción, si falta algo de la configuración de WhatsApp el `worker` avisa y simula los envíos (D-69).
 
 | Fallo | Qué pasó | ¿Sirve repetir? |
 | --- | --- | --- |

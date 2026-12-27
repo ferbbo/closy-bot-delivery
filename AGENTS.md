@@ -2,7 +2,7 @@
 
 Bot de WhatsApp con IA que toma pedidos a domicilio para un restaurante, más el panel web donde los encargados los atienden. Este archivo vale para cualquier agente de código.
 
-**Estado del repositorio:** espacio de trabajo, arranques `api` y `worker`, configuración validada, CI, base de datos con separación entre restaurantes, reloj, registros y las interfaces de los servicios externos con sus versiones falsas. Los módulos `webhook`, `catalog`, `kitchen` y `outbox` tienen contrato y versión falsa (`docs/contratos/lote-1.md`); `webhook`, `catalog` y `kitchen` ya están implementados y `outbox` llega con el lote 1. El siguiente paso es la primera funcionalidad disponible de `docs/plan.md`. Actualiza esta línea cuando deje de ser cierta.
+**Estado del repositorio:** espacio de trabajo, arranques `api` y `worker`, configuración validada, CI, base de datos con separación entre restaurantes, reloj, registros y las interfaces de los servicios externos con sus versiones falsas. Los módulos `webhook`, `catalog`, `kitchen` y `outbox` están implementados, con su contrato y su versión falsa (`docs/contratos/lote-1.md`): el `worker` ya envía lo que haya en el outbox. El siguiente paso es la primera funcionalidad disponible de `docs/plan.md`. Actualiza esta línea cuando deje de ser cierta.
 
 ## Qué leer según la tarea
 

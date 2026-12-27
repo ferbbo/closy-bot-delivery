@@ -263,9 +263,9 @@ El agente es la versión falsa del contrato, con respuesta fija.
 
 ### M8 · Emisor del outbox
 
-- [ ] Encolar con clave de idempotencia dentro de la transacción que recibe
-- [ ] Envío en orden, con reintentos y errores definitivos
-- [ ] Estados de entrega y alertas de fallo
+- [x] Encolar con clave de idempotencia dentro de la transacción que recibe
+- [x] Envío en orden, con reintentos y errores definitivos
+- [x] Estados de entrega y alertas de fallo
 
 **Cubre** F-19. **Pruebas** T-27, T-28.
 

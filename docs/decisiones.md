@@ -4,7 +4,7 @@ Registro corto de lo decidido, lo propuesto y lo que falta. Una decisión se cam
 
 ## Aceptadas
 
-D-01 a D-08, D-14, D-17 y D-18 vienen de la especificación y del lienzo de arquitectura. D-09 a D-25 se aprobaron el 26 de diciembre de 2026. D-26 a D-31 las tomó M0.1; D-32 a D-37, M0.2; D-38 a D-41, M0.3; D-42 a D-45, C1; D-50 a D-52, M1; y D-60 a D-62, M7: son fáciles de revertir y ferbbo no las ha revisado.
+D-01 a D-08, D-14, D-17 y D-18 vienen de la especificación y del lienzo de arquitectura. D-09 a D-25 se aprobaron el 26 de diciembre de 2026. D-26 a D-31 las tomó M0.1; D-32 a D-37, M0.2; D-38 a D-41, M0.3; D-42 a D-45, C1; D-50 a D-52, M1; D-60 a D-62, M7; y D-65 a D-69, M8: son fáciles de revertir y ferbbo no las ha revisado.
 
 | ID | Decisión | Motivo |
 | --- | --- | --- |
@@ -63,6 +63,11 @@ D-01 a D-08, D-14, D-17 y D-18 vienen de la especificación y del lienzo de arqu
 | D-60 | `kitchen` guarda la comanda y garantiza que sea una sola; el destino solo la entrega, dentro de la misma transacción. Hay un único destino conectado, el panel, que avisa con `PanelAlerts` | Cambiar de destino no repite la idempotencia. Si el destino falla se deshace todo: un pedido no queda confirmado sin su comanda. Un POS tendrá que dejar el envío escrito y hacerlo después, porque no se llama a un servicio externo con la transacción abierta |
 | D-61 | Al modificar el pedido, la comanda conserva quién la vio y cuándo. El cambio está sin ver si «actualizada en» es posterior a «vista en» | No se pierde el dato y no hace falta otra columna. La alternativa, borrar la vista, haría pasar un cambio por una comanda nueva. Para C4: marcar como vista debe decir qué versión mostró el panel (su «actualizada en»), porque un cambio que se cruza con la marca puede quedar con una hora anterior |
 | D-62 | Quien cambia un pedido escribe primero su fila y después llama a `kitchen` | Así publicar y modificar el mismo pedido van en fila. Sin ese orden, una modificación que se cruza con la publicación no encuentra la comanda y no avisa |
+| D-65 | El código de error de Meta decide si un envío se repite; el estado HTTP, solo si el código no está en la lista de `meta-whatsapp-client.ts` | Meta lo recomienda: un límite puede llegar con un 400 y un rechazo con un 500. Un código desconocido con 5xx se reintenta; con 4xx, no |
+| D-66 | Tomar un mensaje suma un intento y mueve el próximo 30 s: esa es la reserva. Un envío aceptado cuenta aunque su reserva haya vencido; un fallo, solo si sigue siendo suya. Cinco intentos cortados dejan el mensaje fallido, con alerta | No pide otra columna. La alternativa, un identificador de reserva como el de los turnos, da lo mismo con una migración |
+| D-67 | Un estado de entrega desconocido que llega mientras el restaurante tiene un envío en curso se rechaza: el webhook responde 503 y Meta lo repite | El estado puede llegar antes de que guardemos el id del mensaje, y si es un fallo nadie se enteraría. Costo: algún 503 de más, también por mensajes que no son nuestros |
+| D-68 | El token de Meta se sella con AES-256-GCM, atado a su restaurante. La clave sale de `CREDENTIALS_ENCRYPTION_KEY`, con cualquier largo. `AccessTokenVault` sella y abre | Mover un token a la fila de otro restaurante no sirve. Cambiar la clave obliga a sellar de nuevo todos los tokens; aceptar dos claves a la vez puede agregarse después |
+| D-69 | Fuera de producción, sin toda la configuración de WhatsApp, el `worker` usa la versión falsa del cliente y lo dice al arrancar. Descargar archivos falla hasta que M2.2 lo escriba | En local se puede recorrer el flujo sin Meta (D-30). En producción no puede pasar: sin esas variables el proceso no arranca |
 
 ## Propuestas
 

@@ -16,7 +16,7 @@ Quince tablas de Postgres en cuatro áreas. El modelo se aprobó el 26 de diciem
 
 | Tabla | Qué guarda | Campos clave |
 | --- | --- | --- |
-| `restaurants` | El local y su configuración | Nombre, número de WhatsApp, identificador del número en Meta, token de Meta cifrado, horario, medios de pago, umbral de confirmación manual, pago anticipado (nunca, solo transferencia o clientes nuevos; por defecto nunca), topes de cantidad y de turnos, políticas y respuestas frecuentes |
+| `restaurants` | El local y su configuración | Nombre, número de WhatsApp, identificador del número en Meta, token de Meta cifrado (D-68), horario, medios de pago, umbral de confirmación manual, pago anticipado (nunca, solo transferencia o clientes nuevos; por defecto nunca), topes de cantidad y de turnos, políticas y respuestas frecuentes |
 | `staff_users` | Accesos del panel | Nombre, usuario, credencial cifrada, rol (encargado o dueño), activo |
 | `products` | Platos del menú | Nombre, descripción, precio, categoría, disponible |
 | `modifier_groups` | Grupos de variantes o adiciones de un plato | Plato, nombre, mínimo y máximo a elegir |
