@@ -4,6 +4,7 @@ import { recordingLogger } from '../../../test/support/recording-logger.js';
 import type { AppConfig } from '../config/app-config.js';
 import { FakeTranscriber } from './fake-ai.js';
 import { connectTranscriber } from './transcriber-connection.js';
+import { TranscriberWithBackup } from './transcriber-providers.js';
 
 const CONFIGURED: AppConfig = {
   NODE_ENV: 'development',
@@ -27,19 +28,10 @@ describe('connectTranscriber', () => {
     },
   );
 
-  it('does not use the fake one when everything is configured', async () => {
+  it('has a backup when everything is configured', () => {
     const { logger, records } = recordingLogger();
-    const transcriber = connectTranscriber(CONFIGURED, logger);
 
-    expect(transcriber).not.toBeInstanceOf(FakeTranscriber);
+    expect(connectTranscriber(CONFIGURED, logger)).toBeInstanceOf(TranscriberWithBackup);
     expect(records).toEqual([]);
-    // Until M2.2.
-    await expect(
-      transcriber.transcribe({
-        content: new Uint8Array(),
-        mimeType: 'audio/ogg',
-        timeoutMs: 1_000,
-      }),
-    ).rejects.toThrow('El transcriptor todavía no existe: lo implementa M2.2');
   });
 });
