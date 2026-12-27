@@ -44,3 +44,16 @@ Ruta: en línea, sin motivo para delegar la escritura. Riesgo: punto 2 (guardas:
 ### L2 · 2026-12-27T23:41Z
 
 Carril A toma la funcionalidad.
+
+### L3 · Cómo se construyó
+
+- Prueba primero en `TurnEffects`, en el «sí» y en las herramientas: las pruebas se escribieron antes que el código, pero la primera corrida ya fue con el código. RED solo se observó en el resumen que interrumpe una persona (D-129).
+- 28 líneas rotas a propósito: la primera pasada dejó vivas tres, y se agregaron sus pruebas.
+- De Closy se tomó la idea de las herramientas de confirmar, consultar y cancelar, no su código: allí la confirmación buscaba un «sí» en cualquier parte del texto y escribía el pedido dentro del turno.
+
+Para M4.4:
+
+- `RestaurantTools` y `CartTurnEffects` están en `modules/agent/tools/`. `RestaurantTools` pide `Database`, `Catalog`, `Carts`, `Orders`, `Decider`, `Clock` y `AppLogger`; `CartTurnEffects`, `Carts` y `Orders`.
+- El umbral de 0,9 y la pregunta al decisor no se han probado con el modelo real.
+- La marca `<cliente>` se escribe en dos sitios: `loop/model-agent.ts` y `tools/tool-views.ts`. Conviene juntarlas.
+- Un «sí» corto necesita que `history` traiga el último mensaje del bot completo, con el resumen dentro.
