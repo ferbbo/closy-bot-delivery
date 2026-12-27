@@ -64,3 +64,23 @@ De sus observaciones, corregidas: se pagaba una transcripción sin tiempo para t
 - Un audio que rechazan los dos proveedores gasta los tres intentos y pasa a una persona como `system_failure`.
 - Una nota de entre 60,94 y 61 s con paquetes de 60 ms se lee como 61 y se rechaza.
 - Un archivo de 16 MB hecho de paquetes vacíos ocupa el proceso 0,9 s.
+
+### L5 · RDD
+
+| Tramo | Riesgo | Revisión | Resultado |
+| --- | --- | --- | --- |
+| `main` a `171253c` (todos los commits de trabajo) | Medio según gentle-ai; alto por el punto 4 | `review-d35020c9109ec9cd`, las cuatro lentes | Aprobada y confirmada, 10 observaciones sin bloqueo |
+| Cierre, solo documentos | Pasivo | No necesita | |
+
+Los commits de trabajo se evaluaron como un solo tramo, no uno por uno, y la revisión los cubre a todos. Quedan anotadas, sin cambio:
+
+- Medir un audio hecho de paquetes vacíos ocupa el proceso (0,9 s con 16 MB). Alguien que envíe varios a la vez puede frenar los turnos de ese `worker`. Conviene ponerle un tope antes del piloto.
+- Si el bucket falla, el audio no se vuelve a guardar: es lo que pide el contrato, y queda un aviso en los registros.
+- El lector de OGG usa posiciones sin nombre, y no revisa que el último paquete termine ni que estén las dos cabeceras. La nota falsa de las pruebas repite sus constantes.
+- La dirección que da Meta se acepta también con `http`.
+- Una transcripción en espera no se rinde cuando vence su turno; lo sabe al llegar su lugar. La espera termina a más tardar cuando vencen los turnos que van delante.
+- Dos detalles: la regla para anotar un fallo está en dos sitios, y `keepImage` revisa el tipo dos veces.
+
+### L6 · Controles
+
+`pnpm lint`, `typecheck` y `build` pasan. `pnpm test`: 806. `pnpm test:integration`: 706. Riesgo: punto 4 (concurrencia).
