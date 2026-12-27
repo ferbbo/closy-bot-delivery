@@ -4,7 +4,7 @@ Registro corto de lo decidido, lo propuesto y lo que falta. Una decisión se cam
 
 ## Aceptadas
 
-D-01 a D-08, D-14, D-17 y D-18 vienen de la especificación y del lienzo de arquitectura. D-09 a D-25 se aprobaron el 26 de diciembre de 2026. D-26 a D-31 las tomó M0.1; D-32 a D-37, M0.2; D-38 a D-41, M0.3; y D-42 a D-45, C1: son fáciles de revertir y ferbbo no las ha revisado.
+D-01 a D-08, D-14, D-17 y D-18 vienen de la especificación y del lienzo de arquitectura. D-09 a D-25 se aprobaron el 26 de diciembre de 2026. D-26 a D-31 las tomó M0.1; D-32 a D-37, M0.2; D-38 a D-41, M0.3; D-42 a D-45, C1; y D-50 a D-52, M1: son fáciles de revertir y ferbbo no las ha revisado.
 
 | ID | Decisión | Motivo |
 | --- | --- | --- |
@@ -53,6 +53,9 @@ D-01 a D-08, D-14, D-17 y D-18 vienen de la especificación y del lienzo de arqu
 | D-43 | Quien encola un mensaje dice su origen (turno, aviso de pedido o clic del encargado), y de ahí salen el autor y la clave de idempotencia | Así ningún módulo inventa una clave ni choca con la de otro |
 | D-44 | `orders` entrega la comanda completa a `kitchen`, aunque el panel solo guarde el pedido | `kitchen` no lee las tablas de `orders`, y un POS necesitará el contenido sin tocar el ciclo de vida (D-06) |
 | D-45 | Un módulo sin implementar falla al usarse; no se reemplaza por su versión falsa al arrancar | Un mensaje guardado en memoria se perdería sin que nadie lo supiera |
+| D-50 | Con una persona al mando, el webhook guarda el mensaje pero no deja turno pendiente. Quien devuelve la conversación al bot decide si deja uno | El bot calla desde la entrada y no gasta el tope de turnos. La alternativa, marcarlo siempre, obliga al worker a tomar y descartar cada mensaje |
+| D-51 | Las reacciones, los mensajes borrados y los avisos de WhatsApp no se guardan. Lo demás que el bot no entiende, también un mensaje editado, entra como «no admitido» | Contestar un 👍 cuesta un mensaje y molesta. Un texto editado sí puede cambiar el pedido: se le pide al cliente que lo escriba de nuevo |
+| D-52 | El webhook solo devuelve error por un fallo nuestro que se puede repetir. Un número desconocido o un evento ilegible responde 200 y queda como error en los registros | Meta reenvía hasta por 7 días lo que no recibe un 200, y repetirlo no lo arregla |
 
 ## Propuestas
 
@@ -80,3 +83,4 @@ P-03, P-04, P-05 y P-14 tienen **respuesta provisional**: M0 se construye con su
 | P-12 | Si el encargado aprueba un pedido pasadas 24 h del último mensaje, la confirmación no sale como texto libre. ¿Se usa plantilla? | M8 | Error definitivo y alerta en el panel, como dice F-19 |
 | P-13 | ¿Cuánto se conservan mensajes y datos de clientes en la base? El bucket ya tiene 30 días | M10 | No borrar nada hasta decidirlo |
 | P-14 | La especificación habla de mensajes leídos, pero `outbox_messages` solo tiene pendiente, enviado, entregado y fallido. ¿Se guarda «leído»? | Nada (provisional) | Sí, como un estado más después de entregado |
+| P-15 | WhatsApp ya permite nombres de usuario: si el cliente usa uno, Meta puede ocultar su teléfono y mandar solo un identificador. El modelo exige teléfono. ¿Se atiende a esos clientes en la fase 1? | M10 | Su mensaje no entra y queda un error en los registros (`missing_phone`). Recomendado antes del piloto: guardar ese identificador y enviar con él; pide una migración y cambiar el envío |

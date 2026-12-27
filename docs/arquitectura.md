@@ -101,12 +101,18 @@ docs/
 
 1. **Llega el webhook.** Se valida la firma de Meta sobre el cuerpo crudo, antes de leer el mensaje.
 2. **Se guarda en `messages`,** único por id de Meta. Un reenvío no entra dos veces.
-3. **Se marca la conversación** con turno pendiente, procesable 3 segundos después del último mensaje y nunca más de 10 después del primero.
+3. **Se marca la conversación** con turno pendiente, procesable 3 segundos después del último mensaje y nunca más de 10 después del primero. Con una persona al mando el mensaje se guarda, pero no deja turno (D-50).
 4. **Un worker la reserva 60 segundos.** Toma la más antigua que esté libre, con `FOR UPDATE SKIP LOCKED`.
 5. **Corre el turno:** transcribe, aplica guardas y llama al agente. Sin transacción abierta.
 6. **Cierra de una vez:** carrito, pedido y respuesta al outbox en una sola transacción.
 
-El restaurante sale del identificador del número que recibió el mensaje. Los pasos 1 a 3 son una sola transacción del proceso `api`, que responde 200 en milisegundos. Si Postgres no responde, el webhook devuelve error y Meta reintenta.
+El restaurante sale del identificador del número que recibió el mensaje. Los pasos 2 y 3 son una sola transacción del proceso `api`, una por mensaje, y el webhook responde 200 en milisegundos.
+
+| Qué llega | Qué responde |
+| --- | --- |
+| Firma inválida o ausente | 401, sin guardar nada |
+| Algo que no se pudo guardar, por ejemplo porque Postgres no responde | 503: Meta lo reenvía hasta por 7 días. Lo que sí entró no se repite |
+| Un número que no es de ningún restaurante, o un evento ilegible | 200 y un error en los registros: repetirlo no lo arregla (D-52) |
 
 - **Orden.** El turno lee todos los mensajes pendientes en orden de llegada. Uno que entra mientras corre queda pendiente y dispara el turno siguiente.
 - **Reintentos.** Hasta 3 intentos con espera creciente. Al tercer fallo la conversación pasa al encargado y el cliente recibe un único aviso.
