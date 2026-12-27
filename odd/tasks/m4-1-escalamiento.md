@@ -55,3 +55,7 @@ Ruta: en línea, sin motivo para delegar. Riesgo: punto 4 (un turno, un mensaje 
   Quedan para otros lotes:
   - **C3:** si el turno ya tiene respuesta y se escala con `notice`, la conversación pasa a la persona pero el aviso no sale, por la clave del turno. Es lo que pide el contrato: un mensaje por turno.
   - **C4:** el panel valida en su frontera el identificador de la conversación. Aquí uno mal formado da un error de Postgres.
+- **L8.** RDD. `d9f48e3` y `ec666c0`: el tramo completo desde `main` se evaluó alto, por el punto 4. Se revisó junto: `review-af7fa6f262cadbce`, con los revisores de riesgo, resiliencia y fiabilidad. Aprobada y confirmada, con 2 observaciones sin bloqueo. Revisado hasta `ec666c0`. Después solo cambia este documento.
+  - El registro sale antes de confirmar la transacción: ya está en L6. Escribirlo después pide que quien abre la transacción avise al terminar, y ningún módulo tiene eso. La base y la alerta sí se deshacen: ante la duda, manda la fila.
+  - Cualquier encargado puede devolver una conversación que tomó otro. Es lo que dice el contrato («by anyone of the panel»), y el registro guarda quién lo hizo.
+- **L9.** Cierre sobre `ec666c0`, con `main` al día: lint, tipos y compilación pasan; 569 pruebas unitarias y 352 de integración. La CI y la fusión se ven en el pull request.
