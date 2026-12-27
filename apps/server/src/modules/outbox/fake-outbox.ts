@@ -65,6 +65,11 @@ export class FakeOutbox extends Outbox {
     return { ...ids, created: true };
   }
 
+  /** In memory there is nothing to wait for. */
+  lockConversation(): Promise<void> {
+    return Promise.resolve();
+  }
+
   async recordDeliveryStatus(
     context: RestaurantContext,
     update: DeliveryStatusUpdate,

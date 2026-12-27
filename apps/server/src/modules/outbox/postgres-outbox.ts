@@ -126,7 +126,7 @@ export class PostgresOutbox extends Outbox {
    * their transactions. This lock does not collide with the one that a new row of the thread puts
    * on its conversation: a stronger one would leave two such transactions waiting for each other.
    */
-  private async lockConversation(
+  async lockConversation(
     { tx, restaurantId }: RestaurantContext,
     conversationId: string,
   ): Promise<void> {
