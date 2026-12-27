@@ -26,7 +26,7 @@ Quince tablas de Postgres en cuatro áreas. El modelo se aprobó el 26 de diciem
 | `conversations` | El hilo y quién lo atiende | Modo (bot o persona), motivo, encargado asignado, último mensaje del cliente, turnos sin avanzar, turnos y tokens acumulados, turno pendiente desde (vacío si no hay), procesable desde, reserva con vencimiento, intentos del turno |
 | `messages` | Cada mensaje entrante o saliente | Id de Meta, autor (cliente, bot o encargado), tipo (texto, audio, imagen o no admitido), orden de llegada, turno que lo atendió o lo produjo, texto o transcripción, id del archivo en Meta y en el bucket, encargado que lo escribió, tokens |
 | `outbox_messages` | Mensajes por enviar | Contenido, mensaje del hilo, orden de envío, estado (pendiente, enviado, entregado, leído, fallido; «leído» es provisional, P-14), intentos, próximo intento, último error, id de Meta, clave de idempotencia |
-| `carts` | Pedido en armado | Ítems elegidos (JSON), dirección, zona, medio de pago, huella del último resumen |
+| `carts` | Pedido en armado, o cambio de uno confirmado (D-72) | Ítems elegidos (JSON), dirección, zona, medio de pago, huella del último resumen |
 | `orders` | Pedido que el cliente confirmó | Código, carrito de origen, estado, medio de pago, dirección, tarifa, subtotal, total, tomado por bot o persona, estado del pago, medio con que se pagó, pagado en y por quién, comprobante |
 | `order_items` | Líneas del pedido | Nombre y precio copiados, cantidad, adiciones, notas |
 | `order_events` | Historial | Tipo (transición, modificación o pago), estado anterior y nuevo, detalle, quién, momento |
@@ -108,9 +108,9 @@ La función de transición, en una sola transacción:
 2. Valida contra la tabla y contra quién actúa.
 3. Escribe el estado y la fila de `order_events`.
 4. Al entrar en `confirmed`, publica la comanda y encola la confirmación al cliente.
-5. Al entrar en `cancelled` o `rejected` por acción del local, encola el aviso al cliente. Si cancela el cliente, alerta al panel.
+5. Al entrar en `cancelled` o `rejected` por acción del local, encola el aviso al cliente, con el motivo (D-77). Si cancela el cliente, alerta al panel.
 
-Crear un pedido directamente en `confirmed` pasa por el mismo paso 4. Modificarlo (F-23) no cambia el estado: recalcula el total, actualiza la comanda existente y deja un evento de tipo modificación.
+Crear un pedido directamente en `confirmed` pasa por el mismo paso 4. Modificarlo (F-23) no cambia el estado: recalcula el total, actualiza la comanda existente y deja un evento de tipo modificación. El bot no puede llevar un pedido confirmado por encima del tope de aprobación (D-73).
 
 ## Estado del pago
 

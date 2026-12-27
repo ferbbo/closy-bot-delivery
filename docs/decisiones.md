@@ -4,7 +4,7 @@ Registro corto de lo decidido, lo propuesto y lo que falta. Una decisión se cam
 
 ## Aceptadas
 
-D-01 a D-08, D-14, D-17 y D-18 vienen de la especificación y del lienzo de arquitectura. D-09 a D-25 se aprobaron el 26 de diciembre de 2026. D-26 a D-31 las tomó M0.1; D-32 a D-37, M0.2; D-38 a D-41, M0.3; D-42 a D-45, C1; D-50 a D-52, M1; D-60 a D-62, M7; y D-65 a D-69, M8: son fáciles de revertir y ferbbo no las ha revisado.
+D-01 a D-08, D-14, D-17 y D-18 vienen de la especificación y del lienzo de arquitectura. D-09 a D-25 se aprobaron el 26 de diciembre de 2026. D-26 a D-31 las tomó M0.1; D-32 a D-37, M0.2; D-38 a D-41, M0.3; D-42 a D-45, C1; D-50 a D-52, M1; D-60 a D-62, M7; D-65 a D-69, M8; y D-70 a D-79, C2: son fáciles de revertir y ferbbo no las ha revisado.
 
 | ID | Decisión | Motivo |
 | --- | --- | --- |
@@ -68,6 +68,16 @@ D-01 a D-08, D-14, D-17 y D-18 vienen de la especificación y del lienzo de arqu
 | D-67 | Un estado de entrega desconocido que llega mientras el restaurante tiene un envío en curso se rechaza: el webhook responde 503 y Meta lo repite | El estado puede llegar antes de que guardemos el id del mensaje, y si es un fallo nadie se enteraría. Costo: algún 503 de más, también por mensajes que no son nuestros |
 | D-68 | El token de Meta se sella con AES-256-GCM, atado a su restaurante. La clave sale de `CREDENTIALS_ENCRYPTION_KEY`, con cualquier largo. `AccessTokenVault` sella y abre | Mover un token a la fila de otro restaurante no sirve. Cambiar la clave obliga a sellar de nuevo todos los tokens; aceptar dos claves a la vez puede agregarse después |
 | D-69 | Fuera de producción, sin toda la configuración de WhatsApp, el `worker` usa la versión falsa del cliente y lo dice al arrancar. Descargar archivos falla hasta que M2.2 lo escriba | En local se puede recorrer el flujo sin Meta (D-30). En producción no puede pasar: sin esas variables el proceso no arranca |
+| D-70 | `orders` escribe la respuesta del turno que crea o modifica un pedido, con el origen de ese turno. También cuando el pedido queda por aprobar | Es la confirmación de D-16 en un solo sitio, y la clave del turno impide un segundo mensaje. La alternativa, devolver el texto, deja que quien cierra el turno lo olvide o lo repita |
+| D-71 | Quien cambia un pedido bloquea antes su conversación, con `Outbox.lockConversation` | El cierre del turno ya tiene la conversación cuando toca el pedido. En el orden contrario, un turno y un encargado se esperan entre sí y Postgres corta a uno |
+| D-72 | Modificar un pedido confirmado reabre el carrito del que salió. Un carrito con pedido es un cambio; sin pedido, uno nuevo | El cambio dura entre turnos con el mismo resumen y la misma confirmación, y no pide columnas. Costo: no se puede modificar un pedido mientras se arma otro |
+| D-73 | El bot no modifica un pedido confirmado si el nuevo total supera el tope de aprobación: pasa al encargado. Uno que ya espera aprobación sí puede crecer | Modificar no cambia el estado, así que el pedido grande llegaría a la cocina sin revisión |
+| D-74 | Con un comprobante sin revisar, el bot no modifica el pedido (P-10), pero sí lo cancela si el cliente lo pide. Solo un pedido pagado no se cancela | Es lo que dice la tabla aprobada (D-12). Costo: si el dinero sí llegó, el encargado lo descubre por la alerta y lo devuelve |
+| D-75 | Escalar o tomar una conversación borra su turno pendiente y la reserva del que esté corriendo. Devolverla deja un turno pendiente y pone en cero los contadores | El turno en curso ya no puede cerrar, y el bot calla desde ese momento (D-18). Con los contadores como estaban, volvería a escalar enseguida |
+| D-76 | Solo se confirma un resumen que se envió en un turno anterior | Sin esto, el modelo puede pedir el resumen y confirmarlo en el mismo turno, sin que el cliente vea el total |
+| D-77 | Cancelar o rechazar desde el panel exige un motivo, y el cliente lo lee en el aviso | Extiende P-11 al rechazo. Sin motivo, el cliente escribe a preguntar. El panel debe avisar que el texto se envía |
+| D-78 | Cada cambio de un pedido da una sola alerta al panel: la de la comanda si la publica o la actualiza, y si no, una de `orders`. Cancelar no retira la comanda | Dos alertas por un cambio suenan dos veces. El panel lee el estado del pedido; un POS necesitará su propio aviso de cancelación en la fase 3 |
+| D-79 | Si un pedido exige pago anticipado se decide al crearlo y no cambia después. «Solo transferencia» incluye Nequi, y un cliente es nuevo hasta que se le entrega un pedido | Si se calculara cada vez, entregar otro pedido del mismo cliente dejaría este esperando a una persona aunque ya esté pagado |
 
 ## Propuestas
 
