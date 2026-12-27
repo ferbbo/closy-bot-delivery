@@ -69,3 +69,23 @@ Sobre `2bb3a33`. El bucle, el resumen y el respaldo aguantaron 20.000 recorridos
 En la segunda comprobación los cuatro quedaron cerrados, pero la corrección traía tres regresiones: horas de más de 24, «28 mil y una gaseosa» y «entre las dos». Se corrigieron después con prueba (RED: 12 fallan); el verificador no las volvió a mirar.
 
 Quedan anotadas: la guarda no ve «un par de horas», «son siete» ni un dominio con mayúsculas mezcladas (`Evil.Pe`), y todavía rechaza «de doce a diez» en palabras. Un cliente puede escribir su marca con el signo `＜` de ancho completo, que no se cambia.
+
+### L5 · RDD
+
+| Tramo | Riesgo | Revisión | Resultado |
+| --- | --- | --- | --- |
+| `e4604c6`, proveedores | Medio | Pendiente en el tramo | La cubre la fila siguiente |
+| `main` a `b26c0c6` (todos los commits de trabajo) | Medio según gentle-ai; alto por el punto 2 | `review-9c37efbccbba4259`, las cuatro lentes | Aprobada y confirmada, 11 observaciones sin bloqueo |
+| Cierre, solo documentos | Pasivo | No necesita | |
+
+Los demás commits de trabajo se evaluaron como un solo tramo, no uno por uno. gentle-ai entrega de cada observación su nombre y su lugar, no el texto. Quedan sin cambio:
+
+- **`model-backup.ts`**. Un turno al que le queda un segundo puede cortar al primer proveedor antes de tiempo, y ese corte lo pone a descansar 30 s para todos. Cuesta ir primero al respaldo durante ese rato. El nombre `groq` del clasificador está escrito ahí y no en la conexión, y `FIRST_SHARE` sirve para dos cosas.
+- **`grounding.ts`**. Una hora sin mitad del día también pasa si coincide con un número suelto, y un grupo de cifras pasa si cada parte está en alguna herramienta. Además, el dominio con mayúsculas mezcladas de L4 y cómo se arma la lista de horas.
+- **`http-language-model.ts`**. El corte por la última frase cuando se acaban los tokens, y el nombre de la variable `reasons`.
+- **`http-injection-guard.ts`**. Un texto vacío también se envía. No ocurre hoy: el turno no llega ahí sin texto.
+- **`model-agent.ts`**. El signo `＜` de ancho completo, ya anotado en L4.
+
+### L6 · Controles
+
+Sobre `b26c0c6`: `pnpm lint`, `typecheck` y `build` pasan. `pnpm test`: 1.044. `pnpm test:integration`: 706. Riesgo: punto 2 (guardas).
