@@ -9,12 +9,16 @@ import { type DeliveryStatusOutcome, type EnqueuedMessage, Outbox } from './outb
  */
 class PendingOutbox extends Outbox {
   enqueue(): Promise<EnqueuedMessage> {
-    return Promise.reject(new SafeError('El outbox todavía no existe: lo implementa M8'));
+    return notBuiltYet();
   }
 
   recordDeliveryStatus(): Promise<DeliveryStatusOutcome> {
-    return Promise.reject(new SafeError('El outbox todavía no existe: lo implementa M8'));
+    return notBuiltYet();
   }
+}
+
+function notBuiltYet(): Promise<never> {
+  return Promise.reject(new SafeError('El outbox todavía no existe: lo implementa M8'));
 }
 
 /** What other modules use, in both processes. Sending is in `OutboxSenderModule`. */

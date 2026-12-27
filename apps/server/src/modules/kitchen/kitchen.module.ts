@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
 
-/** Exports `Kitchen`, which arrives with M7. */
+/** Empty until M7, which will provide and export `Kitchen` here. */
 @Module({})
 export class KitchenModule {}

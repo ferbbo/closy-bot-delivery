@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
 
-/** Exports `Catalog`, which arrives with M3. */
+/** Empty until M3, which will provide and export `Catalog` here. */
 @Module({})
 export class CatalogModule {}

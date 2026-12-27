@@ -66,8 +66,8 @@ La serie cubre lo que ven los demás módulos, no todo lo que exige cada funcion
 ## Para cada una
 
 - **M1.** T-37 se demuestra dos veces: aquí, desde el webhook hasta `FakeOutbox`; en M8, contra Postgres. Un estado con `unknown_message` responde 200: Meta también informa mensajes que no enviamos.
-- **M3.** Dos zonas que comparten un barrio dejan al cliente sin respuesta posible: el script de carga debe rechazarlas.
-- **M7.** `createOrder` de `fixtures.ts` ya crea una comanda. El contrato pide un pedido sin ella.
+- **M3.** La serie solo prueba el horario abierto siempre y sin horario. El cruce de medianoche, la hora de Bogotá y `opensAt` los demuestra M3 con sus pruebas. Dos zonas que comparten un barrio dejan al cliente sin respuesta posible: el script de carga debe rechazarlas.
+- **M7.** `createOrder` de `fixtures.ts` ya crea una comanda. El contrato pide un pedido sin ella. El panel lee el contenido del pedido: al actualizar, lo que cambia en la comanda es su fecha, y esa prueba es de M7.
 - **M8.** Al encolar, bloquea primero la fila de la conversación; si no, dos escritores pueden cruzar el orden. Un mensaje queda fallido por el emisor o por el webhook, y en los dos casos se alerta una sola vez.
 
 ## Para los lotes siguientes

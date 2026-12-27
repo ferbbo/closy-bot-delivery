@@ -16,7 +16,10 @@ export class FakeKitchen extends Kitchen {
     if (this.find(context, ticket)) {
       return { created: false };
     }
-    this.tickets.push({ restaurantId: context.restaurantId, ticket });
+    this.tickets.push({
+      restaurantId: context.restaurantId,
+      ticket: structuredClone(ticket),
+    });
     await this.alerts.publish(context, {
       kind: 'kitchen_ticket_published',
       orderId: ticket.orderId,
@@ -29,7 +32,7 @@ export class FakeKitchen extends Kitchen {
     if (!published) {
       return { updated: false };
     }
-    published.ticket = ticket;
+    published.ticket = structuredClone(ticket);
     await this.alerts.publish(context, { kind: 'kitchen_ticket_updated', orderId: ticket.orderId });
     return { updated: true };
   }

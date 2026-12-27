@@ -51,9 +51,9 @@ export interface DeliveryAddress {
 
 export type DeliveryQuote =
   | { outcome: 'covered'; zone: DeliveryZone }
-  /** The address does not say which zone it is, or it names more than one. */
+  /** It names more than one zone, or none and the customer did not say the neighborhood apart. */
   | { outcome: 'needs_neighborhood' }
-  /** The neighborhood is in no active zone: there is no order (F-03). */
+  /** The customer said the neighborhood, and no active zone covers it: there is no order (F-03). */
   | { outcome: 'out_of_coverage' };
 
 const timeOfDaySchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
