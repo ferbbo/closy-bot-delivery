@@ -4,7 +4,7 @@ Registro corto de lo decidido, lo propuesto y lo que falta. Una decisión se cam
 
 ## Aceptadas
 
-D-01 a D-08, D-14, D-17 y D-18 vienen de la especificación y del lienzo de arquitectura. D-09 a D-25 se aprobaron el 26 de diciembre de 2026. D-26 a D-31 las tomó M0.1; D-32 a D-37, M0.2; D-38 a D-41, M0.3; D-42 a D-45, C1; D-50 a D-52, M1; D-60 a D-62, M7; D-65 a D-69, M8; D-70 a D-79, C2; D-80 y D-81, M4.1; y D-85 a D-87, M5: son fáciles de revertir y ferbbo no las ha revisado.
+D-01 a D-08, D-14, D-17 y D-18 vienen de la especificación y del lienzo de arquitectura. D-09 a D-25 se aprobaron el 26 de diciembre de 2026. D-26 a D-31 las tomó M0.1; D-32 a D-37, M0.2; D-38 a D-41, M0.3; D-42 a D-45, C1; D-50 a D-52, M1; D-60 a D-62, M7; D-65 a D-69, M8; D-70 a D-79, C2; D-80 y D-81, M4.1; D-85 a D-87, M5; y D-90 a D-93, M6.1: son fáciles de revertir y ferbbo no las ha revisado.
 
 | ID | Decisión | Motivo |
 | --- | --- | --- |
@@ -83,6 +83,10 @@ D-01 a D-08, D-14, D-17 y D-18 vienen de la especificación y del lienzo de arqu
 | D-85 | El resumen es un renglón por plato, el domicilio, el medio de pago y el total, sin las columnas de puntos de Closy. Si no cabe en un mensaje, primero se omiten las notas, y se dice que se conservan; después se acortan los nombres. Cada plato conserva siempre su cantidad y su valor | La letra de WhatsApp no es de ancho fijo: los puntos no alinean nada y gastan espacio. La alternativa, partirlo en dos mensajes, rompe la regla de uno por turno. Costo: con unos 200 platos distintos por pedido ya no cabría; el tope por defecto es 50 |
 | D-86 | Las notas y la dirección se guardan en un solo renglón, sin signos de control ni marcas que invierten el texto | Con un salto de línea, una nota podría imitar un total dentro del resumen. Además, Postgres rechaza algunos de esos signos y el turno fallaría |
 | D-87 | Guardar un carrito cerrado falla, salvo que sea el cambio de un pedido (D-72). También falla si otro turno abre uno en la misma conversación al mismo tiempo | Con un turno a la vez no debería pasar. Si pasa, el turno se deshace y se repite con lo que quedó guardado, en vez de revivir un carrito que ya es un pedido |
+| D-90 | El código de un pedido es una letra y tres cifras al azar, como `K382`. Si está ocupado se elige otro, y desde el tercer intento tiene una cifra más | Es corto para decirlo en voz alta y no le cuenta a un cliente cuántos pedidos hay. La alternativa, un consecutivo, sí lo cuenta. Las letras son las que no se confunden al oírlas |
+| D-91 | Un pedido se lee con una sola consulta, en `order-rows.ts`: pedido, platos, historial y tope de aprobación | Con una consulta por tabla, un cambio entre dos de ellas mezclaría los platos de un momento con el total de otro. Costo: es SQL escrito a mano, validado con un esquema al leer |
+| D-92 | `order_events.detail` guarda `prepaymentDemanded` al crear, `fromTotal` y `toTotal` al modificar, y `reason` al cancelar o rechazar. Si el pedido estaba pagado, también `refundDue`, con el total por devolver (D-23) | El historial dice qué pasó sin copiar la dirección ni las notas, que son datos personales y ahí no se pueden borrar |
+| D-93 | Al rechazar o cancelar, el aviso dice qué hacer si el cliente ya pagó, salvo en un pedido en efectivo sin comprobante. El motivo queda en un solo renglón | El cliente pudo transferir sin mandar el comprobante, y el restaurante no lo sabe. El encargado escribe el motivo, así que puede traer saltos de línea |
 
 ## Propuestas
 

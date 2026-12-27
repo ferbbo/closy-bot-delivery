@@ -239,11 +239,11 @@ El agente es la versión falsa del contrato, con respuesta fija.
 
 **M6.1 · Ciclo de vida**
 
-- [ ] Función única de transición con su tabla e historial
-- [ ] Crear, consultar, cancelar y modificar, como servicio del módulo `orders`
-- [ ] Por aprobar cuando supera $300.000
-- [ ] Al entrar en confirmado, una sola comanda y una sola confirmación
-- [ ] Registro de quién cerró el pedido
+- [x] Función única de transición con su tabla e historial
+- [x] Crear, consultar, cancelar y modificar, como servicio del módulo `orders`
+- [x] Por aprobar cuando supera $300.000
+- [x] Al entrar en confirmado, una sola comanda y una sola confirmación
+- [x] Registro de quién cerró el pedido
 
 **Cubre** F-04 a F-07, F-21, F-23. **Pruebas** T-16, T-18 a T-22, T-25, T-29.
 
