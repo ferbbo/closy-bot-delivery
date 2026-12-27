@@ -7,11 +7,13 @@ import { KitchenModule } from './modules/kitchen/kitchen.module.js';
 import { OrdersModule } from './modules/orders/orders.module.js';
 import { OutboxSenderModule } from './modules/outbox/outbox-sender.module.js';
 import { HealthModule } from './platform/health/health.module.js';
+import { StorageModule } from './platform/storage/storage.module.js';
 
 /** Turn runner, outbox sender and watchdog. It serves HTTP only for its health check. */
 @Module({
   imports: [
     HealthModule.forProcess('worker'),
+    StorageModule,
     OutboxSenderModule,
     CatalogModule,
     KitchenModule,

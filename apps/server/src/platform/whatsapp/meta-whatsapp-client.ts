@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import type { ExternalFailure, ExternalResult } from '../external/external-result.js';
+import { callHttp, failureOfStatus, type HttpAnswer, readJson } from '../external/http-call.js';
 import { SafeError } from '../logging/safe-error.js';
 import { type MediaFile, type TextMessage, WhatsAppClient } from './whatsapp-client.js';
 
@@ -41,43 +42,28 @@ export class MetaWhatsAppClient extends WhatsAppClient {
 
   async sendText(message: TextMessage): Promise<ExternalResult<{ messageId: string }>> {
     const { phoneNumberId, accessToken, to, text, timeoutMs } = message;
-    if (timeoutMs <= 0) {
-      return failed({ reason: 'timeout' });
+    const result = await callHttp(`${this.baseUrl}/${encodeURIComponent(phoneNumberId)}/messages`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        messaging_product: 'whatsapp',
+        to,
+        type: 'text',
+        text: { body: text },
+      }),
+      timeoutMs,
+    });
+    if (!result.ok) {
+      return result;
     }
-    // It also covers reading the answer.
-    const signal = AbortSignal.timeout(timeoutMs);
-    let status: number;
-    let body: string;
-    try {
-      const response = await fetch(
-        `${this.baseUrl}/${encodeURIComponent(phoneNumberId)}/messages`,
-        {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            messaging_product: 'whatsapp',
-            to,
-            type: 'text',
-            text: { body: text },
-          }),
-          // Following a redirect would turn the POST into a GET.
-          redirect: 'error',
-          signal,
-        },
-      );
-      status = response.status;
-      body = await response.text();
-    } catch {
-      return failed({ reason: signal.aborted ? 'timeout' : 'unavailable' });
-    }
-    const answer = parseJson(body);
+    const { status } = result.value;
     if (status < 200 || status > 299) {
-      return failed(failureOf(status, answer));
+      return { ok: false, failure: failureOf(result.value) };
     }
-    const accepted = acceptedSchema.safeParse(answer);
+    const accepted = acceptedSchema.safeParse(readJson(result.value));
     return accepted.success
       ? { ok: true, value: { messageId: accepted.data.messages[0].id } }
-      : failed({ reason: 'invalid_response' });
+      : { ok: false, failure: { reason: 'invalid_response' } };
   }
 
   downloadMedia(): Promise<ExternalResult<MediaFile>> {
@@ -87,30 +73,13 @@ export class MetaWhatsAppClient extends WhatsAppClient {
   }
 }
 
-function failureOf(status: number, answer: unknown): ExternalFailure {
-  const error = errorSchema.safeParse(answer);
-  const code = error.success ? error.data.error.code : undefined;
-  const reason = (code === undefined ? undefined : KNOWN_CODES.get(code)) ?? reasonOf(status);
-  return reason === 'rejected'
-    ? { reason, code: code?.toString() ?? `http_${status.toString()}` }
-    : { reason };
-}
-
-function reasonOf(status: number): 'rate_limited' | 'unavailable' | 'rejected' {
-  if (status === 429) {
-    return 'rate_limited';
+function failureOf(answer: HttpAnswer): ExternalFailure {
+  const error = errorSchema.safeParse(readJson(answer));
+  const byStatus = failureOfStatus(answer.status);
+  if (!error.success) {
+    return byStatus;
   }
-  return status >= 500 ? 'unavailable' : 'rejected';
-}
-
-function failed(failure: ExternalFailure): { ok: false; failure: ExternalFailure } {
-  return { ok: false, failure };
-}
-
-function parseJson(text: string): unknown {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return undefined;
-  }
+  const { code } = error.data.error;
+  const reason = KNOWN_CODES.get(code) ?? byStatus.reason;
+  return reason === 'rejected' ? { reason, code: code.toString() } : { reason };
 }
