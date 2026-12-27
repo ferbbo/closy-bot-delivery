@@ -23,7 +23,10 @@ Archivos: `src/modules/catalog/`, `src/main.load-catalog.ts`, `test/integration/
 
 ## Tasks
 
-Pendiente de detallar.
+Ruta: todas en línea, sin motivo para delegar. Riesgo: punto 1 (la carga cambia datos guardados y borra variantes) y punto 4 (dos cargas a la vez).
+
+- [x] **T1** (S1 a S4, S6 a S9): `PostgresCatalog` y sus reglas de menú, búsqueda, zonas y horario. RED: cuatro suites sin sus módulos. GREEN: la serie del contrato y pruebas propias contra Postgres. Commit `10bd095`.
+- [x] **T2** (S5, S9): formato del archivo, carga y comando. RED: tres suites sin sus módulos. GREEN: 32 pruebas unitarias y 17 contra Postgres, tres de ellas con el comando compilado. Documentos, decisiones y casillas en el mismo commit.
 
 ## Log
 
@@ -46,3 +49,7 @@ Pendiente de detallar.
   > **Cubre** la parte de servidor de F-01, F-03 y F-12.
 
 - **L2.** Carril A toma la funcionalidad, 2026-12-27 04:08 UTC.
+- **L3.** De Closy se portaron la búsqueda, las zonas y el horario (rama `feat/delivery-agent`, commit `5bae67b`), con sus casos. Diferencias: la búsqueda no decide entre uno, varios o ninguno (D-58), una dirección con barrios de dos zonas pide el barrio en vez de tomar la primera, y una ventana que abre y cierra a la misma hora dura todo el día, como pide el contrato.
+- **L4.** El horario no lo carga este script: el plan pide «menú y zonas», y `closy_app` no puede cambiar `restaurants`. Queda para el alta del restaurante (M10.3).
+- **L5.** Hallazgo: JSON lee `22.000` como 22, así que un menú escrito con puntos de miles cobraría $22. El archivo lo rechaza (D-57).
+- **L6.** Límite conocido: sin una columna para «retirado», un plato que sale del menú se ve como agotado (D-55).

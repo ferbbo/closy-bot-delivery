@@ -2,7 +2,7 @@
 
 Bot de WhatsApp con IA que toma pedidos a domicilio para un restaurante, más el panel web donde los encargados los atienden. Este archivo vale para cualquier agente de código.
 
-**Estado del repositorio:** espacio de trabajo, arranques `api` y `worker`, configuración validada, CI, base de datos con separación entre restaurantes, reloj, registros y las interfaces de los servicios externos con sus versiones falsas. Los módulos `webhook`, `catalog`, `kitchen` y `outbox` tienen contrato y versión falsa (`docs/contratos/lote-1.md`); su implementación llega con el lote 1. El siguiente paso es la primera funcionalidad disponible de `docs/plan.md`. Actualiza esta línea cuando deje de ser cierta.
+**Estado del repositorio:** espacio de trabajo, arranques `api` y `worker`, configuración validada, CI, base de datos con separación entre restaurantes, reloj, registros y las interfaces de los servicios externos con sus versiones falsas. Los módulos `webhook`, `catalog`, `kitchen` y `outbox` tienen contrato y versión falsa (`docs/contratos/lote-1.md`); `webhook` y `catalog` ya están implementados y los otros dos llegan con el lote 1. El siguiente paso es la primera funcionalidad disponible de `docs/plan.md`. Actualiza esta línea cuando deje de ser cierta.
 
 ## Qué leer según la tarea
 
@@ -75,7 +75,7 @@ Una decisión que se puede revertir fácilmente se toma, se anota en `docs/decis
 
 ## Comandos
 
-Viven en el `package.json` de la raíz. `test:conversations` y `catalog:load` fallan a propósito hasta que M4.4 y M3 los completen.
+Viven en el `package.json` de la raíz. `test:conversations` falla a propósito hasta que M4.4 lo complete.
 
 | Comando | Para qué |
 | --- | --- |
@@ -86,7 +86,7 @@ Viven en el `package.json` de la raíz. `test:conversations` y `catalog:load` fa
 | `pnpm test:integration` | Compila y prueba los procesos y un Postgres real, el de `TEST_DATABASE_URL` |
 | `pnpm test:conversations` | Conversaciones de prueba del agente |
 | `pnpm db:migrate` · `pnpm db:seed` | Migraciones y dos restaurantes de ejemplo, con `DATABASE_MIGRATION_URL` |
-| `pnpm catalog:load` | Carga el menú y las zonas de un restaurante |
+| `pnpm catalog:load <número> <archivo>` | Carga el menú y las zonas de un restaurante, con `DATABASE_URL`. El formato está en el README |
 | `pnpm generate` | Cliente de Prisma, después de cambiar `schema.prisma`. Los demás comandos ya lo corren |
 
 ## Convenciones

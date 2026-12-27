@@ -50,10 +50,10 @@ describe('asOffered', () => {
     expect(asOffered(combo(false))).toBeUndefined();
   });
 
-  it('drops an optional group with nothing left to choose', () => {
+  it('still offers a dish whose optional group has nothing left', () => {
     const fries = product('Papas', { modifierGroups: [group(0, [modifier('Queso', false)])] });
 
-    expect(asOffered(fries)).toEqual(product('Papas'));
+    expect(asOffered(fries)).toEqual(product('Papas', { modifierGroups: [group(0, [])] }));
   });
 });
 

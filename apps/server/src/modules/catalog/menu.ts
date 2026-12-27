@@ -3,14 +3,14 @@ import { searchWords } from './words.js';
 
 /** The product with only what can be chosen, or undefined if it cannot be ordered. */
 export function asOffered(product: Product): Product | undefined {
-  const groups = product.modifierGroups.map((group) => ({
+  const modifierGroups = product.modifierGroups.map((group) => ({
     ...group,
     modifiers: group.modifiers.filter(({ available }) => available),
   }));
-  const complete = groups.every(({ modifiers, minChoices }) => modifiers.length >= minChoices);
-  return product.available && complete
-    ? { ...product, modifierGroups: groups.filter(({ modifiers }) => modifiers.length > 0) }
-    : undefined;
+  const complete = modifierGroups.every(
+    ({ modifiers, minChoices }) => modifiers.length >= minChoices,
+  );
+  return product.available && complete ? { ...product, modifierGroups } : undefined;
 }
 
 interface Match {

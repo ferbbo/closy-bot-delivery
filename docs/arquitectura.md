@@ -78,6 +78,7 @@ apps/
     src/
       main.api.ts          arranque del proceso api, con api.module.ts
       main.worker.ts       arranque del proceso worker, con worker.module.ts
+      main.load-catalog.ts comando que carga el menú y las zonas de un restaurante
       modules/             un directorio por módulo de la tabla
       panel/               controladores HTTP, sesión y SSE
       platform/            lo que comparten los módulos, empezando por la configuración

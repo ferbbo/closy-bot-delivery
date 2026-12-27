@@ -49,6 +49,51 @@ pnpm test:integration
 
 El usuario debe poder crear bases y roles. Las pruebas no tocan la base indicada: crean al lado una plantilla migrada, `closy_test_template`, y una copia por archivo, que borran al terminar.
 
+### Cargar el menú de un restaurante
+
+El menú y las zonas viven en un archivo JSON. El identificador es el que Meta le da al número de WhatsApp; el de la hamburguesería de ejemplo es `demo-00000001`.
+
+```bash
+pnpm catalog:load demo-00000001 menu.json
+```
+
+```json
+{
+  "restaurant": "Hamburguesas La Prueba",
+  "products": [
+    {
+      "name": "Hamburguesa clásica",
+      "description": "Carne de res, queso, lechuga y tomate",
+      "category": "Hamburguesas",
+      "price": 22000,
+      "modifierGroups": [
+        {
+          "name": "Término",
+          "minChoices": 1,
+          "maxChoices": 1,
+          "modifiers": [{ "name": "Término medio" }, { "name": "Bien asada" }]
+        },
+        {
+          "name": "Adiciones",
+          "maxChoices": 3,
+          "modifiers": [{ "name": "Tocineta", "additionalPrice": 4000 }]
+        }
+      ]
+    }
+  ],
+  "zones": [{ "name": "Centro", "neighborhoods": ["La Candelaria", "Las Nieves"], "fee": 5000 }]
+}
+```
+
+- **El archivo manda.** Se carga completo o no se carga nada, y se puede repetir. Un plato se reconoce por su categoría y su nombre; una zona, por su nombre.
+- **Lo que sale del archivo no se borra:** el plato queda agotado y la zona, inactiva.
+- **Lo agotado sigue agotado.** Eso lo decide el encargado, no el archivo. El comando dice qué quedó así.
+- **Los precios van en pesos y sin puntos de miles:** `22000`. Un `22.000` se rechaza, porque JSON lo lee como 22.
+- **`restaurant` es el nombre guardado del restaurante.** Si no coincide con el del número, no se carga nada.
+- **Un barrio va en una sola zona.** Si estuviera en dos, el bot no sabría qué tarifa cobrar.
+
+El comando usa `DATABASE_URL`. El horario no va en el archivo.
+
 La imagen se compila con `docker build -t closy-delivery .` y sirve para los dos procesos. `scripts/check-image.sh closy-delivery` comprueba que ambos arrancan y se apagan bien.
 
 ## Para seguir construyendo
