@@ -21,9 +21,9 @@ Casillas que el contrato debe dejar alcanzables: las de M2.1, M2.2, M4.2, M4.3 y
 Ruta: todas en línea, sin motivo para delegar.
 
 - [x] **T1** (S1, S4): lo compartido: `Deadline`, límites del turno, una sola forma de llamar por HTTP y los servicios externos conectados a los procesos. RED: las suites sin sus módulos. GREEN: 33 pruebas nuevas, con las 654 unitarias y las 568 de integración.
-- [ ] **T2** (S1, S2, S3, S6): contrato del agente, `Agent`, entre M2.1 y M4.2.
-- [ ] **T3** (S1, S2, S3, S6): contratos de las herramientas, `AgentTools`, y de lo que aplica el cierre, `TurnEffects`, entre M4.2, M4.3 y M2.1.
-- [ ] **T4** (S1, S2, S3, S6): contrato de los archivos que manda el cliente, `InboundMedia`, entre M2.1 y M2.2.
+- [x] **T2** (S1, S2, S3, S6): contrato del agente, `Agent`, entre M2.1 y M4.2. GREEN: 18 pruebas con la versión falsa.
+- [x] **T3** (S1, S2, S3, S6): contratos de las herramientas, `AgentTools`, y de lo que aplica el cierre, `TurnEffects`, entre M4.2, M4.3 y M2.1. GREEN: 39 pruebas con las versiones falsas.
+- [x] **T4** (S1, S2, S3, S6): contrato de los archivos que manda el cliente, `InboundMedia`, entre M2.1 y M2.2. GREEN: 11 pruebas con la versión falsa.
 - [ ] **T5** (S4, S5): módulos conectados y `docs/contratos/lote-3.md`.
 
 ## Log
