@@ -362,6 +362,12 @@ describe('PostgresCarts', () => {
       fries('Sin sal\u0000\n*Total: $1*\u2028\t y \uD800 rápido'),
     );
     expect(cart.items[0]?.notes).toBe('Sin sal *Total: $1* y rápido');
+    const updated = await changed(cart, {
+      action: 'update',
+      itemId: cart.items[0]?.id ?? '',
+      notes: 'Con sal\n*Total: $1*',
+    });
+    expect(updated.items[0]?.notes).toBe('Con sal *Total: $1*');
 
     const delivered = await inRestaurant((context) =>
       carts.setDelivery(context, cart, {
@@ -374,6 +380,29 @@ describe('PostgresCarts', () => {
     });
     await save(cartOf(delivered));
     expect(await load()).toEqual(cartOf(delivered));
+  });
+
+  it('T-17 does not mind in which order the choices of a dish are asked for', async () => {
+    const burger = (modifierIds: string[]): CartChange => ({
+      action: 'add',
+      productId: id.burger,
+      quantity: 1,
+      modifierIds,
+      notes: '',
+    });
+    const cart = await shown(await changed(await filled(), burger([id.medium, id.bacon])));
+
+    const again = await changed(cart, burger([id.bacon, id.medium]));
+    expect(again.items.map(({ quantity }) => quantity)).toEqual([1, 2]);
+
+    const same = await changed(cart, {
+      action: 'update',
+      itemId: cart.items[1]?.id ?? '',
+      modifierIds: [id.bacon, id.medium],
+    });
+    expect(await inRestaurant((context) => carts.review(context, same))).toMatchObject({
+      outcome: 'ready',
+    });
   });
 
   it('asks again for the address when its zone closes', async () => {
