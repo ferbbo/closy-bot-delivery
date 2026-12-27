@@ -5,13 +5,21 @@ import { Clock } from '../../platform/clock/clock.js';
 import { RECENT_ORDERS_LIMIT } from '../../platform/config/limits.js';
 import type { RestaurantContext } from '../../platform/database/database.js';
 import { Prisma } from '../../platform/database/generated/client.js';
-import type { OrderEventKind, OrderStatus } from '../../platform/database/generated/enums.js';
+import type { OrderStatus, PrepaymentPolicy } from '../../platform/database/generated/enums.js';
 import { AppLogger } from '../../platform/logging/app-logger.js';
 import { SafeError } from '../../platform/logging/safe-error.js';
 import { Kitchen, type KitchenTicket } from '../kitchen/kitchen.js';
 import { type MessageOrigin, Outbox } from '../outbox/outbox.js';
+import {
+  fieldsOf,
+  findOrder,
+  lockOrder,
+  readChanged,
+  recordEvent,
+  whereUnchanged,
+} from './order-changes.js';
 import { newOrderCode, ORDER_CODE_ATTEMPTS } from './order-code.js';
-import { initialStatusOf } from './order-lifecycle.js';
+import { initialStatusOf, isStopped, mayMove } from './order-lifecycle.js';
 import { confirmedText, modifiedText, stoppedText, waitingText } from './order-messages.js';
 import { type CreationDetail, readOrders } from './order-rows.js';
 import {
@@ -28,14 +36,6 @@ import {
   type TransitionOutcome,
   type TransitionRequest,
 } from './orders.js';
-
-interface OrderEvent {
-  kind: Extract<OrderEventKind, 'transition' | 'modification'>;
-  by: OrderActor;
-  from?: OrderStatus;
-  to?: OrderStatus;
-  detail: Prisma.InputJsonObject;
-}
 
 interface Move {
   to: OrderStatus;
@@ -61,12 +61,14 @@ export class PostgresOrders extends Orders {
     const { conversationId, content, takenBy } = order;
     const { total } = totalsOf(content);
     await this.outbox.lockConversation(context, conversationId);
-    const { manualApprovalThreshold: approvalThreshold } = await tx.restaurant.findUniqueOrThrow({
-      where: { id: restaurantId },
-      select: { manualApprovalThreshold: true },
-    });
-    // M6.2 reads here the policy of the restaurant (D-79).
-    const detail: CreationDetail = { prepaymentDemanded: false };
+    const { manualApprovalThreshold: approvalThreshold, prepaymentPolicy } =
+      await tx.restaurant.findUniqueOrThrow({
+        where: { id: restaurantId },
+        select: { manualApprovalThreshold: true, prepaymentPolicy: true },
+      });
+    const detail: CreationDetail = {
+      prepaymentDemanded: await this.demandsPrepayment(context, prepaymentPolicy, order),
+    };
     const status = initialStatusOf({ total, approvalThreshold, ...detail });
     const inserted = await this.insert(context, order, status);
     if ('existing' in inserted) {
@@ -75,8 +77,15 @@ export class PostgresOrders extends Orders {
     const { orderId } = inserted;
     await this.writeItems(context, orderId, content.items);
     const by: OrderActor = takenBy.kind === 'staff' ? takenBy : { kind: 'system' };
-    await this.record(context, orderId, { kind: 'transition', by, to: status, detail });
-    const created = await this.read(context, orderId);
+    await recordEvent(context, orderId, {
+      kind: 'transition',
+      by,
+      at: this.clock.now(),
+      from: null,
+      to: status,
+      detail,
+    });
+    const created = await readChanged(context, orderId);
     const turn = takenBy.kind === 'bot' ? takenBy.turn : null;
     if (status === 'confirmed') {
       await this.confirmed(context, created, turn);
@@ -100,7 +109,7 @@ export class PostgresOrders extends Orders {
   ): Promise<ModifyOutcome> {
     const { tx, restaurantId } = context;
     const { subtotal, total } = totalsOf(content);
-    const order = await this.lock(context, orderId, { onlyOf: customerId });
+    const order = await lockOrder(context, this.outbox, orderId, { onlyOf: customerId });
     if (!order) {
       return { outcome: 'not_found' };
     }
@@ -125,12 +134,13 @@ export class PostgresOrders extends Orders {
     });
     await tx.orderItem.deleteMany({ where: { restaurantId, orderId } });
     await this.writeItems(context, orderId, content.items);
-    await this.record(context, orderId, {
+    await recordEvent(context, orderId, {
       kind: 'modification',
       by: { kind: 'customer' },
+      at: this.clock.now(),
       detail: { fromTotal: order.total, toTotal: total },
     });
-    const modified = await this.read(context, orderId);
+    const modified = await readChanged(context, orderId);
     const { updated } = await this.kitchen.update(context, ticketOf(modified));
     if (!updated) {
       await this.alert(context, 'order_changed', modified);
@@ -150,7 +160,7 @@ export class PostgresOrders extends Orders {
   ): Promise<TransitionOutcome> {
     const { orderId, by } = request;
     if (by.kind === 'customer') {
-      const order = await this.lock(context, orderId, { onlyOf: by.customerId });
+      const order = await lockOrder(context, this.outbox, orderId, { onlyOf: by.customerId });
       if (!order) {
         return { outcome: 'not_found' };
       }
@@ -162,7 +172,7 @@ export class PostgresOrders extends Orders {
       return { outcome: 'changed', order: await this.enter(context, order, move) };
     }
     const reason = 'reason' in request ? readReason(request.reason) : null;
-    const order = await this.lock(context, orderId);
+    const order = await lockOrder(context, this.outbox, orderId);
     if (!order) {
       return { outcome: 'not_found' };
     }
@@ -174,9 +184,8 @@ export class PostgresOrders extends Orders {
       : { outcome: 'not_allowed', order };
   }
 
-  async get(context: RestaurantContext, orderId: string): Promise<Order | null> {
-    const [order] = await readOrders(context, Prisma.sql`o.id = ${orderId}::uuid`, 1);
-    return order ?? null;
+  get(context: RestaurantContext, orderId: string): Promise<Order | null> {
+    return findOrder(context, orderId);
   }
 
   async getByCart(context: RestaurantContext, cartId: string): Promise<Order | null> {
@@ -192,6 +201,27 @@ export class PostgresOrders extends Orders {
   /** Only for the tests, which need two orders to choose the same one. */
   protected newCode(attempt: number): string {
     return newOrderCode(attempt);
+  }
+
+  /** Decided once, when the order is created (D-79). */
+  private async demandsPrepayment(
+    { tx, restaurantId }: RestaurantContext,
+    policy: PrepaymentPolicy,
+    { customerId, content }: NewOrder,
+  ): Promise<boolean> {
+    switch (policy) {
+      case 'never':
+        return false;
+      case 'transfer_only':
+        return content.paymentMethod !== 'cash';
+      case 'new_customers':
+        return (
+          (await tx.order.findFirst({
+            where: { restaurantId, customerId, status: 'delivered' },
+            select: { id: true },
+          })) === null
+        );
+    }
   }
 
   /**
@@ -249,29 +279,33 @@ export class PostgresOrders extends Orders {
     order: Order,
     { to, by, reason }: Move,
   ): Promise<Order> {
+    if (!mayMove(order.status, to, by.kind)) {
+      throw new SafeError('Ese cambio de estado del pedido no está en la tabla');
+    }
+    const now = this.clock.now();
     await context.tx.order.update({
       where: whereUnchanged(context, order),
-      data: { status: to, updatedAt: this.clock.now() },
+      data: { status: to, updatedAt: now },
       select: { id: true },
     });
-    const isStopped = to === 'cancelled' || to === 'rejected';
-    await this.record(context, order.id, {
+    await recordEvent(context, order.id, {
       kind: 'transition',
       by,
+      at: now,
       from: order.status,
       to,
       detail: {
         ...(reason !== null && { reason }),
         // It stays paid: this is what says that the money goes back (D-23).
-        ...(isStopped && order.payment.status === 'paid' && { refundDue: order.total }),
+        ...(isStopped(to) && order.payment.status === 'paid' && { refundDue: order.total }),
       },
     });
-    const changed = await this.read(context, order.id);
+    const changed = await readChanged(context, order.id);
     const notice: MessageOrigin = { kind: 'order_notice', orderId: order.id, status: to };
     if (to === 'confirmed') {
       await this.confirmed(context, changed, notice);
     } else {
-      if (isStopped && reason !== null) {
+      if (isStopped(to) && reason !== null) {
         await this.write(context, changed, notice, stoppedText(changed, to, reason));
       }
       const byCustomer = by.kind === 'customer';
@@ -300,39 +334,6 @@ export class PostgresOrders extends Orders {
     await this.write(context, order, turn ?? notice, confirmedText(order));
   }
 
-  /**
-   * The conversation and then the order (D-71): what is read next stays true until the transaction
-   * ends. Null if there is no such order, or if it is not of that customer.
-   */
-  private async lock(
-    context: RestaurantContext,
-    orderId: string,
-    owner?: { onlyOf: string },
-  ): Promise<Order | null> {
-    const { tx, restaurantId } = context;
-    const found = await tx.order.findFirst({
-      where: { restaurantId, id: orderId },
-      select: { conversationId: true, customerId: true },
-    });
-    if (!found || (owner && found.customerId !== owner.onlyOf)) {
-      return null;
-    }
-    await this.outbox.lockConversation(context, found.conversationId);
-    await tx.$queryRaw`
-      SELECT id FROM orders
-      WHERE restaurant_id = ${restaurantId}::uuid AND id = ${orderId}::uuid
-      FOR NO KEY UPDATE`;
-    return this.read(context, orderId);
-  }
-
-  private async read(context: RestaurantContext, orderId: string): Promise<Order> {
-    const order = await this.get(context, orderId);
-    if (!order) {
-      throw new SafeError('El pedido que se está cambiando ya no existe');
-    }
-    return order;
-  }
-
   private async writeItems(
     { tx, restaurantId }: RestaurantContext,
     orderId: string,
@@ -350,27 +351,6 @@ export class PostgresOrders extends Orders {
         modifiers,
         notes,
       })),
-    });
-  }
-
-  private async record(
-    { tx, restaurantId }: RestaurantContext,
-    orderId: string,
-    { kind, by, from, to, detail }: OrderEvent,
-  ): Promise<void> {
-    await tx.orderEvent.create({
-      data: {
-        restaurantId,
-        orderId,
-        kind,
-        fromStatus: from ?? null,
-        toStatus: to ?? null,
-        detail,
-        actor: by.kind,
-        staffUserId: by.kind === 'staff' ? by.staffUserId : null,
-        createdAt: this.clock.now(),
-      },
-      select: { id: true },
     });
   }
 
@@ -397,15 +377,6 @@ export class PostgresOrders extends Orders {
   private get log(): AppLogger {
     return this.appLogger.for(PostgresOrders.name);
   }
-}
-
-/** The order as it was read: with another status or another payment, nothing is changed. */
-function whereUnchanged({ restaurantId }: RestaurantContext, { id, status, payment }: Order) {
-  return { restaurantId_id: { restaurantId, id }, status, paymentStatus: payment.status };
-}
-
-function fieldsOf({ restaurantId }: RestaurantContext, { id, conversationId }: Order) {
-  return { restaurant_id: restaurantId, conversation_id: conversationId, order_id: id };
 }
 
 /**

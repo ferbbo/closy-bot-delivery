@@ -1,7 +1,13 @@
 import { describe, expect, it } from '@jest/globals';
 
 import type { OrderStatus } from '../../platform/database/generated/enums.js';
-import { initialStatusOf, type OrderFacts, rulesOf } from './order-lifecycle.js';
+import {
+  initialStatusOf,
+  isStopped,
+  mayMove,
+  type OrderFacts,
+  rulesOf,
+} from './order-lifecycle.js';
 
 const facts = (changes: Partial<OrderFacts> = {}): OrderFacts => ({
   status: 'confirmed',
@@ -78,4 +84,27 @@ describe('rulesOf', () => {
       });
     },
   );
+});
+
+describe('mayMove', () => {
+  it.each<[from: OrderStatus, to: OrderStatus, staff: boolean, customer: boolean]>([
+    ['confirmed', 'preparing', true, false],
+    ['confirmed', 'cancelled', true, true],
+    ['confirmed', 'delivered', false, false],
+    ['preparing', 'cancelled', true, false],
+    ['delivered', 'cancelled', false, false],
+  ])('T-19 from %s to %s: a person %s, the customer %s', (from, to, staff, customer) => {
+    expect(mayMove(from, to, 'staff')).toBe(staff);
+    expect(mayMove(from, to, 'customer')).toBe(customer);
+    // The system only creates orders.
+    expect(mayMove(from, to, 'system')).toBe(false);
+  });
+});
+
+describe('isStopped', () => {
+  it('is one that ended without being delivered', () => {
+    const all: OrderStatus[] = ['confirmed', 'on_the_way', 'delivered', 'cancelled', 'rejected'];
+
+    expect(all.filter(isStopped)).toEqual(['cancelled', 'rejected']);
+  });
 });

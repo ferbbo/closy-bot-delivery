@@ -76,6 +76,18 @@ export function rulesOf({
   };
 }
 
+/** If the table lets that person or that customer do it. */
+export function mayMove(from: OrderStatus, to: OrderStatus, by: OrderActor['kind']): boolean {
+  return by !== 'system' && movesOf(from, by).includes(to);
+}
+
+/** The restaurant or the customer ended it before it was delivered. */
+export function isStopped(
+  status: OrderStatus,
+): status is Extract<OrderStatus, 'cancelled' | 'rejected'> {
+  return status === 'cancelled' || status === 'rejected';
+}
+
 function movesOf(status: OrderStatus, mover: Mover): OrderStatus[] {
   const targets = Object.entries(TRANSITIONS[status]) as [OrderStatus, readonly Mover[]][];
   return targets.flatMap(([to, movers]) => (movers.includes(mover) ? [to] : []));
