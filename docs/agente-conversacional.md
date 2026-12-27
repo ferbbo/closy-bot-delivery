@@ -90,6 +90,7 @@ También son casos de prueba.
 | Dirección fuera de cobertura | No crea pedido y ofrece hablar con el local |
 | Cambio después de confirmar | Antes de la preparación y sin pagar, modifica y confirma el nuevo total; si no, pasa al encargado |
 | Cancelar un pedido ya pagado | No cancela; pasa al encargado para la devolución |
+| Responde que ya pagó un pedido que el restaurante canceló o rechazó | Pasa al encargado para la devolución, aunque no la pida con esa palabra. El aviso del pedido le dijo que respondiera por el chat (D-93) |
 | Doble «sí» o mensajes simultáneos | Un carrito produce un solo pedido, y el bot responde que ya quedó confirmado |
 | Imagen con un pedido sin pagar, también ya entregado | Se guarda como comprobante del más reciente y el bot acusa recibo, sin dar el pago por hecho (F-25) |
 | Otra imagen, ubicación, sticker o documento | Respuesta fija que pide texto o nota de voz; no llega al modelo |

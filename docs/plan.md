@@ -215,14 +215,14 @@ El agente es la versión falsa del contrato, con respuesta fija.
 
 - [ ] Herramientas de consulta, de carrito y de pedido, que preparan cambios sin aplicarlos (D-14)
 - [ ] Confirmar, consultar, cancelar y modificar el pedido
-- [ ] `pedir_humano`
+- [ ] `pedir_humano`, también cuando el cliente responde que ya pagó un pedido que el restaurante canceló o rechazó (D-93)
 
 **Cubre** F-01, F-02, F-04, F-06, F-07, F-23. **Pruebas** T-13, T-15.
 
 **M4.4 · Conversación completa**
 
 - [ ] El agente real dentro del turno, en lugar de la versión falsa
-- [ ] Serie de conversaciones con los casos de ataque, los bordes y el escalamiento
+- [ ] Serie de conversaciones con los casos de ataque, los bordes y el escalamiento, incluida la devolución de D-93
 - [ ] Recorrido completo: del webhook a la respuesta en el outbox, con pedido y comanda
 
 **Cubre** F-01, F-08, F-18. **Pruebas** T-01 completa, T-26.
