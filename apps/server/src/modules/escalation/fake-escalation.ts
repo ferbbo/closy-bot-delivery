@@ -8,6 +8,7 @@ import {
   Escalation,
   type EscalationRequest,
   type ReleaseOutcome,
+  type StaffRequest,
   type TakeOutcome,
 } from './escalation.js';
 
@@ -97,7 +98,7 @@ export class FakeEscalation extends Escalation {
 
   async take(
     context: RestaurantContext,
-    { conversationId, staffUserId }: { conversationId: string; staffUserId: string },
+    { conversationId, staffUserId }: StaffRequest,
   ): Promise<TakeOutcome> {
     const conversation = this.find(context, conversationId);
     if (!conversation || conversation.closed) {
@@ -115,7 +116,10 @@ export class FakeEscalation extends Escalation {
     return { outcome: 'taken' };
   }
 
-  async release(context: RestaurantContext, conversationId: string): Promise<ReleaseOutcome> {
+  async release(
+    context: RestaurantContext,
+    { conversationId }: StaffRequest,
+  ): Promise<ReleaseOutcome> {
     const conversation = this.find(context, conversationId);
     if (!conversation || conversation.closed) {
       return { outcome: 'not_found' };

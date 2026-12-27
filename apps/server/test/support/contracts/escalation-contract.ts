@@ -86,7 +86,7 @@ export function describeEscalationContract(
 
     const release = (inRestaurant = restaurantId) =>
       harness.inRestaurant(inRestaurant, (context) =>
-        harness.escalation.release(context, conversationId),
+        harness.escalation.release(context, { conversationId, staffUserId }),
       );
 
     const notices = () =>

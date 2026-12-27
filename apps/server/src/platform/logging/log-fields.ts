@@ -10,6 +10,7 @@ const FIELD_KINDS = {
   turn_id: 'id',
   order_id: 'id',
   customer_id: 'id',
+  staff_user_id: 'id',
   /** Ours, never the id of Meta, which carries the phone of the customer. */
   message_id: 'id',
   outbox_message_id: 'id',

@@ -45,6 +45,12 @@ export interface EscalationRequest {
   notice: { turn: TurnOrigin; text: string | null } | null;
 }
 
+/** Somebody of the panel, from their session, and the conversation they chose. */
+export interface StaffRequest {
+  conversationId: string;
+  staffUserId: string;
+}
+
 export type TakeOutcome =
   /** Also when that person already had it. */
   | { outcome: 'taken' }
@@ -79,15 +85,13 @@ export abstract class Escalation {
   ): Promise<{ escalated: boolean }>;
 
   /** Somebody of the panel takes it, escalated or not. Of two at once, the first one gets it. */
-  abstract take(
-    context: RestaurantContext,
-    request: { conversationId: string; staffUserId: string },
-  ): Promise<TakeOutcome>;
+  abstract take(context: RestaurantContext, request: StaffRequest): Promise<TakeOutcome>;
 
   /**
    * Back to the bot, by anyone of the panel. Its counters start again, or it would escalate at once
    * for the same reason. It leaves a turn pending, in case the customer is waiting for an answer:
-   * the turn finds out, and says nothing if there is none to give.
+   * the turn finds out, and says nothing if there is none to give. Who did it goes to the logs,
+   * because the conversation has no history.
    */
-  abstract release(context: RestaurantContext, conversationId: string): Promise<ReleaseOutcome>;
+  abstract release(context: RestaurantContext, request: StaffRequest): Promise<ReleaseOutcome>;
 }
