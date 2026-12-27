@@ -65,8 +65,9 @@ export class S3Bucket extends Bucket {
 
 /** The bucket goes in the name of the server, or in the path when that is only an IP (D-115). */
 function addressOf({ endpoint, name }: S3BucketOptions): string {
-  const { protocol, host, hostname } = new URL(endpoint);
+  const { protocol, host, hostname, pathname } = new URL(endpoint);
+  const path = pathname.replace(/\/+$/, '');
   return isIP(hostname.replace(/^\[|\]$/g, '')) === 0
-    ? `${protocol}//${name}.${host}`
-    : `${protocol}//${host}/${name}`;
+    ? `${protocol}//${name}.${host}${path}`
+    : `${protocol}//${host}${path}/${name}`;
 }

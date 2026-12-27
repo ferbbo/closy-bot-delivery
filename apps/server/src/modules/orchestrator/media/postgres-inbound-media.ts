@@ -44,6 +44,16 @@ const AUDIO_TYPES = new Map([
   ['audio/amr', 'amr'],
 ]);
 
+/** With less time than this, the answer would hardly arrive, and the next turn would pay again. */
+const SHORTEST_TRANSCRIPTION_MS = 3_000;
+
+/**
+ * Meta does not accept our token, or what it may do: the file is still there, and sending it again
+ * would not help (D-119).
+ * https://developers.facebook.com/documentation/business-messaging/whatsapp/support/error-codes
+ */
+const ACCESS_CODES = new Set(['0', '10', '190', '200', '131005', 'http_401', 'http_403']);
+
 interface FileMessage {
   mediaId: string;
   /** Of a voice note: null while nobody transcribed it. */
@@ -190,18 +200,23 @@ export class PostgresInboundMedia extends InboundMedia {
 
   /** What it says, empty if it has no words, or null if nobody could transcribe it. */
   private async hear(
-    { deadline }: FileRequest,
+    request: FileRequest,
     { content, mimeType }: MediaFile,
   ): Promise<string | null> {
-    const result = await this.transcriptions.run(() =>
-      this.transcriber.transcribe({
+    const result = await this.transcriptions.run(() => {
+      // The time left is what there is when its place comes, not when it was asked for.
+      const timeoutMs = request.deadline.remainingMs(TRANSCRIPTION_LIMIT_MS);
+      return this.transcriber.transcribe({
         content,
         mimeType,
-        // The time left is what there is when its place comes, not when it was asked for.
-        timeoutMs: deadline.remainingMs(TRANSCRIPTION_LIMIT_MS),
-      }),
-    );
+        timeoutMs: timeoutMs < SHORTEST_TRANSCRIPTION_MS ? 0 : timeoutMs,
+      });
+    });
     if (!result.ok) {
+      this.logger.warn('No se pudo transcribir una nota de voz', {
+        ...fieldsOf(request),
+        reason: reasonOf(result.failure),
+      });
       return null;
     }
     const text = result.value.text.trim();
@@ -236,8 +251,9 @@ function outcomeOf(text: string): VoiceNoteOutcome {
 }
 
 /** Meta refuses what it no longer has, and what we do not admit. The rest may work later. */
-function problemOf({ reason }: ExternalFailure): MediaProblem {
-  return { outcome: reason === 'rejected' ? 'missing' : 'failed' };
+function problemOf(failure: ExternalFailure): MediaProblem {
+  const isGone = failure.reason === 'rejected' && !ACCESS_CODES.has(failure.code);
+  return { outcome: isGone ? 'missing' : 'failed' };
 }
 
 function isTooLarge(failure: ExternalFailure): boolean {

@@ -6,7 +6,7 @@ const HEADER_PACKETS = 2;
 
 /**
  * How many whole seconds a voice note lasts, as the phone shows it, or null if it is not an OGG file
- * with Opus from its first to its last byte. The webhook does not say it.
+ * with Opus from its first to its last byte, one recording after another. The webhook does not say it.
  *
  * The file says how long it is, but whoever made it could lie and the transcription is paid by the
  * second: so its packets are added up too, and the longest of both counts (D-118).
@@ -19,6 +19,7 @@ export function voiceNoteSeconds(content: Uint8Array): number | null {
   let skipped = 0;
   let headersLeft = 0;
   let isNewPacket = true;
+  let recording = 0;
   let at = 0;
   while (at < file.length) {
     const sizesAt = at + PAGE_HEADER_BYTES;
@@ -31,7 +32,13 @@ export function voiceNoteSeconds(content: Uint8Array): number | null {
     if (pageEnd > file.length) {
       return null;
     }
-    const isFirstPage = (file.readUInt8(at + 5) & 2) !== 0;
+    const flags = file.readUInt8(at + 5);
+    const isFirstPage = (flags & 2) !== 0;
+    // Pages out of order would hide their packets from this sum, but not from a decoder.
+    const isContinuation = (flags & 1) !== 0;
+    if (isContinuation === isNewPacket) {
+      return null;
+    }
     if (isFirstPage) {
       if (
         pageEnd < packetAt + 12 ||
@@ -41,8 +48,8 @@ export function voiceNoteSeconds(content: Uint8Array): number | null {
       }
       skipped = file.readUInt16LE(packetAt + 10);
       headersLeft = HEADER_PACKETS;
-      isNewPacket = true;
-    } else if (at === 0) {
+      recording = file.readUInt32LE(at + 14);
+    } else if (at === 0 || file.readUInt32LE(at + 14) !== recording) {
       return null;
     }
     announced = Math.max(announced, Number(file.readBigInt64LE(at + 6)) - skipped);

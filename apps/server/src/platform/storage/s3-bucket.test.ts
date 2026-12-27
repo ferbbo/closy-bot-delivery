@@ -97,6 +97,7 @@ describe('S3Bucket', () => {
   it.each([
     ['https://bucket.example.com', `https://closy.bucket.example.com/restaurantes/`],
     ['https://bucket.example.com/', `https://closy.bucket.example.com/restaurantes/`],
+    ['https://example.com/s3/', `https://closy.example.com/s3/restaurantes/`],
     ['http://localhost:9000', `http://closy.localhost:9000/restaurantes/`],
     // An address without a name cannot carry the one of the bucket.
     ['http://127.0.0.1:9000', `http://127.0.0.1:9000/closy/restaurantes/`],

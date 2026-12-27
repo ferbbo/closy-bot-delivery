@@ -51,6 +51,16 @@ describe('voiceNoteSeconds', () => {
   });
 
   const note = fakeVoiceNote({ seconds: 5 });
+  const lastPageAt = Buffer.from(note).lastIndexOf('OggS');
+  const withByte = (at: number, value: number) => {
+    const changed = Uint8Array.from(note);
+    changed[at] = value;
+    return changed;
+  };
+  /** A page whose only packet never ends, as the next page does not continue it. */
+  const unfinished = new Uint8Array(28 + 255);
+  unfinished.set(new TextEncoder().encode('OggS'));
+  unfinished.set([1, 255], 26);
   const withAnotherCodec = Uint8Array.from(note);
   withAnotherCodec.set(new TextEncoder().encode('Speex'), 28);
 
@@ -61,6 +71,13 @@ describe('voiceNoteSeconds', () => {
     ['only has the beginning of a page', note.subarray(0, 20)],
     ['is cut short', note.subarray(0, note.length - 1)],
     ['has something after it', joined(note, new Uint8Array(3))],
+    // Either one hides packets from whoever only adds up the ones that begin in order.
+    ['mixes two recordings', withByte(lastPageAt + 14, 7)],
+    ['continues a packet that had ended', withByte(lastPageAt + 5, 1)],
+    [
+      'leaves a packet without its end',
+      joined(note.subarray(0, lastPageAt), unfinished, note.subarray(lastPageAt)),
+    ],
     ['starts in the middle', note.subarray(47)],
   ])('does not measure one that %s', (_name, content) => {
     expect(voiceNoteSeconds(content)).toBeNull();

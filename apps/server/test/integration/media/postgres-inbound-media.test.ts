@@ -197,6 +197,9 @@ describe('PostgresInboundMedia', () => {
 
       expect(await transcribe(note)).toEqual({ outcome: 'failed' });
       expect(await stored(db, note)).toEqual({ text: null, mediaKey: null });
+      expect(real.records).toMatchObject([
+        { level: 'warn', message_id: note, reason: 'rate_limited' },
+      ]);
       expect(await transcribe(note)).toMatchObject({ outcome: 'transcribed' });
     });
 
@@ -265,6 +268,15 @@ describe('PostgresInboundMedia', () => {
       answers[0]?.();
 
       expect(await heard).toEqual(notes.map(() => ({ outcome: 'transcribed', text: 'Hola' })));
+    });
+
+    it('is not paid for when there is no time left to hear the answer', async () => {
+      const note = await real.receive(chat, 'audio', real.voiceNote());
+      const late = request(note);
+      real.clock.advance(TURN_LIMIT_MS - 2_999);
+
+      expect(await real.media.transcribe(late)).toEqual({ outcome: 'failed' });
+      expect(real.transcriber.calls.requests).toEqual([]);
     });
 
     it('is transcribed in what is left of the turn', async () => {
@@ -352,6 +364,23 @@ describe('PostgresInboundMedia', () => {
     expect(real.graph.calls).toEqual([]);
     expect(real.records).toMatchObject([{ level: 'error', reason: 'missing_access_token' }]);
   });
+
+  it.each([
+    [401, 190],
+    [403, 200],
+    [401, null],
+  ])(
+    'D-119 does not ask the customer again when Meta refuses our token: %i %p',
+    async (status, code) => {
+      const note = await real.receive(chat, 'audio', real.voiceNote());
+      const image = await real.receive(chat, 'image', JPEG);
+      real.graph.failNext({ status, code }, { status, code });
+
+      expect(await transcribe(note)).toEqual({ outcome: 'failed' });
+      expect(await keepImage(image)).toEqual({ outcome: 'failed' });
+      expect(await stored(db, note)).toEqual({ text: null, mediaKey: null });
+    },
+  );
 
   it('never writes in the logs what the customer said', async () => {
     const note = await real.receive(chat, 'audio', real.voiceNote({ says: 'Vivo en la calle 1' }));
