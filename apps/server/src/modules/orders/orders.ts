@@ -57,10 +57,16 @@ export function itemTotalOf({ unitPrice, modifiers, quantity }: OrderItem): numb
 /** The only sum of an order: the summary, the order and the ticket show the same figure. */
 export function totalsOf({ items, deliveryFee }: OrderContent): OrderTotals {
   const subtotal = items.reduce((sum, item) => sum + itemTotalOf(item), 0);
+  const amounts = items.flatMap(({ unitPrice, modifiers }) => [
+    unitPrice,
+    ...modifiers.map(({ additionalPrice }) => additionalPrice),
+  ]);
   const isValid =
     items.length > 0 &&
     items.every(({ quantity }) => Number.isInteger(quantity) && quantity > 0) &&
-    [subtotal, deliveryFee].every((amount) => Number.isSafeInteger(amount) && amount >= 0);
+    [...amounts, subtotal, deliveryFee].every(
+      (amount) => Number.isSafeInteger(amount) && amount >= 0,
+    );
   if (!isValid) {
     throw new SafeError('Un pedido necesita platos, y valores enteros que no sean negativos');
   }
@@ -70,6 +76,9 @@ export function totalsOf({ items, deliveryFee }: OrderContent): OrderTotals {
 /**
  * Why an order waits for approval. A large one, over `restaurants.manual_approval_threshold`, needs
  * a person even if it is paid. One held for its payment is approved by marking it paid (D-22).
+ *
+ * Whether it must be paid first is decided when it is created, and stays: neither a new policy nor
+ * another order of the customer changes it. Its size counts as it is now, after a modification.
  */
 export type OrderHold = 'large_order' | 'prepayment';
 
@@ -149,6 +158,13 @@ export type ModificationBlock = NonNullable<Order['modificationBlock']> | 'over_
 /** Written in the panel, and the customer reads it in the notice. */
 export const transitionReasonSchema = z.string().trim().min(1).max(200);
 
+/** Whoever takes a reason from the panel validates it before: here it is a mistake in our code. */
+export function assertTransitionReason(reason: string): void {
+  if (!transitionReasonSchema.safeParse(reason).success) {
+    throw new SafeError('Falta un motivo válido para cancelar o rechazar el pedido');
+  }
+}
+
 /** What each one may ask for. The table of transitions says if the order admits it now. */
 export type TransitionRequest = { orderId: string } & (
   | {
@@ -179,9 +195,10 @@ export type TransitionOutcome =
  * The only life cycle of an order (docs/modelo-de-datos.md). Everything works inside the
  * transaction it receives, and locks the conversation before the order: `Outbox.lockConversation`.
  *
- * Each change leaves its row in the history and a single alert: the one of the kitchen if there is
- * a ticket to publish or update, and otherwise one of `orders`. It never escalates: whoever calls
- * it reads the result and does.
+ * Each change leaves its row in the history and a single alert: the one of the kitchen if it
+ * publishes or updates the ticket, and otherwise one of `orders`. A cancelled order keeps its
+ * ticket: whoever shows it reads the status of the order. It never escalates: whoever calls it
+ * reads the result and does.
  */
 export abstract class Orders {
   /**

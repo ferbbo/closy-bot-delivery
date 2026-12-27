@@ -279,6 +279,19 @@ export function describeOrdersContract(name: string, create: () => Promise<Order
         ]);
       });
 
+      it.each(['', '   ', 'a'.repeat(201)])(
+        'refuses a reason that the customer could not read: "%s"',
+        async (reason) => {
+          const orderId = await reach('confirmed');
+          const before = await traces(orderId);
+
+          await expect(
+            steps.transition({ orderId, by: staff(), to: 'rejected', reason }),
+          ).rejects.toThrow('Falta un motivo válido');
+          expect(await traces(orderId)).toEqual(before);
+        },
+      );
+
       it('T-20 of two people who do the same at once, one does it and the other sees who', async () => {
         const orderId = await reach('confirmed');
         const other = await harness.createStaffUser(restaurantId);

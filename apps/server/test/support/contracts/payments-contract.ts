@@ -18,7 +18,7 @@ export interface PaymentsHarness extends OrdersHarness {
   createImage: (restaurantId: string, conversationId: string) => Promise<string>;
 }
 
-const DELIVERED = ['preparing', 'on_the_way', 'delivered'] as const;
+const PATH_TO_DELIVERED = ['preparing', 'on_the_way', 'delivered'] as const;
 
 /** What every implementation of `Payments` must meet, together with the `Orders` that it pays. */
 export function describePaymentsContract(
@@ -86,7 +86,7 @@ export function describePaymentsContract(
       it('T-24 joins the newest unpaid order, also delivered, without paying nor moving it', async () => {
         const older = await steps.create(draft);
         const newest = await steps.create(await harness.createDraft(restaurantId, draft));
-        await steps.moveThrough(newest.id, staffUserId, [...DELIVERED]);
+        await steps.moveThrough(newest.id, staffUserId, [...PATH_TO_DELIVERED]);
         const messages = steps.messages(draft.conversationId).length;
         const messageId = await image();
 
@@ -213,7 +213,7 @@ export function describePaymentsContract(
     describe('markPaid', () => {
       it.each([
         { status: 'confirmed', path: [] },
-        { status: 'delivered', path: [...DELIVERED] },
+        { status: 'delivered', path: [...PATH_TO_DELIVERED] },
       ])(
         'T-40 pays one that is $status without moving it nor writing to anyone',
         async ({ status, path }) => {
@@ -377,11 +377,22 @@ export function describePaymentsContract(
         await harness.configure(restaurantId, { prepayment: 'new_customers' });
         const first = await steps.create(draft);
         expect(first).toMatchObject({ status: 'pending_approval', hold: 'prepayment' });
-        await steps.moveThrough(first.id, staffUserId, ['confirmed', ...DELIVERED]);
+        await steps.moveThrough(first.id, staffUserId, ['confirmed', ...PATH_TO_DELIVERED]);
 
         const second = await steps.create(await harness.createDraft(restaurantId, draft));
 
         expect(second).toMatchObject({ status: 'confirmed' });
+      });
+
+      it('T-41 keeps what an order waits for, even if the policy changes later', async () => {
+        await harness.configure(restaurantId, { prepayment: 'new_customers' });
+        const { id } = await steps.create(draft);
+        const other = await steps.create(await harness.createDraft(restaurantId, draft));
+        await steps.moveThrough(other.id, staffUserId, ['confirmed', ...PATH_TO_DELIVERED]);
+        await harness.configure(restaurantId, { prepayment: 'never' });
+
+        expect(await steps.get(id)).toMatchObject({ hold: 'prepayment' });
+        expect(await markPaid(id)).toMatchObject({ order: { status: 'confirmed' } });
       });
 
       it('T-41 a large order still needs a person after it is paid', async () => {
@@ -406,8 +417,8 @@ export function describePaymentsContract(
         const first = await steps.create(draft);
         const second = await steps.create(await harness.createDraft(restaurantId));
         const cooking = await steps.create(await harness.createDraft(restaurantId));
-        await steps.moveThrough(second.id, staffUserId, [...DELIVERED]);
-        await steps.moveThrough(first.id, staffUserId, [...DELIVERED]);
+        await steps.moveThrough(second.id, staffUserId, [...PATH_TO_DELIVERED]);
+        await steps.moveThrough(first.id, staffUserId, [...PATH_TO_DELIVERED]);
         await steps.moveThrough(cooking.id, staffUserId, ['preparing']);
 
         expect(await receivables()).toEqual([first.id, second.id]);

@@ -1,12 +1,12 @@
 import { randomUUID } from 'node:crypto';
 
 import type { FakeKitchen } from '../../../src/modules/kitchen/fake-kitchen.js';
+import type { FakeOrderEvent } from '../../../src/modules/orders/fake-orders.js';
 import type { FakeOutbox } from '../../../src/modules/outbox/fake-outbox.js';
 import type { TurnOrigin } from '../../../src/modules/outbox/outbox.js';
 import type {
   NewOrder,
   Order,
-  OrderActor,
   OrderContent,
   Orders,
   TransitionRequest,
@@ -14,18 +14,8 @@ import type {
 import type { FakePanelAlerts } from '../../../src/platform/alerts/fake-panel-alerts.js';
 import type { PanelAlert } from '../../../src/platform/alerts/panel-alerts.js';
 import type { FakeClock } from '../../../src/platform/clock/fake-clock.js';
-import type {
-  OrderStatus,
-  PaymentStatus,
-  PrepaymentPolicy,
-} from '../../../src/platform/database/generated/enums.js';
+import type { PrepaymentPolicy } from '../../../src/platform/database/generated/enums.js';
 import type { ContractHarness } from './harness.js';
-
-/** What `order_events` says, without its detail. */
-export type HistoryEntry =
-  | { kind: 'transition'; from: OrderStatus | null; to: OrderStatus; by: OrderActor }
-  | { kind: 'modification'; by: OrderActor }
-  | { kind: 'payment'; from: PaymentStatus; to: PaymentStatus; by: OrderActor };
 
 /** A cart ready to become an order. */
 export type Draft = Omit<NewOrder, 'takenBy'>;
@@ -48,7 +38,8 @@ export interface OrdersHarness extends ContractHarness {
     restaurantId: string,
     customer?: { customerId: string; conversationId: string },
   ) => Promise<Draft>;
-  historyOf: (restaurantId: string, orderId: string) => Promise<HistoryEntry[]>;
+  /** What `order_events` says, without its detail. */
+  historyOf: (restaurantId: string, orderId: string) => Promise<FakeOrderEvent[]>;
 }
 
 /** 62.000 of food and 5.000 of delivery. */

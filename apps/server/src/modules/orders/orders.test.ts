@@ -41,6 +41,27 @@ describe('totalsOf', () => {
   it.each([
     ['nothing to cook', () => content({ items: [] })],
     ['a negative fee', () => content({ deliveryFee: -1 })],
+    [
+      'a dish that costs less than nothing, even if the rest makes up for it',
+      () => {
+        const base = content();
+        const [burger, ...rest] = base.items;
+        return {
+          ...base,
+          items: burger ? [burger, ...rest, { ...burger, unitPrice: -8_000 }] : [],
+        };
+      },
+    ],
+    [
+      'half pesos that add up to a whole',
+      () => {
+        const base = content();
+        return {
+          ...base,
+          items: base.items.map((item) => ({ ...item, unitPrice: 0.5, quantity: 2 })),
+        };
+      },
+    ],
     ['cents', () => content({ deliveryFee: 0.5 })],
     [
       'a quantity of zero',

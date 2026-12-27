@@ -7,19 +7,10 @@ import {
   type EscalationReason,
   escalationReasonSchema,
 } from '../../../src/modules/escalation/escalation.js';
+import type { FakeTurns } from '../../../src/modules/escalation/fake-escalation.js';
 import type { FakeOutbox } from '../../../src/modules/outbox/fake-outbox.js';
 import type { FakePanelAlerts } from '../../../src/platform/alerts/fake-panel-alerts.js';
 import type { ContractHarness } from './harness.js';
-
-/** What the queue of turns knows about a conversation. */
-export interface TurnState {
-  pending: boolean;
-  leased: boolean;
-  attempts: number;
-  stalledTurns: number;
-  turnCount: number;
-  tokenCount: number;
-}
 
 export interface EscalationHarness extends ContractHarness {
   escalation: Escalation;
@@ -28,13 +19,13 @@ export interface EscalationHarness extends ContractHarness {
   alerts: FakePanelAlerts;
   createStaffUser: (restaurantId: string) => Promise<string>;
   /** Open, with the bot in charge and with this queue state. */
-  createConversation: (restaurantId: string, turns: TurnState) => Promise<string>;
-  turnsOf: (restaurantId: string, conversationId: string) => Promise<TurnState>;
+  createConversation: (restaurantId: string, turns: FakeTurns) => Promise<string>;
+  turnsOf: (restaurantId: string, conversationId: string) => Promise<FakeTurns>;
   /** As the orchestrator will do when it ends. */
   closeConversation: (restaurantId: string, conversationId: string) => Promise<void>;
 }
 
-const RUNNING: TurnState = {
+const RUNNING: FakeTurns = {
   pending: true,
   leased: true,
   attempts: 2,

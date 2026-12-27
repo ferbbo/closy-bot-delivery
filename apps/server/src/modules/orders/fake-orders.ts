@@ -18,6 +18,7 @@ import type { Kitchen, KitchenTicket } from '../kitchen/kitchen.js';
 import { FakeOutbox } from '../outbox/fake-outbox.js';
 import type { MessageOrigin, Outbox } from '../outbox/outbox.js';
 import {
+  assertTransitionReason,
   type CreateOutcome,
   type ModifyOutcome,
   type NewOrder,
@@ -52,7 +53,7 @@ type Stored = Omit<
   | 'cancellationBlock'
   | 'modificationBlock'
   | 'modificationLimit'
-> & { restaurantId: string };
+> & { restaurantId: string; prepaymentDemanded: boolean };
 
 const STAFF_MOVES: Record<OrderStatus, OrderStatus[]> = {
   pending_approval: ['confirmed', 'rejected', 'cancelled'],
@@ -64,6 +65,7 @@ const STAFF_MOVES: Record<OrderStatus, OrderStatus[]> = {
   rejected: [],
 };
 
+/** The ones of the columns of `restaurants`. */
 const DEFAULTS: FakeOrderSettings = { approvalThreshold: 300_000, prepayment: 'never' };
 
 /** In memory: it keeps the orders even if the transaction that created them is undone. */
@@ -109,9 +111,8 @@ export class FakeOrders extends Orders {
       return { outcome: 'already_created', order: this.view(existing) };
     }
     const { approvalThreshold } = this.settingsOf(restaurantId);
-    const mustWait =
-      total > approvalThreshold ||
-      this.demandsPrepayment(restaurantId, order.customerId, order.content.paymentMethod);
+    const prepaymentDemanded = this.demandsPrepayment(restaurantId, order);
+    const mustWait = total > approvalThreshold || prepaymentDemanded;
     const status = mustWait ? 'pending_approval' : 'confirmed';
     const { takenBy } = order;
     const by: OrderActor =
@@ -130,6 +131,7 @@ export class FakeOrders extends Orders {
       createdAt: now,
       takenBy: takenBy.kind,
       status,
+      prepaymentDemanded,
       payment: { status: 'pending' },
       lastTransition: { by, at: now },
     };
@@ -177,6 +179,9 @@ export class FakeOrders extends Orders {
     request: TransitionRequest,
   ): Promise<TransitionOutcome> {
     const { by, to, orderId } = request;
+    if ('reason' in request) {
+      assertTransitionReason(request.reason);
+    }
     const stored = this.find(context, orderId);
     if (!stored || (by.kind === 'customer' && by.customerId !== stored.customerId)) {
       return { outcome: 'not_found' };
@@ -323,16 +328,12 @@ export class FakeOrders extends Orders {
     return this.alerts.publish(context, { kind, orderId: id });
   }
 
-  private demandsPrepayment(
-    restaurantId: string,
-    customerId: string,
-    paymentMethod: PaymentMethod,
-  ): boolean {
+  private demandsPrepayment(restaurantId: string, { customerId, content }: NewOrder): boolean {
     switch (this.settingsOf(restaurantId).prepayment) {
       case 'never':
         return false;
       case 'transfer_only':
-        return paymentMethod !== 'cash';
+        return content.paymentMethod !== 'cash';
       case 'new_customers':
         return !this.stored.some(
           (order) =>
@@ -341,18 +342,6 @@ export class FakeOrders extends Orders {
             order.status === 'delivered',
         );
     }
-  }
-
-  /** One that is no longer large still waits for a person, unless what it lacks is the payment. */
-  private holdOf(
-    restaurantId: string,
-    { customerId, paymentMethod }: Pick<Order, 'customerId' | 'paymentMethod'>,
-    total: number,
-  ): OrderHold {
-    return total <= this.settingsOf(restaurantId).approvalThreshold &&
-      this.demandsPrepayment(restaurantId, customerId, paymentMethod)
-      ? 'prepayment'
-      : 'large_order';
   }
 
   private settingsOf(restaurantId: string): FakeOrderSettings {
@@ -367,7 +356,7 @@ export class FakeOrders extends Orders {
     return order ? this.view(order) : null;
   }
 
-  private view({ restaurantId, ...order }: Stored): Order {
+  private view({ restaurantId, prepaymentDemanded, ...order }: Stored): Order {
     const { status, payment } = order;
     const { approvalThreshold } = this.settingsOf(restaurantId);
     const totals = totalsOf(order);
@@ -376,7 +365,7 @@ export class FakeOrders extends Orders {
     return structuredClone({
       ...order,
       ...totals,
-      hold: waiting ? this.holdOf(restaurantId, order, totals.total) : null,
+      hold: waiting ? holdOf(totals.total > approvalThreshold, prepaymentDemanded) : null,
       staffMoves: STAFF_MOVES[status],
       cancellationBlock: !beforeKitchen ? 'too_late' : payment.status === 'paid' ? 'paid' : null,
       modificationBlock: !beforeKitchen
@@ -387,6 +376,11 @@ export class FakeOrders extends Orders {
       modificationLimit: waiting ? null : approvalThreshold,
     });
   }
+}
+
+/** One that is no longer large still waits for a person, unless it only lacked its payment. */
+function holdOf(isLarge: boolean, prepaymentDemanded: boolean): OrderHold {
+  return prepaymentDemanded && !isLarge ? 'prepayment' : 'large_order';
 }
 
 function ticketOf(order: Order): KitchenTicket {

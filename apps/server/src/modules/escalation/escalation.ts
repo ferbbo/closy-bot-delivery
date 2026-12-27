@@ -39,7 +39,7 @@ export interface EscalationRequest {
   conversationId: string;
   reason: EscalationReason;
   /**
-   * What the customer reads, as the answer of that turn. Without a text, the one of the reason.
+   * What the customer reads, as the answer of that turn. Without a text, a fixed one.
    * Null when something else already answers the turn, such as the order that was just created.
    */
   notice: { turn: TurnOrigin; text: string | null } | null;
