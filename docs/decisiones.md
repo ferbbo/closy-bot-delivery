@@ -4,7 +4,7 @@ Registro corto de lo decidido, lo propuesto y lo que falta. Una decisión se cam
 
 ## Aceptadas
 
-D-01 a D-08, D-14, D-17 y D-18 vienen de la especificación y del lienzo de arquitectura. D-09 a D-25 se aprobaron el 26 de diciembre de 2026. D-26 a D-31 las tomó M0.1; D-32 a D-37, M0.2; D-38 a D-41, M0.3; D-42 a D-45, C1; D-50 a D-52, M1; D-60 a D-62, M7; D-65 a D-69, M8; D-70 a D-79, C2; D-80 y D-81, M4.1; D-85 a D-87, M5;  a D-93, M6.1; y D-95 a D-98, M6.2: son fáciles de revertir y ferbbo no las ha revisado.
+D-01 a D-08, D-14, D-17 y D-18 vienen de la especificación y del lienzo de arquitectura. D-09 a D-25 se aprobaron el 26 de diciembre de 2026. D-26 a D-31 las tomó M0.1; D-32 a D-37, M0.2; D-38 a D-41, M0.3; D-42 a D-45, C1; D-50 a D-52, M1; D-60 a D-62, M7; D-65 a D-69, M8; D-70 a D-79, C2; D-80 y D-81, M4.1; D-85 a D-87, M5; D-90 a D-93, M6.1; y D-95 a D-98, M6.2: son fáciles de revertir y ferbbo no las ha revisado.
 
 | ID | Decisión | Motivo |
 | --- | --- | --- |

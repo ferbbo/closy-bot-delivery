@@ -25,7 +25,7 @@ Contrato interno, copiado literalmente de `docs/plan.md`, `docs/producto.md`, `d
 - **S16.** «La línea «Estado del repositorio» de `AGENTS.md` la actualiza M6.2, que cierra el lote.»
 - **S17.** Pendiente de la revisión de M6.1 (su L8): «Al cancelar el cliente, `transition` usa el destino que trae la petición sin compararlo con la tabla. […] conviene comprobarlo también en el código.»
 
-Archivos: `src/modules/orders/` (sin `orders.ts`, `payments.ts` ni sus versiones falsas) y `test/integration/payments/`. Decisiones: D-95 a D-99.
+Archivos: `src/modules/orders/` (sin `orders.ts`, `payments.ts` ni sus versiones falsas) y `test/integration/payments/`. Decisiones: D-95 a D-98, del bloque D-95 a D-99.
 
 ## Tasks
 
@@ -66,3 +66,9 @@ Ruta: en línea, sin motivo para delegar. Riesgo: punto 4 (dos personas, o una p
 - **L9.** Segunda pasada del verificador sobre `36407f9`, solo por esos dos puntos: corregidos, sin estados inválidos en ninguna mezcla. Encontró dos casos estrechos, sin bloqueo:
   - Tres personas que mueven a la vez el mismo comprobante entre dos conversaciones del cliente, o un turno sobre una conversación que ya no es la más nueva, todavía pueden hacer que Postgres corte a una. Esa llamada falla entera y no deja nada a medias. Bloquear todas las conversaciones del cliente lo evita, a costa de una consulta por cada una. Conviene decidirlo cuando algo cierre conversaciones (P-07, en M2.1).
   - Un comprobante asignado a un pedido que se cancela antes de que el turno lo registre se queda en ese pedido. Es a propósito, y quedó en D-98.
+- **L10.** RDD. El tramo completo desde `main` hasta `114309e` se evaluó alto, por ser pagos y por el punto 4, y se revisó junto: `review-e184e588abad0155`, con los revisores de riesgo, resiliencia y fiabilidad. Aprobada y confirmada, con 6 observaciones sin bloqueo. Revisado hasta `114309e`; después solo cambian documentos.
+  - Corregidas en el cierre, por ser de documentos: el `D-90` que se había borrado en `decisiones.md` y el rango de decisiones de este archivo.
+  - El registro se escribe antes de confirmar la transacción, igual que en M4.1 y M6.1. Los pagos se cuentan en la base, no en los registros.
+  - «Por cobrar» no tiene tope, a propósito: un pedido que falte en la lista es dinero que nadie cobra. Si crece demasiado, C4 decide cómo paginarla.
+  - `lockNewestUnpaid` vuelve a buscar sin un máximo de intentos (la anotaron dos revisores). Termina porque cada consulta ve lo ya confirmado, que es el nivel de Postgres por defecto y el que usa `Database`. Si alguien lo cambia, hay que ponerle un máximo.
+- **L11.** Cierre sobre `114309e`, con `main` al día. El resultado de los controles, la CI y la fusión se ven en el pull request.
