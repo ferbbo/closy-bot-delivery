@@ -4,7 +4,7 @@ Registro corto de lo decidido, lo propuesto y lo que falta. Una decisión se cam
 
 ## Aceptadas
 
-D-01 a D-08, D-14, D-17 y D-18 vienen de la especificación y del lienzo de arquitectura. D-09 a D-25 se aprobaron el 26 de diciembre de 2026. D-26 a D-31 las tomó M0.1; D-32 a D-37, M0.2; D-38 a D-41, M0.3; D-42 a D-45, C1; y D-50 a D-52, M1: son fáciles de revertir y ferbbo no las ha revisado.
+D-01 a D-08, D-14, D-17 y D-18 vienen de la especificación y del lienzo de arquitectura. D-09 a D-25 se aprobaron el 26 de diciembre de 2026. D-26 a D-31 las tomó M0.1; D-32 a D-37, M0.2; D-38 a D-41, M0.3; D-42 a D-45, C1; D-50 a D-52, M1; y D-60 a D-62, M7: son fáciles de revertir y ferbbo no las ha revisado.
 
 | ID | Decisión | Motivo |
 | --- | --- | --- |
@@ -60,6 +60,9 @@ D-01 a D-08, D-14, D-17 y D-18 vienen de la especificación y del lienzo de arqu
 | D-56 | La carga usa `closy_app` y exige que el archivo nombre a su restaurante | Las políticas de fila impiden tocar otro local, y el nombre evita cargarle a uno el menú de otro. La alternativa, el dueño de la base, se salta las políticas |
 | D-57 | En el archivo, un valor en pesos es 0 o va de 500 a 10.000.000, en múltiplos de 50, y se rechaza si está escrito con punto | JSON lee `22.000` como 22 y `500.000` como 500: el pedido se cobraría a ese precio. Una adición de menos de $500 no se puede cargar |
 | D-58 | La búsqueda del menú trae, por cada palabra pedida, los platos que más se parecen a la consulta completa. Un agotado también compite | «Hamburguesa doble» no trae todas las hamburguesas, y «hamburguesa con papas» trae las dos cosas. Closy decidía entre uno, varios o ninguno; aquí elige el agente. No corrige errores de ortografía: el modelo ya entiende al cliente |
+| D-60 | `kitchen` guarda la comanda y garantiza que sea una sola; el destino solo la entrega, dentro de la misma transacción. Hay un único destino conectado, el panel, que avisa con `PanelAlerts` | Cambiar de destino no repite la idempotencia. Si el destino falla se deshace todo: un pedido no queda confirmado sin su comanda. Un POS tendrá que dejar el envío escrito y hacerlo después, porque no se llama a un servicio externo con la transacción abierta |
+| D-61 | Al modificar el pedido, la comanda conserva quién la vio y cuándo. El cambio está sin ver si «actualizada en» es posterior a «vista en» | No se pierde el dato y no hace falta otra columna. La alternativa, borrar la vista, haría pasar un cambio por una comanda nueva. Para C4: marcar como vista debe decir qué versión mostró el panel (su «actualizada en»), porque un cambio que se cruza con la marca puede quedar con una hora anterior |
+| D-62 | Quien cambia un pedido escribe primero su fila y después llama a `kitchen` | Así publicar y modificar el mismo pedido van en fila. Sin ese orden, una modificación que se cruza con la publicación no encuentra la comanda y no avisa |
 
 ## Propuestas
 
