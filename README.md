@@ -25,20 +25,8 @@ Necesitas Node 24 (sirve desde la 22.18), pnpm 10 y Docker, para Postgres. En Wi
 ```bash
 corepack enable          # activa la versión de pnpm del proyecto
 pnpm install
-cp .env.example .env
+cp .env.example .env     # ya trae las direcciones del Postgres local
 docker compose up -d --wait
-```
-
-Pon en `.env` las direcciones del Postgres de `compose.yaml`:
-
-```bash
-DATABASE_URL=postgresql://closy_app:closy@localhost:5432/closy
-DATABASE_MIGRATION_URL=postgresql://closy:closy@localhost:5432/closy
-```
-
-Y arranca:
-
-```bash
 pnpm db:migrate
 pnpm db:seed             # dos restaurantes ficticios
 pnpm dev
