@@ -76,6 +76,10 @@ function describeResult(restaurant: string, result: LoadResult): Outcome {
       ...section('Ya no están en el archivo y quedaron como agotados', result.retiredProducts),
       ...section('Zonas que ya no están en el archivo y se desactivaron', result.retiredZones),
       ...section('Siguen agotados: reactívalos en el panel si ya hay', result.soldOut),
+      ...section(
+        'Quedaron a la venta, pero había algo agotado con ese nombre. Revísalos',
+        result.possiblySoldOut,
+      ),
     ],
   };
 }

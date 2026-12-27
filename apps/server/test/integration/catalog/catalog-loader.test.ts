@@ -110,6 +110,7 @@ describe('CatalogLoader', () => {
       retiredProducts: [],
       retiredZones: [],
       soldOut: [],
+      possiblySoldOut: [],
     });
 
     expect(await productNamed('Papas a la francesa')).toMatchObject({ ...fries, available: true });
@@ -276,6 +277,58 @@ describe('CatalogLoader', () => {
     await load({ ...FILE, products: [other, pizza] });
 
     expect(await products()).toEqual(before);
+  });
+
+  it('never gives the identifier of a dish to another with its name', async () => {
+    const large = { ...fries, name: 'Hawaiana', category: 'Pizzas familiares', price: 45_000 };
+    const small = { ...large, category: 'Pizzas personales', price: 18_000 };
+    await load({ ...FILE, products: [large, small] });
+    const before = await products();
+    const { id } = before.find(({ price }) => price === 45_000) ?? { id: '' };
+    await db.database.withRestaurant(restaurantId, (context) =>
+      catalog.setProductAvailability(context, id, false),
+    );
+
+    // Both categories change at once: nothing says which one is which.
+    const result = await load({
+      ...FILE,
+      products: [
+        { ...small, category: 'Personal' },
+        { ...large, category: 'Familiar' },
+      ],
+    });
+
+    const after = await products();
+    expect(after).toHaveLength(4);
+    for (const old of before) {
+      expect(after).toContainEqual({ ...old, available: false });
+    }
+    expect(result).toMatchObject({
+      retiredProducts: ['Hawaiana'],
+      soldOut: [],
+      possiblySoldOut: ['Hawaiana', 'Hawaiana'],
+    });
+  });
+
+  it('never gives the identifier of an option to another with its name', async () => {
+    const group = (name: string, price: number) => ({
+      name,
+      minChoices: 0,
+      maxChoices: 1,
+      modifiers: [modifier('Queso', price)],
+    });
+    const dish = (...modifierGroups: ReturnType<typeof group>[]) => ({
+      ...FILE,
+      products: [{ ...burger, modifierGroups }],
+    });
+    await load(dish(group('Sencillo', 3_000), group('Doble', 6_000)));
+    const idsBefore = (await stored())[2]?.map(({ id }) => id);
+
+    await load(dish(group('Porción doble', 6_000), group('Porción sencilla', 3_000)));
+
+    const modifierRows = (await stored())[2] ?? [];
+    expect(modifierRows).toHaveLength(2);
+    expect(modifierRows.filter(({ id }) => idsBefore?.includes(id))).toEqual([]);
   });
 
   it('retires what is no longer in the file without deleting it: past orders point to it', async () => {

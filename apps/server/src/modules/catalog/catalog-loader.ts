@@ -14,6 +14,11 @@ export type LoadResult =
       retiredZones: string[];
       /** In the file, but sold out before the load, which never makes something available. */
       soldOut: string[];
+      /**
+       * On sale as new, but something sold out had that name and the file does not say whether it is
+       * the same: only a person knows.
+       */
+      possiblySoldOut: string[];
     }
   /** The file is of a restaurant with another name. This is the real one. */
   | { outcome: 'other_restaurant'; name: string };
@@ -53,19 +58,20 @@ export class CatalogLoader {
       retiredProducts: products.retired,
       retiredZones: zones.retired,
       soldOut: products.soldOut,
+      possiblySoldOut: products.possiblySoldOut,
     };
   }
 
   private async loadProducts(
     context: RestaurantContext,
     products: CatalogFile['products'],
-  ): Promise<{ retired: string[]; soldOut: string[] }> {
+  ): Promise<{ retired: string[]; soldOut: string[]; possiblySoldOut: string[] }> {
     const { tx, restaurantId } = context;
     const stored = await this.catalog.listProducts(context);
     // One that changes category is still the same: it keeps its identifier and stays sold out.
-    const matched = matchRows(products, stored, [productKey, nameKey]);
+    const matched = matchRows(products, stored, productKey, nameKey);
     const options = matched.rows.map(({ id: productId, row, before }) => {
-      const groups = matchRows(row.modifierGroups, before?.modifierGroups ?? [], [nameKey]);
+      const groups = matchRows(row.modifierGroups, before?.modifierGroups ?? [], nameKey);
       // The same with an option and its group.
       const modifiers = matchRows(
         groups.rows.flatMap((group) =>
@@ -78,7 +84,8 @@ export class CatalogLoader {
         (before?.modifierGroups ?? []).flatMap((group) =>
           group.modifiers.map((modifier) => ({ ...modifier, category: group.name })),
         ),
-        [productKey, nameKey],
+        productKey,
+        nameKey,
       );
       return { productId, productName: row.name, groups, modifiers };
     });
@@ -128,15 +135,23 @@ export class CatalogLoader {
       data: { available: false },
     });
 
-    const soldOut = [
-      ...matched.rows.map(({ row, before }) => ({ name: row.name, before })),
-      ...options.flatMap(({ productName, modifiers }) =>
-        modifiers.rows.map(({ row, before }) => ({ name: `${productName}: ${row.name}`, before })),
-      ),
-    ].filter(({ before }) => before?.available === false);
+    const loaded = [
+      { of: '', ...matched },
+      ...options.map(({ productName, modifiers }) => ({ of: `${productName}: `, ...modifiers })),
+    ];
     return {
       retired: retired.map(({ name }) => name),
-      soldOut: soldOut.map(({ name }) => name),
+      soldOut: loaded.flatMap(({ of, rows }) =>
+        rows
+          .filter(({ before }) => before?.available === false)
+          .map(({ row }) => `${of}${row.name}`),
+      ),
+      possiblySoldOut: loaded.flatMap(({ of, rows, missing }) => {
+        const gone = new Set(missing.filter(({ available }) => !available).map(nameKey));
+        return rows
+          .filter(({ row, before }) => !before && gone.has(nameKey(row)))
+          .map(({ row }) => `${of}${row.name}`);
+      }),
     };
   }
 
@@ -151,7 +166,7 @@ export class CatalogLoader {
       orderBy: [{ active: 'desc' }, { name: 'asc' }, { id: 'asc' }],
       select: { id: true, name: true, active: true },
     });
-    const { rows, missing } = matchRows(zones, stored, [nameKey]);
+    const { rows, missing } = matchRows(zones, stored, nameKey);
     await upsertZones(
       context,
       rows.map(({ id, row }) => ({ id, ...row })),
@@ -167,21 +182,39 @@ export class CatalogLoader {
 
 /**
  * Each row of the file with the stored one it continues, and what is stored but not in the file. The
- * first key decides; the next ones only look at what the previous ones left alone.
+ * looser key only decides when a single row of each side is left with it: an identifier must never
+ * pass to something else, because carts would change what they hold.
  */
 function matchRows<Row extends Key, Stored extends Key & { id: string }, Key>(
   rows: Row[],
   stored: Stored[],
-  keys: ((row: Key) => string)[],
+  keyOf: (row: Key) => string,
+  looserKeyOf?: (row: Key) => string,
 ): { rows: { id: string; row: Row; before: Stored | undefined }[]; missing: Stored[] } {
   const pending = new Set(stored);
   const matches = new Map<Row, Stored>();
-  for (const keyOf of keys) {
-    for (const row of rows.filter((candidate) => !matches.has(candidate))) {
-      const before = [...pending].find((candidate) => keyOf(candidate) === keyOf(row));
-      if (before) {
-        matches.set(row, before);
-        pending.delete(before);
+  const match = (row: Row, before: Stored | undefined) => {
+    if (before) {
+      matches.set(row, before);
+      pending.delete(before);
+    }
+  };
+  for (const row of rows) {
+    match(
+      row,
+      [...pending].find((candidate) => keyOf(candidate) === keyOf(row)),
+    );
+  }
+  if (looserKeyOf) {
+    const rowsLeft = groupBy(
+      rows.filter((row) => !matches.has(row)),
+      looserKeyOf,
+    );
+    const storedLeft = groupBy([...pending], looserKeyOf);
+    for (const [key, [row, ...otherRows]] of rowsLeft) {
+      const [before, ...others] = storedLeft.get(key) ?? [];
+      if (row && otherRows.length === 0 && others.length === 0) {
+        match(row, before);
       }
     }
   }
@@ -192,6 +225,14 @@ function matchRows<Row extends Key, Stored extends Key & { id: string }, Key>(
     }),
     missing: [...pending],
   };
+}
+
+function groupBy<Row>(rows: Row[], keyOf: (row: Row) => string): Map<string, Row[]> {
+  const groups = new Map<string, Row[]>();
+  for (const row of rows) {
+    groups.set(keyOf(row), [...(groups.get(keyOf(row)) ?? []), row]);
+  }
+  return groups;
 }
 
 const idsOf = (rows: { id: string }[]) => rows.map(({ id }) => id);
