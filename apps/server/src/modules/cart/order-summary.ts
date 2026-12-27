@@ -41,7 +41,8 @@ function textOf(content: OrderContent, total: number): string {
     return withoutNotes;
   }
   const rest = write(content, total, () => '', NOTES_ARE_KEPT);
-  const room = Math.floor((MESSAGE_TEXT_LIMIT - rest.length) / content.items.length);
+  // Below one, `clip` would keep the end of the name instead of its start.
+  const room = Math.max(1, Math.floor((MESSAGE_TEXT_LIMIT - rest.length) / content.items.length));
   return write(content, total, (item) => clip(describe(item), room), NOTES_ARE_KEPT);
 }
 

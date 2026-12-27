@@ -65,10 +65,11 @@ export function isSameDish(item: CartItem, other: Omit<ItemChoice, 'quantity'>):
 
 /**
  * Text of the customer, in one line: with line breaks it could add a false total to the summary. It
- * also drops what Postgres does not store: null characters and halves of an emoji.
+ * also drops the marks that reverse what is read after them, and what Postgres does not store: null
+ * characters and halves of an emoji.
  */
 export function inOneLine(text: string): string {
-  return text.replace(/[\s\p{Cc}\p{Cs}]+/gu, ' ').trim();
+  return text.replace(/[\s\p{Cc}\p{Cs}\p{Bidi_Control}]+/gu, ' ').trim();
 }
 
 function chosenFrom(product: Product, modifierIds: string[]): Modifier[] {

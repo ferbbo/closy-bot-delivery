@@ -273,6 +273,11 @@ export class PostgresCarts extends Carts {
     { customerId, turn }: { customerId: string; turn: TurnOrigin },
   ): Promise<PlaceOutcome> {
     const reviewed = await this.review(context, cart);
+    // The cart of an order that is being changed was already closed once, by that order: that alone
+    // does not mean that this change was confirmed.
+    if (reviewed.outcome !== 'ready' && cart.editsOrderId !== null) {
+      return reviewed;
+    }
     if (reviewed.outcome !== 'ready' || !(await this.lockShown(context, cart))) {
       const order = await this.orderOfClosed(context, cart);
       if (order) {
@@ -329,8 +334,9 @@ export class PostgresCarts extends Carts {
   }
 
   /**
-   * Of two confirmations at once, only one gets it: the other waits here, and then it is closed. The
-   * summary that the customer read has to be the stored one, not only the one this turn has.
+   * Of two confirmations at once, only one gets it: the other waits here, and then it is closed. It
+   * refuses a cart with a newer summary. One that another turn changed without a summary is kept
+   * away by the lease of the turn, which whoever closes it checks first (D-75).
    */
   private async lockShown(
     { tx, restaurantId }: RestaurantContext,

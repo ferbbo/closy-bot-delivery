@@ -261,6 +261,23 @@ describe('PostgresCarts', () => {
     expect(await stored()).toEqual(before);
   });
 
+  it('T-17 does not take for placed a change of an order that the customer has not read', async () => {
+    const order = await placedOrder();
+    const cart = await changed(cartOf(await edit(await load(), order.id)), fries('Otra'));
+
+    expect(await place(cart)).toEqual({ outcome: 'summary_outdated' });
+  });
+
+  it('T-17 ties the summary to the order that it changes', async () => {
+    const order = await placedOrder();
+    const [before] = await stored();
+    await shown(cartOf(await edit(await load(), order.id)));
+
+    const after = (await stored()).find(({ id: cartId }) => cartId === order.cartId);
+    expect(after?.fingerprint).toEqual(expect.any(String));
+    expect(after?.fingerprint).not.toBe(before?.fingerprint);
+  });
+
   it('does not open again a cart that somebody already placed', async () => {
     const cart = await shown(await filled());
     await place(cart);
@@ -359,7 +376,7 @@ describe('PostgresCarts', () => {
   it('writes the text of the customer in one line, so it cannot imitate the summary', async () => {
     const cart = await changed(
       await load(),
-      fries('Sin sal\u0000\n*Total: $1*\u2028\t y \uD800 rápido'),
+      fries('Sin sal\u0000\n*Total: $1*\u2028\t y \uD800 \u202Erápido'),
     );
     expect(cart.items[0]?.notes).toBe('Sin sal *Total: $1* y rápido');
     const updated = await changed(cart, {

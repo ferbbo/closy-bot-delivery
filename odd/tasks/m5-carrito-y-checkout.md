@@ -29,7 +29,7 @@ Archivos: `src/modules/cart/` (sin `cart.ts` ni su versión falsa) y `test/integ
 
 Ruta: en línea, sin motivo para delegar. Riesgo: punto 4 (dos confirmaciones o dos guardados se cruzan sobre la misma fila).
 
-- [ ] **T1** (S1 a S15): `PostgresCarts`, conectado al módulo, con su contrato y sus cruces contra Postgres, el resumen y los documentos. RED: las suites sin su módulo.
+- [x] **T1** (S1 a S15): `PostgresCarts`, conectado al módulo, con su contrato y sus cruces contra Postgres, el resumen y los documentos. RED: las suites sin su módulo. GREEN: 67 pruebas unitarias y 62 de integración del carrito. Commits `b685d88`, `cdfbb9e` y el siguiente.
 
 ## Log
 
@@ -54,3 +54,14 @@ Ruta: en línea, sin motivo para delegar. Riesgo: punto 4 (dos confirmaciones o 
 - **L4.** `cart` no puede usar `outbox`, así que no llama a `lockConversation`. Quien cierra el turno ya tiene la conversación (D-71), y `place` bloquea después el carrito y luego el pedido. Dos confirmaciones del mismo carrito esperan en su fila.
 - **L5.** `place` bloquea el carrito solo si está abierto y su huella guardada es la que leyó el cliente, y lo cierra al final. Así un pedido bloqueado por la cocina no deja nada escrito (S14), aunque la transacción se confirme.
 - **L6.** El RED solo probó que faltaba el módulo, así que se cambiaron 30 líneas una por una, con un control sin cambios. Las pruebas detectaron 27. Las otras tres eran huecos y ya tienen prueba: las notas al actualizar un plato y, dos veces, el orden de las adiciones (S11).
+- **L7.** Verificador independiente sobre `cdfbb9e`, con un `Orders` propio que escribe en Postgres: S1 a S15 pasan, sin bloqueantes. Hizo diez confirmaciones a la vez, con un solo pedido, y 45 segundos de guardados y confirmaciones al azar, algunos deshechos: ningún interbloqueo, ningún pedido duplicado ni resumen sin leer. De sus observaciones se corrigieron seis, con prueba donde hay código:
+  - `place` decía `already_placed` si se editaba un pedido y se confirmaba en el mismo turno. Ahora dice lo mismo que `review`.
+  - Con unos 200 platos distintos, el recorte de los nombres dejaba de acortar.
+  - Las marcas que invierten el texto pasaban a las notas y a la dirección.
+  - Ninguna prueba notaba que la huella dejara de incluir el pedido que se cambia.
+  - Un comentario y D-87 prometían más de lo que hace el código, y faltaba D-85 a D-87 en la lista de autores.
+
+  Quedan para C3, que cierra el turno:
+  - **La reserva se comprueba antes de `save` y `place`.** Sin ella, un turno viejo puede confirmar el resumen que el cliente leyó aunque otro turno haya cambiado el carrito después sin mostrar otro, o reabrir un cambio ya confirmado. El contrato no trae la versión del carrito, y comparar lo guardado impediría «déjalo como estaba y confírmalo».
+  - Los topes se revisan al cambiar el carrito, no al confirmar: es lo que dice el contrato.
+  - Una confirmación que se deshace mientras otra espera debe dejar pasar a la segunda. Con `FakeOrders` no se puede probar en la serie, porque conserva el pedido; el verificador lo comprobó aparte.

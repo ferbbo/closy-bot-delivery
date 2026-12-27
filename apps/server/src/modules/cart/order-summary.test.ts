@@ -103,6 +103,18 @@ describe('summaryOf', () => {
   });
 });
 
+describe('summaryOf with a limit far beyond the usual one', () => {
+  it('still shortens the names when there is no room for them', () => {
+    const items = Array.from({ length: 230 }, () => ({
+      ...burger,
+      quantity: 1,
+      unitPrice: 10_000_000,
+    }));
+
+    expect(summaryOf({ ...content, items }).text.split('\n')[0]).toBe('1 × …: $10.004.000');
+  });
+});
+
 describe('fingerprintOf', () => {
   const fingerprint = fingerprintOf(content, null);
 
