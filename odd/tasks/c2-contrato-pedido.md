@@ -23,7 +23,7 @@ Ruta: todas en línea, sin motivo para delegar. Riesgo: ninguno de los seis punt
 - [x] **T1** (S1, S4): lo compartido: alertas al panel, `Outbox.lockConversation` y `formatPesos`. RED: 7 pruebas. GREEN: 28 con las del outbox. Commit `8e1ae3b`.
 - [x] **T2** (S1, S2, S3): contrato de `escalation`. RED: la suite sin su versión falsa. GREEN: 27 pruebas. Commit `6f46cb7`.
 - [x] **T3** (S1, S2, S3, S6): contrato de `orders` y sus pagos. RED: dos suites sin sus versiones falsas. GREEN: 76 pruebas. Commits `43752ec`, `f1ed322` y `3e3784e`.
-- [x] **T4** (S1, S2, S3): contrato de `cart`. RED: la suite sin su versión falsa. GREEN: 48 pruebas. Commit `8712fef`.
+- [x] **T4** (S1, S2, S3): contrato de `cart`. RED: la suite sin su versión falsa. GREEN: 49 pruebas. Commits `8712fef` y `e97a2af`.
 - [x] **T5** (S4, S5): módulos conectados a los procesos (`7339704`) y `docs/contratos/lote-2.md`.
 
 ## Log
@@ -57,3 +57,14 @@ Ruta: todas en línea, sin motivo para delegar. Riesgo: ninguno de los seis punt
 - **L4.** El reparto cabe en el esquema de M0.2, sin migraciones. Dos datos no tienen columna: el pago anticipado exigido va en el detalle del primer evento del pedido (D-79), y quién devuelve una conversación, en los registros.
 - **L5.** T-23, T-24, T-36 y T-39 a T-41 quedan en la serie de pagos, que es de M6.2; así M6.1 puede cerrar sin ellos.
 - **L6.** `.env.example` no se leyó ni se editó: los permisos de la sesión lo niegan. No hay variables nuevas.
+- **L7.** RDD. Se revisó todo lo que tiene código, en tres tramos; cada commit se evaluó al hacerlo.
+
+  | Tramo | Riesgo | Revisión | Resultado |
+  | --- | --- | --- | --- |
+  | `main` a `f1ed322` | Alto (ruta de pagos) | `review-2904a04417bfd16a`, legibilidad y fiabilidad | Aprobada y confirmada, 10 observaciones |
+  | `3e3784e` a `50f5c83` | Alto (ruta de pagos) | `review-237f0bf91c54e07c`, legibilidad y fiabilidad | Aprobada y confirmada, 7 observaciones |
+  | `e97a2af` | Medio | `review-5f639a04392933e8`, fiabilidad | Aprobada y confirmada, 2 observaciones |
+
+  Revisado hasta `e97a2af`. Después solo cambian este documento y una coma de `lote-2.md`.
+- **L8.** De las observaciones salió una corrección de diseño: el pago anticipado se decide al crear el pedido (D-79). Las que no llevaron cambio: la versión falsa no imita que la transacción se deshaga si `orders` falla sin aviso, porque ninguna falsa lo hace; la comanda de un pedido cancelado se conserva a propósito (D-78); y quién devuelve una conversación lo prueba M4.1, porque va a los registros.
+- **L9.** Riesgo: ninguno de los seis puntos. No hay migraciones y ningún comportamiento anterior cambia: `lockConversation` ya corría dentro de encolar y ahora se puede llamar aparte. Por eso no hubo verificador independiente.

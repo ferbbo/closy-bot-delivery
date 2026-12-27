@@ -52,7 +52,7 @@ Cada contrato tiene su serie en `test/support/contracts/`: `describeEscalationCo
 
 Para armar los datos están `createStaffUser` y `configureRestaurant` en `fixtures.ts`, y `loadCatalog` en `catalog.ts`, los dos en `test/integration/support/`. `createConversation` recibe el teléfono: dos clientes del mismo restaurante necesitan uno distinto.
 
-La serie cubre lo que ven los demás módulos. Cada funcionalidad agrega sus pruebas, y estas no están en la serie: que todo se deshace con la transacción, el texto exacto de los mensajes los registros y los cruces que solo ocurren con el outbox real.
+La serie cubre lo que ven los demás módulos. Cada funcionalidad agrega sus pruebas, y estas no están en la serie: que todo se deshace con la transacción, el texto exacto de los mensajes, los registros y los cruces que solo ocurren con el outbox real.
 
 ## Para cada una
 
