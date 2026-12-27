@@ -180,6 +180,7 @@ describe('HttpLanguageModel', () => {
   it.each([
     ['Hay papas a $8.000. También hay jugos a $6.0', 'Hay papas a $8.000.'],
     ['- Papas: $8.000\n- Jugo: $6.0', '- Papas: $8.000'],
+    ['Hay:\n1. Papas\n2. Yu', 'Hay:\n1. Papas'],
   ])('leaves out the sentence that was cut: %j', async (content, expected) => {
     always(says({ content }, 'length'));
 

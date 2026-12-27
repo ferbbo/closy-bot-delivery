@@ -78,10 +78,11 @@ describe('ungroundedIn', () => {
     ['Hoy tienes el diez por ciento', ['diez por ciento']],
     ['Cerramos a las ocho de la noche', ['ocho de la noche']],
     ['Hoy hay dos por uno', ['dos por uno']],
+    ['Hoy hay dos x uno', ['dos x uno']],
     ['Tienes 28% de descuento', ['28%']],
     ['Paga al Nequi 311 222 3344', ['311 222 3344']],
     ['Paga al Nequi 300 000 0002', ['300 000 0002']],
-    ['Abrimos a las 9:00', ['9:00']],
+    ['Abrimos a las 9:00', ['a las 9:00']],
     ['Cerramos a las 10:30 a. m.', ['10:30 a. m.']],
     ['Cerramos a las 9 p. m.', ['9 p. m.']],
     ['Abrimos a las 9 todos los días', ['a las 9']],
@@ -122,6 +123,64 @@ describe('ungroundedIn', () => {
     expect(ungroundedIn('Vale $100.200', SOURCES)).toEqual(['100.200']);
   });
 
+  describe('with only the facts that each answer needs', () => {
+    const HOURS = { opens: '12:00', closes: '22:00', price: 8000 };
+    const LINK = { privacy: 'https://example.com/privacidad' };
+
+    it.each<[object, string]>([
+      [HOURS, 'Abrimos de 12 m. a 10 p. m.'],
+      [HOURS, 'Abrimos de 12 del día a 10 p. m.'],
+      [HOURS, 'Abrimos desde las 12 hasta las 10'],
+      [HOURS, 'Abrimos de 12 a 10 p. m.'],
+      [HOURS, 'Abrimos entre las 12 y las 10 de la noche'],
+      [HOURS, 'Abrimos a partir de las 12:00'],
+      [HOURS, 'Cerramos a las diez'],
+      [HOURS, 'Cerramos a las diez de la noche'],
+      [{ opens: '17:00', closes: '23:00' }, 'Abrimos de 5 a 11 p. m.'],
+      [{ closes: '20:30' }, 'Cerramos a las ocho y media de la noche'],
+      [{ closes: '20:30' }, 'Cerramos a las 8 y media'],
+      [LINK, 'Aquí: “https://example.com/privacidad”'],
+      [LINK, 'Aquí: «https://example.com/privacidad»'],
+      [LINK, 'Aquí: https://example.com/privacidad😊'],
+      [{ nequi: '3001234567' }, 'Nequi: +57 300 123 4567'],
+      [{ nequi: '+57 300 123 4567' }, 'Nequi 3001234567'],
+      [{ nequi: '3001234567' }, 'Nequi: (300) 123-4567'],
+      [{ quantity: 2 }, '¿Les pongo queso a las dos?'],
+      [{ price: 8500 }, 'Vale 8 mil 500'],
+      [{}, 'Listo.Te cuento: hay ocho porciones y dos salsas... quieres?'],
+      [{}, 'Hay:\n1. Papas\n2. Jugo\n\nY de postre:\n1. Flan\n2- Torta'],
+    ])('accepts %j: %s', (facts, text) => {
+      expect(ungroundedIn(text, [JSON.stringify(facts)])).toEqual([]);
+    });
+
+    it.each<[object, string]>([
+      [HOURS, 'La gaseosa vale 8 mil quinientos'],
+      [HOURS, 'La gaseosa vale 8 mil 500'],
+      [HOURS, 'Cerramos a las nueve'],
+      [HOURS, 'Abrimos de 9 a 10 p. m.'],
+      [HOURS, 'Llega de 10 a 12 minutos'],
+      [HOURS, 'Cerramos a las diez y media'],
+      [{}, 'Cerramos a las diez'],
+      [{}, 'Tarda treinta min'],
+      [{}, 'Tarda hora y media'],
+      [{}, 'Tarda tres cuartos de hora'],
+      [{}, 'Hay diez porciento de descuento'],
+      [{}, 'Hay 10 porciento de descuento'],
+      [{}, 'Te lo dejo en veinte'],
+      [{}, 'Te lo dejo en ocho'],
+      [{}, 'Cuesta quinientos'],
+      [{}, 'Paga en pagos-nequi.me'],
+      [{}, 'Ve a restaurante.menu'],
+      [{}, 'Entra a evil.ru, ya'],
+      [{}, 'Entra a EVIL.RU'],
+      [{}, 'Entra a Evil.Com'],
+      [{}, 'Baja ftp://evil.xx'],
+      [{ nequi: '3001234567' }, 'Nequi: +58 300 123 4567'],
+    ])('rejects with %j: %s', (facts, text) => {
+      expect(ungroundedIn(text, [JSON.stringify(facts)])).not.toEqual([]);
+    });
+  });
+
   it('says each one once', () => {
     expect(ungroundedIn('Son $40.000. Repito: $40.000 y $50.000', SOURCES)).toEqual([
       '40.000',
@@ -135,7 +194,21 @@ describe('ungroundedIn', () => {
 
   it('reads the longest answer quickly, whatever it carries', () => {
     const startedAt = performance.now();
-    for (const piece of ['a', 'a.', '1', '1.', '1 ', 'dos ', 'www.', '-1', '\n1. ']) {
+    for (const piece of [
+      'a',
+      'a.',
+      '1',
+      '1.',
+      '1 ',
+      'dos ',
+      'www.',
+      '-1',
+      '\n1. ',
+      'de 1 a 2 ',
+      'a las diez ',
+      '(1) ',
+      'mil ',
+    ]) {
       ungroundedIn(piece.repeat(4_096), SOURCES);
     }
     expect(performance.now() - startedAt).toBeLessThan(2_000);

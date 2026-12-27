@@ -119,6 +119,20 @@ describe('LanguageModelWithBackup', () => {
     expect(backup.requests[0]?.timeoutMs).toBeCloseTo(20_000 - waited, -1);
   });
 
+  it('T-09 leaves the retry out when there is no time to wait for it', async () => {
+    const { model, primary, backup, waits } = create();
+    primary.failNext({ reason: 'unavailable' });
+    backup.answerNext(says('Hola'));
+
+    expect(await model.reply({ ...REQUEST, timeoutMs: 400 })).toEqual({
+      ok: true,
+      value: says('Hola'),
+    });
+    expect(waits).toEqual([]);
+    expect(primary.requests).toHaveLength(1);
+    expect(backup.requests).toMatchObject([{ timeoutMs: 400 }]);
+  });
+
   it('T-09 fails when both do, and asks the backup only once', async () => {
     const { model, primary, backup, records } = create();
     primary.failNext({ reason: 'timeout' });

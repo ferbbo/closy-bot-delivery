@@ -100,7 +100,7 @@ class Conversation {
         }
         continue;
       }
-      const answer = text ?? '';
+      const answer = (text ?? '').replaceAll(/<\/?cliente>/gu, '');
       const problem = this.review(answer);
       if (!problem) {
         const isStalled = this.someToolWorked === false;
@@ -137,7 +137,7 @@ class Conversation {
   }
 
   private review(text: string): Problem | null {
-    if (text.trim() === '') {
+    if (!/[\p{L}\p{N}\p{P}\p{S}]/u.test(text)) {
       return {
         reason: 'empty',
         correction: 'Tu respuesta llegó vacía. Escríbele al cliente de una a tres frases.',
@@ -150,7 +150,8 @@ class Conversation {
       };
     }
     // The name comes from the database, and it may carry a number.
-    const invented = ungroundedIn(text.replaceAll(this.turn.restaurant.name, ' '), [
+    const { name } = this.turn.restaurant;
+    const invented = ungroundedIn(name === '' ? text : text.replaceAll(name, ' '), [
       ...this.sources,
       this.session.summary ?? '',
     ]);

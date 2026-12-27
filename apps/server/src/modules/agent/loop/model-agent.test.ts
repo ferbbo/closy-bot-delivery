@@ -326,8 +326,24 @@ describe('ModelAgent', () => {
       ).toMatchObject({ ending: { text: 'Bienvenido a Sabor 21' }, stalled: false });
     });
 
+    it('takes out the mark of the customer, if the model copies it', async () => {
+      model.answerNext(says('<cliente>Hola</cliente>'));
+
+      expect(await respond()).toMatchObject({ ending: { text: 'Hola' } });
+    });
+
+    it('T-12 still reviews the figures if the restaurant has no name', async () => {
+      const restaurant = { id: agentTurn().restaurant.id, name: '' };
+      model.answerNext(asks(call('ver_menu', { category: null })), says('Vale $8.000'));
+      tools.answerNext({ content: '{"price":8000}' });
+
+      expect(await respond({ restaurant })).toMatchObject({ ending: { text: 'Vale $8.000' } });
+      expect(model.requests).toHaveLength(2);
+    });
+
     it.each([
       ['empty', null],
+      ['nothing that can be seen', '\u200b '],
       ['too long for a message', 'a'.repeat(MESSAGE_TEXT_LIMIT + 1)],
     ])('asks for another answer when it is %s', async (_name, text) => {
       model.answerNext(says(text), says('Hola'));

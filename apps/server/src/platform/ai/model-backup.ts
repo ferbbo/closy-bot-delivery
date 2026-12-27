@@ -88,7 +88,12 @@ export class LanguageModelWithBackup extends LanguageModel {
       return result;
     }
     const { from, to } = RETRY_WAIT_MS;
-    await this.wait(from + Math.random() * (to - from));
+    const waitMs = from + Math.random() * (to - from);
+    // What is left belongs to the other one.
+    if (waitMs >= deadline.remainingMs(limitMs)) {
+      return result;
+    }
+    await this.wait(waitMs);
     const timeoutMs = deadline.remainingMs(limitMs);
     return timeoutMs > 0 ? this.ask(named, { ...request, timeoutMs }) : result;
   }

@@ -154,5 +154,7 @@ function clean(text: string): string {
 
 /** An answer that ran out of tokens loses its last sentence, not half of a price. */
 function wholeSentencesOf(text: string): string {
-  return /^[^]*(?:[.!?…](?=\s)|(?=\n))/.exec(text)?.[0].trim() ?? '';
+  const whole = /^[^]*(?:[.!?…](?=\s)|(?=\n))/.exec(text)?.[0].trim() ?? '';
+  // The number of the next item of a list also ends in a period.
+  return whole.replace(/(?:^|\n)\s*\*?\d{1,2}\.$/, '');
 }
