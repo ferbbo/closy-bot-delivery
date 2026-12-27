@@ -1,5 +1,10 @@
 import { Module } from '@nestjs/common';
 
-/** Empty until M3, which will provide and export `Catalog` here. */
-@Module({})
+import { Catalog } from './catalog.js';
+import { PostgresCatalog } from './postgres-catalog.js';
+
+@Module({
+  providers: [{ provide: Catalog, useClass: PostgresCatalog }],
+  exports: [Catalog],
+})
 export class CatalogModule {}
