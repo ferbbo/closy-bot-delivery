@@ -3,6 +3,28 @@
 Objetivo: decidir lo que M1, M3, M7 y M8 necesitan saber unas de otras, para que avancen a la vez.
 Rama: `claude/c1-contrato-piezas`. Entrega: `single-pr`. Pruebas: Jest (`pnpm test`, `pnpm test:integration`).
 
+## Specs
+
+Contrato interno, copiado literalmente de «El contrato común» en `docs/plan.md` (C1 no cubre `F-xx` ni `T-xx`):
+
+- **S1.** «**Interfaces y tipos** de los servicios que se exportan entre módulos, con los esquemas que validan la frontera. Sin lógica de negocio.»
+- **S2.** «**Una versión falsa** de cada servicio, para que nadie espere la implementación de otro.»
+- **S3.** «**Pruebas de contrato** que pasan con la versión falsa y que la implementación real también debe pasar.»
+- **S4.** «**Los archivos compartidos ya conectados:** registro de módulos, rutas, configuración y dependencias.»
+- **S5.** «**`docs/contratos/lote-N.md`,** con el reparto de archivos: qué carpeta es de cada funcionalidad. Dos funcionalidades paralelas nunca editan el mismo archivo.»
+- **S6.** «`catalog`, `kitchen` y `outbox` no usan otros módulos, y `webhook` solo usa los estados de entrega del outbox, que quedan en el contrato.»
+
+Casillas que el contrato debe dejar alcanzables: las de M1, M3, M7 y M8 en `docs/plan.md`.
+
+## Tasks
+
+Ruta: todas en línea, sin motivo para delegar. Riesgo: ninguno; solo se agrega.
+
+- [ ] **T1** (S1, S2, S4): lo compartido: alertas al panel, configuración inyectable, cuerpo crudo en HTTP y límites.
+- [ ] **T2** (S1, S2, S3, S6): contrato de `outbox` y `kitchen`.
+- [ ] **T3** (S1, S2, S3, S6): contrato de `catalog`.
+- [ ] **T4** (S4, S5): módulos registrados, comandos y `docs/contratos/lote-1.md`.
+
 ## Log
 
 - **L1** (2026-12-27). Fila del lote 1 en `docs/plan.md`, literal:
