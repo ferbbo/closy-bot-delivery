@@ -121,9 +121,13 @@ export class PostgresEscalation extends Escalation {
         ? { outcome: 'taken' }
         : { outcome: 'taken_by_other', staffUserId: holder };
     }
-    // The lock keeps what was just read true. The reason stays: with the bot it was null already.
+    // The lock keeps true what was just read; without it, this would fail instead of taking it from
+    // somebody else. The reason stays: with the bot it was null already.
     await tx.conversation.update({
-      where: { restaurantId_id: { restaurantId, id: conversationId } },
+      where: {
+        restaurantId_id: { restaurantId, id: conversationId },
+        OR: [{ mode: 'bot' }, { assignedStaffUserId: null }],
+      },
       data: {
         mode: 'human',
         assignedStaffUserId: staffUserId,

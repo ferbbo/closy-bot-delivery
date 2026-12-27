@@ -23,7 +23,7 @@ Archivos: `src/modules/escalation/` (sin `escalation.ts` ni su versión falsa) y
 
 Ruta: en línea, sin motivo para delegar. Riesgo: punto 4 (un turno, un mensaje y dos encargados se cruzan sobre la misma fila).
 
-- [x] **T1** (S1 a S7): `PostgresEscalation`, conectado al módulo, con su contrato y sus cruces contra Postgres, y los documentos. RED: la suite sin su módulo. GREEN: 43 pruebas.
+- [x] **T1** (S1 a S7): `PostgresEscalation`, conectado al módulo, con su contrato y sus cruces contra Postgres, y los documentos. RED: la suite sin su módulo. GREEN: 43 pruebas. Commit `d9f48e3`; la prueba 44 llega en el siguiente.
 
 ## Log
 
@@ -48,3 +48,10 @@ Ruta: en línea, sin motivo para delegar. Riesgo: punto 4 (un turno, un mensaje 
 - **L4.** S4: cada operación bloquea primero la fila abierta. Con una condición sola, un cambio que no toca ninguna fila no sabe si la conversación estaba cerrada, la tenía otro o la acababan de devolver. Es el mismo bloqueo de `Outbox.lockConversation`, así que se mantiene el orden de D-71.
 - **L5.** El RED solo probó que faltaba el módulo, así que se cambiaron 17 líneas una por una. Las pruebas detectaron 15. Una de las otras dos era un hueco, que `release` olvidara borrar al encargado, y ya tiene prueba. La otra, quitar el restaurante de la consulta, la cubren las políticas de fila.
 - **L6.** El registro se escribe dentro de la transacción que recibe: si esta se deshace, la línea queda aunque el cambio no.
+- **L7.** Verificador independiente sobre `d9f48e3`, con el outbox, las alertas y el webhook reales: S1 a S7 pasan, sin bloqueantes. Tres corridas de 200 rondas, con 6 a 16 operaciones a la vez y un 15 % deshechas: ningún estado prohibido, ningún interbloqueo, ningún mensaje perdido y un aviso por escalamiento. De sus observaciones se atendieron dos:
+  - Un bloqueo más fuerte causaría interbloqueos y ninguna prueba lo notaba. Ya hay una.
+  - `take` decidía solo con el bloqueo. Ahora su `UPDATE` también lleva la condición, como pide S4.
+
+  Quedan para otros lotes:
+  - **C3:** si el turno ya tiene respuesta y se escala con `notice`, la conversación pasa a la persona pero el aviso no sale, por la clave del turno. Es lo que pide el contrato: un mensaje por turno.
+  - **C4:** el panel valida en su frontera el identificador de la conversación. Aquí uno mal formado da un error de Postgres.

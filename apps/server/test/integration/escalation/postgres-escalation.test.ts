@@ -370,6 +370,37 @@ describe('PostgresEscalation', () => {
     expect(await stored(db, conversationId)).toMatchObject({ mode: 'human', staffUserId: other });
   });
 
+  it('does not leave two transactions that already wrote in the thread waiting for each other', async () => {
+    let written = 0;
+    const writeAnd = <T>(change: (context: RestaurantContext) => Promise<T>) =>
+      inRestaurant(async (context) => {
+        await context.tx.message.create({
+          data: {
+            restaurantId,
+            conversationId,
+            author: 'staff',
+            staffUserId,
+            kind: 'text',
+            text: 'Hola',
+          },
+        });
+        written += 1;
+        while (written < 2) {
+          await new Promise((resolve) => setTimeout(resolve, 5));
+        }
+        return change(context);
+      });
+
+    const [escalated, taken] = await Promise.all([
+      writeAnd((context) => escalateIn(context)),
+      writeAnd((context) => escalation.take(context, { conversationId, staffUserId })),
+    ]);
+
+    expect(taken).toEqual({ outcome: 'taken' });
+    expect(await queuedTexts()).toHaveLength(escalated.escalated ? 1 : 0);
+    expect(await stored(db, conversationId)).toMatchObject({ mode: 'human', staffUserId });
+  });
+
   it('does not escalate one that closes meanwhile', async () => {
     let escalating: Promise<unknown> | undefined;
     await inRestaurant(async ({ tx }) => {
