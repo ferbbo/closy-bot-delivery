@@ -3,6 +3,9 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from '@jest/globals';
 import { Test } from '@nestjs/testing';
 
+import type { Cart } from '../../../src/modules/cart/cart.js';
+import { PostgresCarts } from '../../../src/modules/cart/postgres-carts.js';
+import { PostgresCatalog } from '../../../src/modules/catalog/postgres-catalog.js';
 import type { Kitchen } from '../../../src/modules/kitchen/kitchen.js';
 import { FakeKitchen } from '../../../src/modules/kitchen/fake-kitchen.js';
 import { PanelDestination } from '../../../src/modules/kitchen/panel-destination.js';
@@ -22,8 +25,10 @@ import { FakeClock } from '../../../src/platform/clock/fake-clock.js';
 import type { RestaurantContext } from '../../../src/platform/database/database.js';
 import { AppLogger } from '../../../src/platform/logging/app-logger.js';
 import { LogWriter } from '../../../src/platform/logging/log-writer.js';
+import { exampleCatalog } from '../../support/contracts/example-catalog.js';
 import { describeOrdersContract } from '../../support/contracts/orders-contract.js';
 import { type Draft, exampleContent, newTurn } from '../../support/contracts/orders-harness.js';
+import { loadCatalog } from '../support/catalog.js';
 import {
   configureRestaurant,
   createConversation,
@@ -413,9 +418,11 @@ describe('PostgresOrders', () => {
         detail: { reason: 'Se acabó el pan' },
       });
       expect((await texts()).at(-1)).toContain('\nMotivo: Se acabó el pan');
-      await expect(
-        transition({ orderId: id, by: staff(), to: 'rejected', reason: '\u0000' }),
-      ).rejects.toThrow('Falta un motivo válido');
+      for (const reason of ['\u0000', '\u200B']) {
+        await expect(
+          transition({ orderId: id, by: staff(), to: 'rejected', reason }),
+        ).rejects.toThrow('Falta un motivo válido');
+      }
     });
 
     it.each(['cancelled', 'rejected'] as const)(
@@ -858,6 +865,108 @@ describe('PostgresOrders', () => {
 
       expect([...totals].sort()).toEqual([59_000, 67_000]);
     });
+  });
+
+  it('T-29 takes nothing of another restaurant, and leaves nothing if it is asked to', async () => {
+    const other = await createRestaurant(db.owner);
+    const theirs = await createDraft(
+      db,
+      other.restaurantId,
+      await createMenu(db, other.restaurantId),
+    );
+    const { id } = await create();
+    const before = { order: await get(id), rows: await count() };
+    const contents: OrderContent[] = [
+      { ...draft.content, items: theirs.content.items },
+      { ...draft.content, deliveryZoneId: theirs.content.deliveryZoneId },
+    ];
+    const by = { kind: 'staff', staffUserId: other.staffUserId } as const;
+
+    for (const content of contents) {
+      await expect(inRestaurant((context) => modifyIn(context, id, content))).rejects.toThrow();
+    }
+    await expect(transition({ orderId: id, by, to: 'preparing' })).rejects.toThrow();
+    expect({ order: await get(id), rows: await count() }).toEqual(before);
+
+    const next = await nextDraft();
+    for (const foreign of [
+      ...contents.map((content) => ({ content })),
+      { cartId: theirs.cartId },
+      { conversationId: theirs.conversationId },
+      { customerId: theirs.customerId },
+      { takenBy: by },
+    ]) {
+      await expect(create({ ...next, ...foreign })).rejects.toThrow();
+    }
+    expect(await count()).toEqual(before.rows);
+  });
+
+  it('T-29 does not hand over the order of a cart to another customer', async () => {
+    await create();
+    const stranger = await createDraft(db, restaurantId, draft.content);
+    const before = await count();
+
+    await expect(create({ ...stranger, cartId: draft.cartId })).rejects.toThrow(
+      'El carrito ya es un pedido de otro cliente',
+    );
+    expect(await count()).toEqual(before);
+  });
+
+  it('keeps fifty dishes in their order, with the notes as the customer wrote them', async () => {
+    const notes = [`Sin 'sal' ni "ají"`, '{"price":0}', '👩‍👩‍👧 \\u0000', 'uno\ndos', ''];
+    const items = Array.from({ length: 50 }, (_, position) => ({
+      ...draft.content.items[position % 2],
+      quantity: position + 1,
+      notes: notes[position % notes.length],
+    })) as OrderContent['items'];
+
+    const order = await create({ ...draft, content: { ...draft.content, items } });
+
+    expect(order.items).toEqual(items);
+    expect(await get(order.id)).toEqual(order);
+  });
+
+  it('T-16 T-22 behind the real cart, many "yes" at once count as one, also for a change', async () => {
+    const catalog = exampleCatalog();
+    await loadCatalog(db, restaurantId, catalog.data);
+    await configureRestaurant(db.owner, restaurantId, { paymentMethods: ['cash'] });
+    const carts = new PostgresCarts(new PostgresCatalog(clock), orders, clock);
+    const { conversationId, customerId } = draft;
+    const showSummary = (cart: Cart, quantity: number) =>
+      inRestaurant(async (context) => {
+        const items = [
+          { id: randomUUID(), productId: catalog.id.fries, modifierIds: [], quantity, notes: '' },
+        ];
+        const delivery = { address: 'Calle 1', zoneId: catalog.id.downtown };
+        const next: Cart = { ...cart, items, delivery, paymentMethod: 'cash' };
+        const summary = await carts.summarize(context, next);
+        await carts.save(context, 'cart' in summary ? summary.cart : next);
+      });
+    const load = () => inRestaurant((context) => carts.load(context, conversationId));
+    const manyYes = async () => {
+      const cart = await load();
+      const results = await Promise.all(
+        Array.from({ length: 5 }, () =>
+          inRestaurant((context) => carts.place(context, cart, { customerId, turn: newTurn() })),
+        ),
+      );
+      return results.filter(({ outcome }) => outcome === 'placed');
+    };
+
+    await showSummary(await load(), 1);
+    const [first, ...others] = await manyYes();
+    expect(others).toEqual([]);
+    expect(first).toMatchObject({ order: { total: 13_000 } });
+    expect(await count()).toMatchObject({ orders: 1, kitchen_tickets: 1, outbox_messages: 1 });
+
+    const [order] = await inRestaurant((context) => orders.listOfCustomer(context, customerId));
+    const empty = await load();
+    const edit = await inRestaurant((context) =>
+      carts.editOrder(context, empty, { orderId: order?.id ?? '', customerId }),
+    );
+    await showSummary('cart' in edit ? edit.cart : empty, 2);
+    expect(await manyYes()).toMatchObject([{ order: { id: order?.id, total: 21_000 } }]);
+    expect(await count()).toMatchObject({ orders: 1, kitchen_tickets: 1, outbox_messages: 2 });
   });
 
   it('leaves in the logs who did what, once for each change, without texts of anyone', async () => {

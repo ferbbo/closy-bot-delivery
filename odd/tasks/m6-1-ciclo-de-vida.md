@@ -58,3 +58,13 @@ Ruta: en línea, sin motivo para delegar. Riesgo: punto 4 (dos personas, o una p
 - **L4.** El bloqueo va en orden: conversación, pedido y comanda (S15). Además del bloqueo, cada `UPDATE` lleva la condición sobre el estado y el pago que se leyeron (regla 6 de `AGENTS.md`). Si alguien escribiera sin bloquear, el cambio falla en vez de repetirse.
 - **L5.** El módulo del carrito arma `OrdersModule` en su prueba con un registro vacío, y ese archivo es de M5. Por eso `PostgresOrders` nombra su registro al usarlo y no en el constructor.
 - **L6.** El código se escribió antes de correr las pruebas de integración, así que no hay un RED observado para ellas; las del contrato ya existían desde C2. En su lugar se cambiaron 45 líneas una por una, con un control sin cambios. Las pruebas detectaron 37. De las otras ocho, cinco eran huecos y ya tienen prueba: el bloqueo al crear, la fecha del cambio de estado, la devolución en un pedido que sigue, quién lo dejó en su estado después de modificarlo y el comprobante. Las otras tres no se pueden provocar: la condición del `UPDATE` sobre el estado y sobre el pago (la cubre el bloqueo) y el restaurante en la consulta (la cubren las políticas de fila).
+- **L7.** Verificador independiente sobre `1743d2c`, con el outbox, la cocina, las alertas y el carrito reales: S1 a S17 pasan, sin bloqueantes. Dos corridas de 38 segundos con 9 trabajadores, códigos forzados a chocar y una de cada ocho transacciones deshechas: más de 2.000 pedidos y 5.000 cambios, sin interbloqueos, historiales inválidos ni comandas o mensajes de más. La primera corrida terminó en rojo por una aserción suya sobre los registros, que corrigió. De sus observaciones se atendieron dos, con prueba:
+  - Un carrito que ya es pedido de otro cliente devolvía ese pedido. Ahora falla.
+  - Un motivo de solo caracteres invisibles se aceptaba, y el cliente leía «Motivo:» vacío.
+
+  Se agregaron sus tres pruebas: nada de otro restaurante entra en un pedido, cincuenta platos conservan su orden y varios «sí» a la vez con el carrito real cuentan como uno.
+
+  Quedan para otros lotes:
+  - **C3:** la conversación y el cliente salen siempre de la conversación reservada. `orders` no puede comprobar que van juntos, porque no lee esa tabla.
+  - **C4:** el panel valida en su frontera el identificador del pedido. Aquí uno mal formado da un error de Postgres.
+  - El registro se escribe antes de confirmar la transacción: si se deshace, la línea queda. Es lo mismo que en M4.1. Los pedidos se cuentan en la base, no en los registros.

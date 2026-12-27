@@ -231,6 +231,9 @@ export class PostgresOrders extends Orders {
       }
       const existing = await this.getByCart(context, cartId);
       if (existing) {
+        if (existing.customerId !== customerId) {
+          throw new SafeError('El carrito ya es un pedido de otro cliente');
+        }
         return { existing };
       }
     }
@@ -411,7 +414,8 @@ function fieldsOf({ restaurantId }: RestaurantContext, { id, conversationId }: O
  */
 function readReason(written: string): string {
   const reason = written.replace(/[\s\p{Cc}\p{Cs}\p{Bidi_Control}]+/gu, ' ').trim();
-  assertTransitionReason(reason);
+  // One of only invisible characters says nothing, like an empty one.
+  assertTransitionReason(/[^\s\p{C}]/u.test(reason) ? reason : '');
   return reason;
 }
 
