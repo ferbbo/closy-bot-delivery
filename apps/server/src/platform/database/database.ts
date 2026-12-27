@@ -84,6 +84,18 @@ export class Database implements OnModuleInit, OnApplicationShutdown {
     return row;
   }
 
+  /** Turns that may run at once in all the restaurants. It changes without a deployment (P-08). */
+  async maxConcurrentTurns(): Promise<number> {
+    const [row] = await this.client.$queryRaw<{ limit: number | null }[]>`
+      SELECT max_concurrent_turns() AS limit`;
+    if (typeof row?.limit !== 'number') {
+      throw new SafeError(
+        'Falta la fila de system_settings: no se sabe cuántos turnos pueden correr',
+      );
+    }
+    return row.limit;
+  }
+
   /**
    * Locks the oldest conversation with a turn ready to run and does the work in the same
    * transaction. The work must write its lease before it ends: that is what keeps others away.
@@ -106,6 +118,19 @@ export class Database implements OnModuleInit, OnApplicationShutdown {
       (tx) => tx.$queryRaw`
         SELECT restaurant_id AS "restaurantId", conversation_id AS id
         FROM lock_next_expired_turn(${now.toISOString()}::timestamptz)`,
+      work,
+    );
+  }
+
+  /**
+   * Watchdog: locks an open conversation without messages since that moment, without a turn, without
+   * an order on its way and with nobody attending it. The work must close it.
+   */
+  claimIdleConversation<T>(idleSince: Date, work: ClaimedWork<T>): Promise<T | undefined> {
+    return this.claim(
+      (tx) => tx.$queryRaw`
+        SELECT restaurant_id AS "restaurantId", conversation_id AS id
+        FROM lock_next_idle_conversation(${idleSince.toISOString()}::timestamptz)`,
       work,
     );
   }

@@ -54,9 +54,6 @@ export const OUTBOX_MARK_RETRY_DELAYS_MS = [500, 2_000, 5_000] as const;
 /** Orders of a customer that the bot and the panel read at once, from the newest. */
 export const RECENT_ORDERS_LIMIT = 10;
 
-/** Turns that run at once in all the restaurants. Each restaurant also has its own limit (D-21). */
-export const PARALLEL_TURNS = 8;
-
 /** Time a worker has a conversation for itself. Then the watchdog gives it back to the queue. */
 export const TURN_LEASE_MS = 60_000;
 

@@ -170,10 +170,10 @@ Ninguna pregunta abierta detiene M0: P-03, P-04, P-05 y P-14 tienen respuesta pr
 
 **M2.1 · Turnos**
 
-- [ ] Reserva con vencimiento e identificador, topes de paralelismo (total y por restaurante) y vigilante
-- [ ] Agrupación de mensajes seguidos
-- [ ] Guardas de entrada y aviso de datos
-- [ ] Cierre transaccional; la respuesta queda en `outbox_messages`
+- [x] Reserva con vencimiento e identificador, topes de paralelismo (total y por restaurante) y vigilante
+- [x] Agrupación de mensajes seguidos
+- [x] Guardas de entrada y aviso de datos
+- [x] Cierre transaccional; la respuesta queda en `outbox_messages`
 
 El agente es la versión falsa del contrato, con respuesta fija.
 
