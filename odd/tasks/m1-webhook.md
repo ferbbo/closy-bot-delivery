@@ -25,8 +25,8 @@ Archivos: `src/modules/webhook/`, `src/platform/whatsapp/webhook-signature.ts` y
 Ruta: todas en línea, sin motivo para delegar. Riesgo: punto 2 (la firma es una guarda de seguridad) y punto 4 (dos entregas en paralelo).
 
 - [x] **T1** (S1, S2): firma y lectura de lo que manda Meta. RED: dos suites sin sus módulos. GREEN: 49 pruebas. Commit `9b78659`.
-- [x] **T2** (S1 a S8): controlador, guardado único, marca de turno y estados de entrega. RED: 30 de 31 fallan sin la implementación. GREEN: 31, contra Postgres.
-- [ ] **T3**: documentos y casillas.
+- [x] **T2** (S1 a S8): controlador, guardado único, marca de turno y estados de entrega. RED: 30 de 31 fallan sin la implementación. GREEN: 31, contra Postgres. Commit `af6df0c`; correcciones en `fc3fc03` y `5b7be90`.
+- [x] **T3**: documentos y casillas, en `af6df0c`.
 
 ## Log
 
@@ -57,3 +57,5 @@ Ruta: todas en línea, sin motivo para delegar. Riesgo: punto 2 (la firma es una
   - Un cuerpo que no es JSON responde 400 antes de revisar la firma. No guarda nada.
   - Hasta que M8 se fusione, un estado de entrega responde 503 en el proceso real (D-45).
 - **L8.** RDD. `9b78659`, `af6df0c` y `fc3fc03`: alto los tres, por la ruta `webhook`. Se revisaron juntos porque ninguno sirve sin el otro: `review-14e20b8421b665f1`, con los revisores de riesgo, resiliencia y fiabilidad. Aprobada y confirmada, 5 observaciones sin bloqueo. Dos se atendieron, con su prueba en rojo primero: si falla un mensaje, los siguientes de ese cliente esperan el reenvío para no cruzarse, y el registro del número desconocido cuenta también los estados. Las otras tres quedan anotadas: el registro no dice cuál número es (pide un campo nuevo en `log-fields.ts`, que M1 no puede editar), y los estados de entrega dependen de M8 (L7).
+- **L9.** RDD de `5b7be90`: alto. `review-5e30c6c9a10fc9a8`, fiabilidad. Aprobada y confirmada, 3 observaciones sin bloqueo que quedan abiertas: si un mensaje fallara siempre, los siguientes del mismo cliente en ese webhook tampoco entrarían, y el registro no dice cuántos esperan; y faltan pruebas de dos casos menores (la búsqueda del restaurante que falla a mitad del webhook y el conteo de lo omitido). Revisado hasta `5b7be90`. Después solo cambia este documento.
+- **L10.** Cierre sobre `5b7be90`, con `main` al día: lint, tipos y compilación pasan; 271 pruebas unitarias y 180 de integración. La CI y la fusión se ven en el pull request.
