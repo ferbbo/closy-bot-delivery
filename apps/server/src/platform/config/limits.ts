@@ -26,3 +26,24 @@ export const WHATSAPP_SEND_LIMIT_MS = 10_000;
 
 /** Waits before each retry of a message. After the last one, the message is failed. */
 export const OUTBOX_RETRY_DELAYS_MS = [2_000, 10_000, 60_000, 300_000] as const;
+
+/** Messages sent to Meta at the same time, each one of a different conversation. */
+export const OUTBOX_PARALLEL_SENDS = 8;
+
+/** Time between two looks at the outbox when there is nothing to send. */
+export const OUTBOX_POLL_MS = 500;
+
+/** Wait before looking again when Postgres does not answer. */
+export const OUTBOX_ERROR_PAUSE_MS = 5_000;
+
+/**
+ * Time a sender has to send a message and write the result. Then another one takes it, in case the
+ * first one died. It must be longer than the send limit, or a slow answer would be sent twice.
+ */
+export const OUTBOX_SEND_LEASE_MS = 30_000;
+
+/**
+ * Waits before writing again that Meta accepted a message, when Postgres does not answer. If it is
+ * never written, the message is sent twice.
+ */
+export const OUTBOX_MARK_RETRY_DELAYS_MS = [500, 2_000, 5_000] as const;

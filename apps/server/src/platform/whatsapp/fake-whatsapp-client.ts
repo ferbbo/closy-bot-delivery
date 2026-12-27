@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+
 import type { ExternalResult } from '../external/external-result.js';
 import { FakeCalls } from '../external/fake-calls.js';
 import {
@@ -8,12 +10,10 @@ import {
 } from './whatsapp-client.js';
 
 export class FakeWhatsAppClient extends WhatsAppClient {
-  private sent = 0;
-
-  readonly sends = new FakeCalls<TextMessage, { messageId: string }>(() => {
-    this.sent += 1;
-    return { messageId: `wamid.FAKE_${this.sent.toString()}` };
-  });
+  // Unique also after a restart: in local development the database keeps them.
+  readonly sends = new FakeCalls<TextMessage, { messageId: string }>(() => ({
+    messageId: `wamid.FAKE_${randomUUID()}`,
+  }));
 
   readonly downloads = new FakeCalls<MediaRequest, MediaFile>(() => ({
     content: new TextEncoder().encode('OggS'),
