@@ -53,8 +53,21 @@ Ruta: todas en línea, sin motivo para delegar.
   > Las cuatro del medio trabajan contra versiones falsas. M4.4 las junta y demuestra el flujo de punta a punta.
 
 - **L2.** Carril A toma la funcionalidad, 2026-12-27 18:08 UTC.
-- **L3.** Commits: T1 en `7a98bb2`, T2 en `e63b066`, T3 en `f07ceb8`, T4 en `21ecf10` y T5 en el siguiente.
+- **L3.** Commits: T1 en `7a98bb2`, T2 en `e63b066`, T3 en `f07ceb8`, T4 en `21ecf10` y T5 en `44ff391`. Las correcciones, en `e2d2a34` y el que le sigue.
 - **L4.** Antes de congelarlo se comprobó que el cierre se puede cumplir con el esquema actual: la serie de `TurnEffects` pasó contra Postgres con el carrito, los pedidos y el catálogo reales (10 pruebas). Esa prueba desechable no quedó en el repositorio: la real es de M4.3.
 - **L5.** C2 anotó que un turno responde «solo lo que llegó después del último mensaje enviado». Tomado al pie de la letra pierde un mensaje que llega durante un turno (T-07), así que D-102 lo precisa: después del último mensaje de una persona.
 - **L6.** `.env.example` no se leyó ni se editó: los permisos de la sesión lo niegan. No hay variables nuevas.
 - **L7.** El Postgres del entorno no traía el usuario de las pruebas: se creó `closy` con los valores del README.
+- **L8.** Lo que C2 dejó para este lote, el carrito y los pedidos reales juntos, quedó como prueba permanente: `cart-with-orders.test.ts`. Dos confirmaciones en paralelo dejan un pedido, una comanda y un mensaje, y deshacer la transacción no deja nada.
+- **L9.** `e2d2a34` reformateó por error las tablas de `docs/`: Prettier corrió desde `apps/server` y no vio el `.prettierignore` de la raíz. El commit siguiente lo deshizo; contra `main` solo quedan los cambios de C3.
+- **L10.** RDD. Todo lo que tiene código se revisó, en tres tramos.
+
+  | Tramo | Riesgo | Revisión | Resultado |
+  | --- | --- | --- | --- |
+  | `main` a `7a98bb2` | Alto (ruta de pagos: solo cambia un comentario) | `review-6bfac0645bff8632`, resiliencia y fiabilidad | Aprobada y confirmada, 5 observaciones |
+  | `7a98bb2` a `44ff391` | Medio | `review-8f768b2dd8d1cf4c`, legibilidad y fiabilidad | Aprobada y confirmada, 9 observaciones |
+  | `44ff391` a la corrección del formato | Medio | `review-6ac26b05053089fc`, fiabilidad | Aprobada y confirmada, 1 observación |
+
+  Un intento sobre `e2d2a34` solo, con el formato dañado, no llegó a crear una revisión. Después del último tramo solo cambia este documento.
+- **L11.** De las observaciones salieron correcciones a las versiones falsas (no arrastran a otro turno lo que se preparó), los argumentos inválidos que se le dicen al modelo, `NO_CHANGES` fuera de la versión falsa y pruebas más exigentes. Sin cambio: las versiones falsas de los servicios no pueden correr en producción, porque ahí el proceso no arranca sin toda la configuración (D-30).
+- **L12.** Riesgo: ninguno de los seis puntos. No hay migraciones ni dependencias. El cliente de Meta y el emisor del outbox cambian por dentro y sus pruebas anteriores pasan sin tocarlas, así que no hubo verificador independiente.
