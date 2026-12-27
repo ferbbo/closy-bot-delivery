@@ -1,6 +1,6 @@
 # Modelo de datos
 
-Quince tablas de Postgres en cuatro áreas. El modelo se aprobó el 26 de diciembre de 2026 para crear la primera migración (D-25). Las columnas exactas están en `apps/server/prisma/schema.prisma`; lo que Prisma no describe (restricciones de valor, índices parciales, políticas, permisos y funciones), en las migraciones.
+Quince tablas de Postgres en cuatro áreas, y una de configuración del sistema. El modelo se aprobó el 26 de diciembre de 2026 para crear la primera migración (D-25). Las columnas exactas están en `apps/server/prisma/schema.prisma`; lo que Prisma no describe (restricciones de valor, índices parciales, políticas, permisos y funciones), en las migraciones.
 
 ## Reglas
 
@@ -9,7 +9,7 @@ Quince tablas de Postgres en cuatro áreas. El modelo se aprobó el 26 de diciem
 3. El pedido copia lo que vende: nombres, precios y tarifa. Cambiar el menú no altera pedidos pasados.
 4. La idempotencia la impone la base de datos, con las restricciones de abajo.
 5. El dinero se guarda en enteros, en pesos sin decimales.
-6. Todas las tablas llevan `restaurant_id`, también las hijas; en `restaurants` es su propio `id`. Las claves foráneas entre tablas del negocio son compuestas, `(restaurant_id, id)`: un pedido no puede apuntar a un cliente, una zona o un producto de otro restaurante.
+6. Todas las tablas del negocio llevan `restaurant_id`, también las hijas; en `restaurants` es su propio `id`. Las claves foráneas entre tablas del negocio son compuestas, `(restaurant_id, id)`: un pedido no puede apuntar a un cliente, una zona o un producto de otro restaurante.
 7. Las fechas se guardan con zona horaria, en UTC.
 
 ## Tablas
@@ -31,6 +31,7 @@ Quince tablas de Postgres en cuatro áreas. El modelo se aprobó el 26 de diciem
 | `order_items` | Líneas del pedido | Nombre y precio copiados, cantidad, adiciones, notas |
 | `order_events` | Historial | Tipo (transición, modificación o pago), estado anterior y nuevo, detalle (D-92, D-95), quién, momento |
 | `kitchen_tickets` | La comanda publicada | Destino (panel o POS), vista por, vista en, actualizada en |
+| `system_settings` | Una sola fila, de todo el sistema | Tope total de turnos en paralelo (D-110) |
 
 Si se agregan costos de proveedor, van en una tabla que ninguna herramienta del agente lee.
 
@@ -61,6 +62,7 @@ Claves del outbox: un aviso al cliente usa pedido y estado; un mensaje del encar
 - Cada transacción declara su restaurante antes de leer o escribir: `SET LOCAL app.restaurant_id`. Sin declararlo no se ve ninguna fila.
 - La aplicación se conecta con el rol `closy_app`, que **no** es dueño de las tablas, porque el dueño se salta las políticas. Las migraciones usan el dueño.
 - La migración crea `closy_app` sin acceso; cada entorno le pone su clave con `ALTER ROLE closy_app LOGIN PASSWORD …`. Sus permisos son los mínimos: no crea ni cambia restaurantes ni accesos, y en `order_events` solo agrega.
+- `system_settings` no es de ningún restaurante: tiene las políticas activas y ninguna regla, así que `closy_app` no la ve. El dueño cambia el tope con `UPDATE system_settings SET max_concurrent_turns = …`.
 - Una tabla nueva necesita en su migración su política de fila y sus permisos. Sin la política, los procesos no arrancan.
 - Hay pasos que ocurren antes de conocer el restaurante: ubicar el número que recibió un webhook, iniciar sesión en el panel y tomar trabajo de las colas. Pasan por unas pocas funciones de Postgres que devuelven solo identificadores (D-20):
 
@@ -70,9 +72,11 @@ Claves del outbox: un aviso al cliente usa pedido y estado; un mensaje del encar
 | `find_staff_user_by_username` | `findStaffUserByUsername` | El acceso activo y su restaurante; no revisa la clave |
 | `lock_next_pending_turn` | `claimPendingTurn` | La conversación lista más antigua, dentro del tope total y del de su restaurante |
 | `lock_next_expired_turn` | `claimExpiredTurn` | Una conversación con la reserva vencida, para el vigilante |
+| `lock_next_idle_conversation` | `claimIdleConversation` | Una conversación que el vigilante puede cerrar (D-112) |
 | `lock_next_outbox_message` | `claimOutboxMessage` | El siguiente mensaje por enviar, en el orden de su conversación |
+| `max_concurrent_turns` | `maxConcurrentTurns` | El tope total de turnos: un número, de nadie en particular |
 
-Las tres últimas bloquean la fila hasta que termina la transacción. En esa misma transacción, ya con el restaurante declarado, el módulo dueño escribe su reserva o mueve el próximo intento.
+Las que empiezan por `lock` bloquean la fila hasta que termina la transacción. En esa misma transacción, ya con el restaurante declarado, el módulo dueño escribe su reserva o mueve el próximo intento.
 
 `lock_next_pending_turn` no mira quién atiende la conversación ni si está cerrada: quien escala o cierra decide qué pasa con el turno pendiente.
 

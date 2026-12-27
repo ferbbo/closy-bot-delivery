@@ -106,11 +106,11 @@ docs/
 1. **Llega el webhook.** Se valida la firma de Meta sobre el cuerpo crudo, antes de leer el mensaje.
 2. **Se guarda en `messages`,** único por id de Meta. Un reenvío no entra dos veces.
 3. **Se marca la conversación** con turno pendiente, procesable 3 segundos después del último mensaje y nunca más de 10 después del primero. Con una persona al mando el mensaje se guarda, pero no deja turno (D-50).
-4. **Un worker la reserva 60 segundos.** Toma la más antigua que esté libre, con `FOR UPDATE SKIP LOCKED`.
-5. **Corre el turno:** transcribe, aplica guardas y llama al agente. Sin transacción abierta.
+4. **Un worker la reserva 60 segundos.** Toma la más antigua que esté libre, con `FOR UPDATE SKIP LOCKED`, y deja de estar pendiente (D-111).
+5. **Corre el turno:** aplica guardas, transcribe y llama al agente. Sin transacción abierta. Primero va lo que no cuesta: quién atiende, topes y horario.
 6. **Cierra de una vez:** carrito, pedido y respuesta al outbox en una sola transacción.
 
-El restaurante sale del identificador del número que recibió el mensaje. Los pasos 2 y 3 son una sola transacción del proceso `api`, una por mensaje, y el webhook responde 200 en milisegundos.
+El vigilante también cierra las conversaciones sin actividad (D-112). El restaurante sale del identificador del número que recibió el mensaje. Los pasos 2 y 3 son una sola transacción del proceso `api`, una por mensaje, y el webhook responde 200 en milisegundos.
 
 | Qué llega | Qué responde |
 | --- | --- |
@@ -119,8 +119,8 @@ El restaurante sale del identificador del número que recibió el mensaje. Los p
 | Un número que no es de ningún restaurante, o un evento ilegible | 200 y un error en los registros: repetirlo no lo arregla (D-52) |
 
 - **Orden.** El turno lee todos los mensajes pendientes en orden de llegada. Uno que entra mientras corre queda pendiente y dispara el turno siguiente.
-- **Reintentos.** Hasta 3 intentos con espera creciente. Al tercer fallo la conversación pasa al encargado y el cliente recibe un único aviso.
-- **Caídas.** La reserva vence a los 60 segundos y otro worker retoma. Confirmar el pedido lleva una clave única por carrito.
+- **Reintentos.** Hasta 3 intentos, con esperas de 2 y 10 segundos. Al tercer fallo la conversación pasa al encargado y el cliente recibe un único aviso.
+- **Caídas.** La reserva vence a los 60 segundos y el vigilante, que mira cada 5, devuelve la conversación a la cola. Cuenta como un intento. Confirmar el pedido lleva una clave única por carrito.
 
 **Nada se escribe durante el turno (D-14).** Las herramientas preparan sus cambios y se aplican en la transacción de cierre. Un turno que falla y se repite vuelve a pagar las llamadas al modelo, pero no duplica nada. La única excepción es la transcripción, que se guarda antes para no pagarla dos veces.
 
@@ -189,11 +189,16 @@ Son valores iniciales, se nombran en un solo lugar de la configuración y se aju
 
 | Control | Valor |
 | --- | --- |
-| Turnos en paralelo | 8 en total |
+| Turnos en paralelo | 8 en total; se cambia en la base, sin desplegar (D-110) |
 | Turnos en paralelo por restaurante | 8 en el piloto; 5 al llegar el segundo restaurante (D-21) |
 | Transcripciones en paralelo | 4 |
 | Agrupar mensajes seguidos | 3 s, máximo 10 s |
 | Reserva de la conversación | 60 s |
+| Mirar los turnos listos · las reservas vencidas | 0,5 s · 5 s |
+| Turnos sin avanzar que pasan a una persona | 2 seguidos |
+| Respuestas del bot en una conversación | 20 en 5 min (D-113) |
+| Lo que lee un turno | 3.000 caracteres y 5 notas de voz (D-113) |
+| Conversación sin actividad | Se cierra a las 24 h (D-112) |
 | Rondas de herramientas | 4 por turno |
 | Reintento por llamada al modelo | 1, con espera aleatoria |
 | Historial que se envía al modelo | 12 mensajes y el carrito |
