@@ -57,3 +57,15 @@ Para quien sigue:
 - **M4.3.** Lo que devuelve una herramienta autoriza a decir sus cifras y enlaces, también si vienen de una nota del cliente. Conviene no repetir en `content` más texto suyo que el necesario. `TOOL_LIMIT_MS` lo aplica cada herramienta: el bucle solo revisa, entre una y otra, que al turno le quede tiempo.
 - **M4.4.** `ModelAgent` está en `modules/agent/loop/model-agent.ts`, y pide `LanguageModel`, `AgentTools` y `AppLogger`. Una cantidad que solo dijo el cliente («¿quieres 2 hamburguesas?») se corrige antes de salir: si en las conversaciones pasa mucho, se ajustan las instrucciones.
 - Si las notas de voz consumen el turno, el agente devuelve `failed` y la conversación pasa a una persona (D-106), como anotó M2.2.
+
+### L4 · Verificador independiente, por el punto 2
+
+Sobre `2bb3a33`. El bucle, el resumen y el respaldo aguantaron 20.000 recorridos al azar y servidores que cuelgan, gotean o responden basura. La guarda de salida no. Encontró cuatro defectos, corregidos en `3ad82ac` con prueba (RED: 37 fallan):
+
+- Pasaban cantidades en palabras («8 mil quinientos», «a las nueve», «treinta min») y dominios como `pagos.me` o `evil.ru`.
+- Rechazaba respuestas correctas: «de 12 m. a 10 p. m.», «desde las 12 hasta las 10», un enlace entre comillas o un teléfono con `+57`.
+- El reintento al primer proveedor podía gastar el tiempo del respaldo cuando al turno le quedaba menos de un segundo.
+
+En la segunda comprobación los cuatro quedaron cerrados, pero la corrección traía tres regresiones: horas de más de 24, «28 mil y una gaseosa» y «entre las dos». Se corrigieron después con prueba (RED: 12 fallan); el verificador no las volvió a mirar.
+
+Quedan anotadas: la guarda no ve «un par de horas», «son siete» ni un dominio con mayúsculas mezcladas (`Evil.Pe`), y todavía rechaza «de doce a diez» en palabras. Un cliente puede escribir su marca con el signo `＜` de ancho completo, que no se cambia.

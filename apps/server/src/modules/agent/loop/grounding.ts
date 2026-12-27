@@ -42,8 +42,9 @@ const HOUR_WORDS = [
   'nueve',
 ].concat(['diez', 'once', 'doce']);
 /** «12 m.» is how noon is written here. */
-const HALF_OF_DAY = String.raw`(?:[ap]\.?\s?m${WORD_ENDS}\.?|m\.|de la (?:mañana|madrugada|tarde|noche)|del (?:mediod[ií]a|d[ií]a))`;
-const TIME = String.raw`(\d{1,2}(?::\d{2}){0,2}|(?:${HOUR_WORDS.join('|')})${WORD_ENDS})(?: y (media|cuarto)${WORD_ENDS})?`;
+const HALF_OF_DAY = String.raw`(?:[ap]\.?\s?m${WORD_ENDS}\.?|m\.|(?<=12\s?)m${WORD_ENDS}|de la (?:mañana|madrugada|tarde|noche)|del (?:mediod[ií]a|d[ií]a))`;
+const HOUR_DIGITS = String.raw`(?:[01]?\d|2[0-4])(?!\d)`;
+const TIME = String.raw`(${HOUR_DIGITS}(?::\d{2}){0,2}|(?:${HOUR_WORDS.join('|')})${WORD_ENDS})(?: y (media|cuarto)${WORD_ENDS})?`;
 /** What comes after a number that is not an hour. */
 const NO_HOUR = String.raw`(?![\d.,:]*\d|\s*(?:%|(?:mil|k|lucas?|min\p{L}*|por ?ciento|pesos?|d[ií]as|horas?)${WORD_ENDS}))`;
 
@@ -53,7 +54,7 @@ const SMALL_NUMBER =
 const LARGE_NUMBER = String.raw`diez|once|doce|trece|catorce|quince|dieci\p{L}+|veint\p{L}+|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa|cien|ciento|\p{L}+cient[oa]s|quinient[oa]s`;
 const NUMBER_WORDS = String.raw`(?:${SMALL_NUMBER}|${LARGE_NUMBER})(?:\s+(?:y\s+)?(?:${SMALL_NUMBER}|${LARGE_NUMBER}))*`;
 /** «Un minuto» is how one asks to wait. */
-const UNIT = String.raw`(?:mil|mill[oó]n(?:es)?|pesos?|lucas?|min|mins|minutos|(?:de )?horas?|por ?ciento|(?:por|x) un[oa]|y media|en punto|${HALF_OF_DAY})`;
+const UNIT = String.raw`(?:mil|mill[oó]n(?:es)?|pesos?|lucas?|min|mins|minutos|(?:de )?hor(?:it)?as?|por ?ciento|(?:por|x) un[oa]|y media|en punto|${HALF_OF_DAY})`;
 
 const LINK_CHARACTER = String.raw`[^\s<>"'\x60)\]“”«»‘’\p{Extended_Pictographic}]`;
 /** In small or in capital letters, any ending is one. Like a name, only these. */
@@ -62,7 +63,7 @@ const KNOWN_ENDINGS = 'Com|Co|Net|Org|App|Info|Link|Shop|Store|Site|Online';
 const ID = /[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}/giu;
 /** «Listo.Te cuento» is not a link. */
 const LINK = new RegExp(
-  String.raw`(?:[A-Za-z][A-Za-z\d+]*:\/\/|[Ww]{3}\.)${LINK_CHARACTER}+|(?<![\p{L}\d.-])[\p{L}\d-]+(?:\.[\p{L}\d-]+)*\.(?:[a-z]{2,}|[A-Z]{2,}|${KNOWN_ENDINGS})(?![\p{L}\d-])(?:\/${LINK_CHARACTER}*)?`,
+  String.raw`(?:[A-Za-z][A-Za-z\d+]*:\/\/|[Ww]{3}\.)${LINK_CHARACTER}+|(?<![\p{L}\d.-])(?!p\.ej)[\p{L}\d-]+(?:\.[\p{L}\d-]+)*\.(?:[a-z]{2,}|[A-Z]{2,}|${KNOWN_ENDINGS})(?![\p{L}\d-])(?:\/${LINK_CHARACTER}*)?`,
   'gu',
 );
 const PERCENTAGE = /(\d+(?:[.,]\d+)?)\s*(?:%|por ?ciento)/giu;
@@ -71,10 +72,13 @@ const HOURS = new RegExp(
   String.raw`${WORD_STARTS}(?:de|desde|entre)(?: las?)? (?=\d)${TIME}(?:\s*(${HALF_OF_DAY}))? (?:a|hasta|y)(?: las?)? (?=\d)${TIME}(?:\s*(${HALF_OF_DAY})|${NO_HOUR})`,
   'giu',
 );
-const CLOCK_TIME = /(?<!\d)(\d{1,2}:\d{2}(?::\d{2})?)(?!\d)/giu;
+const CLOCK_TIME = new RegExp(String.raw`(?<!\d)(${HOUR_DIGITS}:\d{2}(?::\d{2})?)(?!\d)`, 'giu');
 const HOUR = new RegExp(String.raw`(?<![\p{L}\d.,:])${TIME}\s*(${HALF_OF_DAY})`, 'giu');
+/** Always followed by an hour, also with words. */
+const BEFORE_HOUR = 'desde|hasta|(?:a partir|a eso|antes|después) de';
+/** With words, «a las dos» may be two dishes: only after a verb such as «cerramos» it is an hour. */
 const AT_HOUR = new RegExp(
-  String.raw`${WORD_STARTS}(?:a|desde|hasta|entre|a partir de|y) las? ${TIME}${NO_HOUR}`,
+  String.raw`${WORD_STARTS}(?:(?:a|entre|y|${BEFORE_HOUR}) las? (?=\d)|(?:${BEFORE_HOUR}|(?<=(?:abr|cerr|cierr|lleg|atend|atiend)\p{L}* )a) las? |a las (?!dos|tres))${TIME}${NO_HOUR}`,
   'giu',
 );
 const MULTIPLE = new RegExp(
@@ -84,8 +88,8 @@ const MULTIPLE = new RegExp(
 const PHRASE = new RegExp(
   [
     // «8 mil quinientos».
-    String.raw`(?<!\d)\d+ mil (?:y )?${NUMBER_WORDS}`,
-    String.raw`${WORD_STARTS}(?:${NUMBER_WORDS}(?:\s+${UNIT})+|hora y media|${LARGE_NUMBER})`,
+    String.raw`(?<!\d)\d+ mil ${NUMBER_WORDS}`,
+    String.raw`${WORD_STARTS}(?!un min${WORD_ENDS})(?:${NUMBER_WORDS}(?:\s+${UNIT})+|hora y media|${LARGE_NUMBER})`,
     // «Te lo dejo en ocho».
     String.raw`(?<=${WORD_STARTS}(?:dejo|valen?|cuestan?|cobro|salen?)\s(?:en\s|a\s)?)(?!un)${NUMBER_WORDS}`,
   ]
@@ -271,7 +275,7 @@ function isPm(hours: number, half: string): boolean {
     // Twelve at night is the first hour of the day.
     return hours !== 12;
   }
-  if (half === 'm.' || half.startsWith('del d')) {
+  if (half.startsWith('m') || half.startsWith('del d')) {
     return hours === 12;
   }
   return half.startsWith('p') || half.endsWith('tarde') || half.startsWith('del');
