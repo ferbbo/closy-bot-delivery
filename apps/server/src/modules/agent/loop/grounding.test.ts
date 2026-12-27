@@ -118,6 +118,7 @@ describe('ungroundedIn', () => {
   });
 
   it('does not join two numbers that come apart', () => {
+    expect(ungroundedIn('Vale $4.512', SOURCES)).toEqual(['4.512']);
     expect(ungroundedIn('Vale $100.200', SOURCES)).toEqual(['100.200']);
   });
 

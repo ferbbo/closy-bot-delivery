@@ -205,9 +205,9 @@ El agente es la versión falsa del contrato, con respuesta fija.
 
 **M4.2 · Modelo y guardas**
 
-- [ ] Interfaces de modelo, decisor y guarda de inyección, con sus proveedores y el cambio al respaldo
-- [ ] Bucle de herramientas con topes
-- [ ] Guarda de salida
+- [x] Interfaces de modelo, decisor y guarda de inyección, con sus proveedores y el cambio al respaldo
+- [x] Bucle de herramientas con topes
+- [x] Guarda de salida
 
 **Cubre** F-27. **Pruebas** T-09, T-12.
 

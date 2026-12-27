@@ -224,7 +224,8 @@ describe('ModelAgent', () => {
 
     it.each([
       ['none could do it', [false, false], true],
-      ['one of them could', [false, true], false],
+      ['the last one could', [false, true], false],
+      ['the first one could', [true, false], false],
     ])('D-109 stalls depending on the tools: %s', async (_name, results, stalled) => {
       model.answerNext(asks(...results.map(() => call('consultar_negocio'))), says('No lo tengo'));
       tools.answerNext(...results.map((ok) => ({ ok })));

@@ -200,14 +200,14 @@ Son valores iniciales, se nombran en un solo lugar de la configuración y se aju
 | Lo que lee un turno | 3.000 caracteres y 5 notas de voz (D-113) |
 | Conversación sin actividad | Se cierra a las 24 h (D-112) |
 | Rondas de herramientas | 4 por turno |
-| Reintento por llamada al modelo | 1, con espera aleatoria |
+| Reintento por llamada al modelo | 1, con espera aleatoria de 0,2 a 0,8 s; después, el respaldo (D-121) |
 | Historial que se envía al modelo | 12 mensajes y el carrito |
-| Largo de la respuesta | 300 tokens |
+| Largo de la respuesta | 300 tokens, y 700 más para razonar (D-120) |
 | Duración del audio | 60 s |
 | Tiempo límite: transcribir | 10 s: 6 el primero y 4 el respaldo (D-116) |
 | Tiempo límite: bajar un archivo de Meta · guardarlo en el bucket | 10 s · 10 s |
 | Peso de un archivo | 16 MB |
-| Tiempo límite: llamada al modelo | 20 s |
+| Tiempo límite: llamada al modelo | 20 s: 10 el primero y el resto el respaldo (D-121) |
 | Tiempo límite: herramienta sobre Postgres | 2 s |
 | Tiempo límite: envío a Meta | 10 s |
 | Envíos a Meta en paralelo · mirar el outbox vacío | 8, cada uno de otra conversación · 0,5 s |
