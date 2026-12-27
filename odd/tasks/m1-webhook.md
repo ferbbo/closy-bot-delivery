@@ -50,3 +50,9 @@ Ruta: todas en línea, sin motivo para delegar. Riesgo: punto 2 (la firma es una
 - **L2.** Carril A toma la funcionalidad, 2026-12-27 02:08 UTC.
 - **L3.** De Closy se portó la firma y el mapeo de mensajes, con sus casos. Diferencias: lo que Closy descartaba sin avisar aquí entra como «no admitido» o queda en los registros, y un cambio que trae estados ya no esconde sus mensajes.
 - **L4.** Hallazgo en la documentación de Meta (buscada en la web; `developers.facebook.com` no se puede abrir desde la sesión): un cliente con nombre de usuario puede escribir sin que llegue su teléfono. `customers.phone` es obligatorio y el envío usa el teléfono, así que atenderlo pide una migración y otro contrato. No bloquea M1: queda como P-15.
+- **L5.** Riesgo: punto 2 (firma y separación entre restaurantes) y punto 4 (entregas en paralelo). Verificador independiente sobre `af6df0c`, contra el proceso real y una base recién migrada: S1 a S8 pasan, sin bloqueantes. S4 y S8 solo contra `FakeOutbox`; la respuesta única de S5 es de M4.4. Probó 80 entregas en paralelo del mismo mensaje y de 80 distintos, 500 clientes a la vez y 8 segundos contra transacciones que bloquean en el orden contrario: sin duplicados ni bloqueos mutuos.
+- **L6.** El verificador reprodujo tres defectos menores, corregidos con sus pruebas: un evento ilegible se descartaba sin registro, un tipo como `constructor` hacía fallar la entrega completa, y un identificador que Postgres no admite se habría repetido por días.
+- **L7.** Observaciones que quedan abiertas:
+  - Si un reenvío espera el bloqueo justo mientras la conversación se cierra, puede abrir otra vacía, sin mensajes ni turno. El siguiente mensaje la usa con normalidad.
+  - Un cuerpo que no es JSON responde 400 antes de revisar la firma. No guarda nada.
+  - Hasta que M8 se fusione, un estado de entrega responde 503 en el proceso real (D-45).

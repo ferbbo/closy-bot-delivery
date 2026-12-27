@@ -383,6 +383,14 @@ describe('webhook of WhatsApp', () => {
       expect(logs).toMatchObject([{ level: 'error', reason: 'unknown_number' }]);
     });
 
+    it('accepts and reports what it cannot read', async () => {
+      const webhook = textMessage('Hola');
+      delete webhook.entry[0]?.changes[0]?.value.metadata;
+
+      expect((await post(webhook)).status).toBe(200);
+      expect(logs).toMatchObject([{ level: 'error', reason: 'unreadable', count: 1 }]);
+    });
+
     it('accepts and reports a customer whose phone WhatsApp hides', async () => {
       const webhook = textMessage('Hola');
       const messages = webhook.entry[0]?.changes[0]?.value.messages as Record<string, unknown>[];

@@ -34,26 +34,41 @@ export interface NumberEvents {
   skipped: SkipReason[];
 }
 
+export interface WebhookEvents {
+  numbers: NumberEvents[];
+  /** Pieces so different from what Meta documents that they do not even tell their number. */
+  unreadable: number;
+}
+
 type Read<T> = { ok: true; value: T } | { ok: false; reason: SkipReason };
 
 const NOT_REQUESTS = new Set(['reaction', 'revoke', 'system']);
 
 // Postgres refuses the null character, and Meta would send the same message again for days.
 const text = z.string().transform((value) => value.replaceAll('\u0000', ''));
-const id = z.string().min(1);
+// The ids of Meta: visible characters, and short enough for the unique index.
+const id = z.string().regex(/^[!-~]{1,1000}$/);
+const list = z
+  .array(z.unknown())
+  .nullish()
+  .transform((items) => items ?? []);
 
 const webhookSchema = z.object({
   object: z.literal('whatsapp_business_account'),
-  entry: z.array(z.object({ changes: z.array(z.unknown()) })),
+  entry: z.array(z.unknown()),
 });
 
-const changeSchema = z.object({
-  field: z.literal('messages'),
+const entrySchema = z.object({ changes: z.array(z.unknown()) });
+
+/** An app may subscribe to other fields of WhatsApp: none of them is for us. */
+const fieldSchema = z.object({ field: z.string() });
+
+const eventsSchema = z.object({
   value: z.object({
     metadata: z.object({ phone_number_id: id }),
-    contacts: z.array(z.unknown()).default([]),
-    messages: z.array(z.unknown()).default([]),
-    statuses: z.array(z.unknown()).default([]),
+    contacts: list,
+    messages: list,
+    statuses: list,
   }),
 });
 
@@ -71,26 +86,28 @@ const messageSchema = z.object({
 });
 
 /** Each type that the bot understands, and how to read it. Any other one is `unsupported`. */
-const contentSchemas: Partial<Record<string, z.ZodType<InboundContent>>> = {
-  text: z.object({ text: z.object({ body: text }) }).transform((m) => written(m.text.body)),
-  button: z.object({ button: z.object({ text }) }).transform((m) => written(m.button.text)),
-  interactive: z
-    .object({
-      interactive: z.union([
-        z.object({ button_reply: z.object({ title: text }) }).transform((i) => i.button_reply),
-        z.object({ list_reply: z.object({ title: text }) }).transform((i) => i.list_reply),
-      ]),
-    })
-    .transform((m) => written(m.interactive.title)),
-  audio: z
-    .object({ audio: z.object({ id }) })
-    .transform((m) => ({ kind: 'audio', text: null, whatsappMediaId: m.audio.id })),
-  image: z.object({ image: z.object({ id, caption: text.optional() }) }).transform((m) => ({
-    kind: 'image',
-    text: m.image.caption ?? null,
-    whatsappMediaId: m.image.id,
-  })),
-};
+const contentSchemas = new Map<string, z.ZodType<InboundContent>>(
+  Object.entries({
+    text: z.object({ text: z.object({ body: text }) }).transform((m) => written(m.text.body)),
+    button: z.object({ button: z.object({ text }) }).transform((m) => written(m.button.text)),
+    interactive: z
+      .object({
+        interactive: z.union([
+          z.object({ button_reply: z.object({ title: text }) }).transform((i) => i.button_reply),
+          z.object({ list_reply: z.object({ title: text }) }).transform((i) => i.list_reply),
+        ]),
+      })
+      .transform((m) => written(m.interactive.title)),
+    audio: z
+      .object({ audio: z.object({ id }) })
+      .transform((m) => ({ kind: 'audio', text: null, whatsappMediaId: m.audio.id })),
+    image: z.object({ image: z.object({ id, caption: text.optional() }) }).transform((m) => ({
+      kind: 'image',
+      text: m.image.caption ?? null,
+      whatsappMediaId: m.image.id,
+    })),
+  }),
+);
 
 const statusSchema = z.object({
   id,
@@ -105,20 +122,35 @@ const statusSchema = z.object({
  * Reads the body once its signature is checked. A piece that cannot be read does not stop the
  * others: refusing the webhook would only make Meta repeat it.
  */
-export function readWebhook(body: unknown): NumberEvents[] {
+export function readWebhook(body: unknown): WebhookEvents {
+  const events: WebhookEvents = { numbers: [], unreadable: 0 };
   const webhook = webhookSchema.safeParse(body);
   if (!webhook.success) {
-    return [];
+    return { ...events, unreadable: 1 };
   }
-  return webhook.data.entry
-    .flatMap(({ changes }) => changes)
-    .flatMap((change) => {
-      const result = changeSchema.safeParse(change);
-      return result.success ? [readChange(result.data.value)] : [];
-    });
+  for (const rawEntry of webhook.data.entry) {
+    const entry = entrySchema.safeParse(rawEntry);
+    if (!entry.success) {
+      events.unreadable += 1;
+      continue;
+    }
+    for (const change of entry.data.changes) {
+      const kind = fieldSchema.safeParse(change);
+      if (kind.success && kind.data.field !== 'messages') {
+        continue;
+      }
+      const read = eventsSchema.safeParse(change);
+      if (kind.success && read.success) {
+        events.numbers.push(readNumber(read.data.value));
+      } else {
+        events.unreadable += 1;
+      }
+    }
+  }
+  return events;
 }
 
-function readChange(value: z.infer<typeof changeSchema>['value']): NumberEvents {
+function readNumber(value: z.infer<typeof eventsSchema>['value']): NumberEvents {
   const names = new Map(
     value.contacts.flatMap((contact) => {
       const result = contactSchema.safeParse(contact);
@@ -147,7 +179,7 @@ function readMessage(raw: unknown, names: ReadonlyMap<string, string>): Read<Inb
   if (message.from === undefined) {
     return { ok: false, reason: 'missing_phone' };
   }
-  const content = contentSchemas[message.type]?.safeParse(raw);
+  const content = contentSchemas.get(message.type)?.safeParse(raw);
   return {
     ok: true,
     value: {

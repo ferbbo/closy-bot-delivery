@@ -4,7 +4,7 @@ import { Database } from '../../platform/database/database.js';
 import { AppLogger } from '../../platform/logging/app-logger.js';
 import { Outbox } from '../outbox/outbox.js';
 import { MessageInbox } from './message-inbox.js';
-import type { NumberEvents, SkipReason } from './webhook-payload.js';
+import type { NumberEvents, SkipReason, WebhookEvents } from './webhook-payload.js';
 
 /** Each message and each status goes in its own transaction: one that fails does not undo others. */
 @Injectable()
@@ -21,9 +21,15 @@ export class WebhookReceiver {
   }
 
   /** `incomplete` if something must be sent again. What did enter is not repeated. */
-  async receive(events: readonly NumberEvents[]): Promise<'complete' | 'incomplete'> {
+  async receive({ numbers, unreadable }: WebhookEvents): Promise<'complete' | 'incomplete'> {
+    if (unreadable > 0) {
+      this.logger.error('Llegó un webhook de Meta que no se entiende', {
+        reason: 'unreadable',
+        count: unreadable,
+      });
+    }
     let complete = true;
-    for (const event of events) {
+    for (const event of numbers) {
       // One at a time, in the order of Meta: it is also the order of the conversation.
       complete = (await this.receiveOne(event)) && complete;
     }
