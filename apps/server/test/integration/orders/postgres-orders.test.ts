@@ -433,11 +433,61 @@ describe('PostgresOrders', () => {
       },
     );
 
-    it('says nothing about a refund if nobody paid', async () => {
+    it('says nothing about a refund if nobody paid, or if the order goes on', async () => {
       const { id } = await create();
       await transition({ orderId: id, by: customer(), to: 'cancelled' });
+      const paid = await create(await nextDraft());
+      await markPaid(paid.id);
+      await transition({ orderId: paid.id, by: staff(), to: 'preparing' });
 
       expect((await storedEvents(db, id)).at(-1)?.detail).toEqual({});
+      expect((await storedEvents(db, paid.id)).at(-1)?.detail).toEqual({});
+    });
+
+    it('T-21 a change is not who left it in its status, and moving it says when', async () => {
+      const { id, lastTransition } = await create();
+      clock.advance(60_000);
+      await inRestaurant((context) => modifyIn(context, id, smaller()));
+      expect(await get(id)).toMatchObject({ lastTransition });
+
+      clock.advance(60_000);
+      await transition({ orderId: id, by: staff(), to: 'preparing' });
+
+      const { rows } = await db.owner.query('SELECT updated_at AS at FROM orders WHERE id = $1', [
+        id,
+      ]);
+      expect(rows).toEqual([{ at: clock.now() }]);
+    });
+
+    it('reads the receipt, before and after it is paid', async () => {
+      const { id } = await create();
+      const { id: receiptMessageId } = await inRestaurant(({ tx }) =>
+        tx.message.create({
+          data: {
+            restaurantId,
+            conversationId: draft.conversationId,
+            author: 'customer',
+            kind: 'image',
+            whatsappMessageId: `wamid.${randomUUID()}`,
+          },
+        }),
+      );
+      await db.owner.query(
+        `UPDATE orders SET payment_status = 'receipt_received', receipt_message_id = $2
+         WHERE id = $1`,
+        [id, receiptMessageId],
+      );
+      expect((await get(id))?.payment).toEqual({ status: 'receipt_received', receiptMessageId });
+
+      await markPaid(id);
+
+      expect((await get(id))?.payment).toEqual({
+        status: 'paid',
+        receiptMessageId,
+        paidWith: 'nequi',
+        paidAt: now,
+        paidByStaffUserId: staffUserId,
+      });
     });
 
     it('F-23 a payment that nobody asked for stops the change', async () => {
@@ -671,6 +721,21 @@ describe('PostgresOrders', () => {
       });
 
       expect(await changing).toMatchObject({ order: { id } });
+    });
+
+    it('S15 create waits for the conversation before it writes anything', async () => {
+      let late: Promise<{ outcome: string }> | undefined;
+
+      const first = await inRestaurant(async (context) => {
+        await outbox.lockConversation(context, draft.conversationId);
+        late = inRestaurant((later) => createIn(later));
+        await untilWaiting();
+        // If the other one had already written the order, each would wait for the other.
+        return createIn(context);
+      });
+
+      expect(first.outcome).toBe('created');
+      expect(await late).toEqual({ outcome: 'already_created', order: first.order });
     });
 
     it('S15 a turn that cancels and a person who approves do not block each other', async () => {
