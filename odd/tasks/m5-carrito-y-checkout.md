@@ -29,7 +29,7 @@ Archivos: `src/modules/cart/` (sin `cart.ts` ni su versión falsa) y `test/integ
 
 Ruta: en línea, sin motivo para delegar. Riesgo: punto 4 (dos confirmaciones o dos guardados se cruzan sobre la misma fila).
 
-- [x] **T1** (S1 a S15): `PostgresCarts`, conectado al módulo, con su contrato y sus cruces contra Postgres, el resumen y los documentos. RED: las suites sin su módulo. GREEN: 67 pruebas unitarias y 62 de integración del carrito. Commits `b685d88`, `cdfbb9e` y el siguiente.
+- [x] **T1** (S1 a S15): `PostgresCarts`, conectado al módulo, con su contrato y sus cruces contra Postgres, el resumen y los documentos. RED: las suites sin su módulo. GREEN: 67 pruebas unitarias y 62 de integración del carrito. Commits `b685d88`, `cdfbb9e` y `a27cf0a`.
 
 ## Log
 
@@ -65,3 +65,9 @@ Ruta: en línea, sin motivo para delegar. Riesgo: punto 4 (dos confirmaciones o 
   - **La reserva se comprueba antes de `save` y `place`.** Sin ella, un turno viejo puede confirmar el resumen que el cliente leyó aunque otro turno haya cambiado el carrito después sin mostrar otro, o reabrir un cambio ya confirmado. El contrato no trae la versión del carrito, y comparar lo guardado impediría «déjalo como estaba y confírmalo».
   - Los topes se revisan al cambiar el carrito, no al confirmar: es lo que dice el contrato.
   - Una confirmación que se deshace mientras otra espera debe dejar pasar a la segunda. Con `FakeOrders` no se puede probar en la serie, porque conserva el pedido; el verificador lo comprobó aparte.
+- **L8.** RDD. `b685d88`, `cdfbb9e` y `a27cf0a` se evaluaron altos, por el punto 4. Se revisó junto el tramo completo desde `main`: `review-5b2e0e960cab7408`, con los revisores de riesgo, resiliencia y fiabilidad. Aprobada y confirmada, con 4 observaciones sin bloqueo. Revisado hasta `a27cf0a`. Después solo cambia este documento.
+  - Un carrito guardado que no se entiende falla en cada turno. Es un error nuestro, y al tercer intento la conversación pasa a una persona (`arquitectura.md`). Quien cambie la forma de `carts.items` debe seguir leyendo la anterior.
+  - Un plato que falta en el catálogo también falla: ningún plato se borra (D-55).
+  - Con unos 200 platos distintos el resumen no cabe (D-85). Para M10.3: el alta no debe aceptar un tope por pedido mayor que 150.
+  - Cambiar un plato hasta dejarlo igual a otro no los une, y cada uno cuenta aparte para el tope por ítem. El contrato solo une al agregar, y el tope del pedido sí los suma.
+- **L9.** Cierre sobre `a27cf0a`, con `main` al día: lint, tipos y compilación pasan; 587 pruebas unitarias y 414 de integración. La CI y la fusión se ven en el pull request.
