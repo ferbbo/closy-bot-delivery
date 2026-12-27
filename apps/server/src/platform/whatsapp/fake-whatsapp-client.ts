@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 
 import type { ExternalResult } from '../external/external-result.js';
 import { FakeCalls } from '../external/fake-calls.js';
+import { fakeVoiceNote } from './fake-voice-note.js';
 import {
   type MediaFile,
   type MediaRequest,
@@ -16,7 +17,7 @@ export class FakeWhatsAppClient extends WhatsAppClient {
   }));
 
   readonly downloads = new FakeCalls<MediaRequest, MediaFile>(() => ({
-    content: new TextEncoder().encode('OggS'),
+    content: fakeVoiceNote({ seconds: 5 }),
     mimeType: 'audio/ogg; codecs=opus',
   }));
 
