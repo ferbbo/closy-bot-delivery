@@ -5,11 +5,31 @@ Rama: `claude/m5-carrito-y-checkout`. Entrega: `single-pr`. Pruebas: Jest (`pnpm
 
 ## Specs
 
-Pendientes de copiar.
+Contrato interno, copiado literalmente de `docs/plan.md`, `docs/producto.md`, `docs/pruebas.md`, `docs/contratos/lote-2.md` y `docs/decisiones.md`:
+
+- **S1.** «Carrito persistente con variantes, adiciones, notas y topes»
+- **S2.** «Dirección, tarifa y medio de pago»
+- **S3.** «Resumen armado por código y ligado al carrito»
+- **S4.** F-02: «Armar el pedido con varios platos, variantes y adiciones». «El carrito persiste entre mensajes. Un producto agotado no se ofrece ni se agrega»
+- **S5.** F-03: «Dar la dirección y recibir la tarifa». «La tarifa es la de la zona configurada. Fuera de cobertura no se crea pedido»
+- **S6.** F-04, solo el resumen: «El bot muestra ítems, domicilio y total calculado por código. Solo una afirmación sin condiciones crea el pedido»
+- **S7.** T-13: «Un producto agotado no se ofrece ni se agrega, desde la siguiente respuesta»
+- **S8.** T-14: «Sin cobertura no se puede crear el pedido»
+- **S9.** T-17: «Si el carrito cambia después del resumen, la confirmación no vale»
+- **S10.** «Guarda en `carts.items` solo lo elegido, nunca nombres ni precios.»
+- **S11.** «Los ítems y las adiciones del resumen van siempre en el mismo orden, o la huella cambia sola.»
+- **S12.** «Para dejar abierto un carrito, cierra primero el otro: la base admite uno por conversación.»
+- **S13.** «El resumen debe caber en un mensaje aun con el pedido más grande que permiten los topes.»
+- **S14.** De `cart.ts`: «Any other outcome than `placed` leaves nothing written»
+- **S15.** «La versión falsa ya la pasa; la real la corre contra Postgres, desde `test/integration/<módulo>/`.» Aparte de la serie se prueba «que todo se deshace con la transacción, el texto exacto de los mensajes, los registros y los cruces que solo ocurren con el outbox real».
+
+Archivos: `src/modules/cart/` (sin `cart.ts` ni su versión falsa) y `test/integration/cart/`. Decisiones: D-85 a D-89.
 
 ## Tasks
 
-Pendientes.
+Ruta: en línea, sin motivo para delegar. Riesgo: punto 4 (dos confirmaciones o dos guardados se cruzan sobre la misma fila).
+
+- [ ] **T1** (S1 a S15): `PostgresCarts`, conectado al módulo, con su contrato y sus cruces contra Postgres, el resumen y los documentos. RED: las suites sin su módulo.
 
 ## Log
 
@@ -30,3 +50,6 @@ Pendientes.
   > **Cubre** F-02, F-03 y el resumen de F-04. **Pruebas** T-13, T-14, T-17.
 
 - **L2.** Carril A toma la funcionalidad, 2026-12-27 14:07 UTC.
+- **L3.** De Closy (`feat/delivery-agent`) se traen el bloque del resumen y su huella con SHA-256, sin las columnas de puntos (D-85), y colapsar los espacios de las notas (D-86). El resto de `cart.service.ts` y `checkout-draft.store.ts` depende de variantes con existencias, vencimiento y metadatos que aquí no existen.
+- **L4.** `cart` no puede usar `outbox`, así que no llama a `lockConversation`. Quien cierra el turno ya tiene la conversación (D-71), y `place` bloquea después el carrito y luego el pedido. Dos confirmaciones del mismo carrito esperan en su fila.
+- **L5.** `place` bloquea el carrito solo si está abierto y su huella guardada es la que leyó el cliente, y lo cierra al final. Así un pedido bloqueado por la cocina no deja nada escrito (S14), aunque la transacción se confirme.

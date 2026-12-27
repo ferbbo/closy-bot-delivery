@@ -229,9 +229,9 @@ El agente es la versión falsa del contrato, con respuesta fija.
 
 ### M5 · Carrito y checkout
 
-- [ ] Carrito persistente con variantes, adiciones, notas y topes
-- [ ] Dirección, tarifa y medio de pago
-- [ ] Resumen armado por código y ligado al carrito
+- [x] Carrito persistente con variantes, adiciones, notas y topes
+- [x] Dirección, tarifa y medio de pago
+- [x] Resumen armado por código y ligado al carrito
 
 **Cubre** F-02, F-03 y el resumen de F-04. **Pruebas** T-13, T-14, T-17.
 
