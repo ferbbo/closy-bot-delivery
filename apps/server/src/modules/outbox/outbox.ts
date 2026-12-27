@@ -1,19 +1,26 @@
 import { z } from 'zod';
 
+import { MESSAGE_TEXT_LIMIT } from '../../platform/config/limits.js';
 import type { RestaurantContext } from '../../platform/database/database.js';
 import type { OrderStatus } from '../../platform/database/generated/enums.js';
 import { SafeError } from '../../platform/logging/safe-error.js';
 
 /** Meta refuses a text without content or longer than this. */
-export const messageTextSchema = z.string().max(4_096).regex(/\S/);
+export const messageTextSchema = z.string().max(MESSAGE_TEXT_LIMIT).regex(/\S/);
+
+/** The answer of a turn, with the tokens it used. A turn has only one: a second is not written. */
+export interface TurnOrigin {
+  kind: 'turn';
+  turnId: string;
+  tokens: number;
+}
 
 /**
  * Why the message exists. It decides its author in the thread and its idempotency key, so that
  * nobody has to invent a key and two modules never use the same one.
  */
 export type MessageOrigin =
-  /** The answer of a turn, with the tokens it used. */
-  | { kind: 'turn'; turnId: string; tokens: number }
+  | TurnOrigin
   /** The order entered a status that the customer must know about. */
   | { kind: 'order_notice'; orderId: string; status: OrderStatus }
   /** Written in the panel. The tablet makes a new `clickId` for each click, not for each retry. */
@@ -53,6 +60,13 @@ export abstract class Outbox {
    * messages of a conversation go out in the order in which they were enqueued.
    */
   abstract enqueue(context: RestaurantContext, message: NewMessage): Promise<EnqueuedMessage>;
+
+  /**
+   * Holds the conversation until the transaction ends, as `enqueue` does. Whoever changes a row and
+   * may then write to the customer calls it first: with the conversation always locked before the
+   * rest, two transactions never wait for each other. It fails if it is not of this restaurant.
+   */
+  abstract lockConversation(context: RestaurantContext, conversationId: string): Promise<void>;
 
   /**
    * The status only moves forward: sent, delivered, read. `failed` is final and only follows

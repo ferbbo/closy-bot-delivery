@@ -192,6 +192,26 @@ describe('PostgresOutbox', () => {
     expect(rows.map(({ id }) => id)).toEqual([first, secondId]);
   });
 
+  it('holds the conversation before anything is enqueued, and only one of this restaurant', async () => {
+    const order: string[] = [];
+    let second: Promise<unknown> | undefined;
+    await inRestaurant(async (context) => {
+      await outbox.lockConversation(context, chat.conversationId);
+      second = enqueueText(db, outbox, chat, 'Hola').then(() => order.push('second'));
+      await untilSomeoneWaits();
+      order.push('first');
+    });
+    await second;
+    expect(order).toEqual(['first', 'second']);
+
+    const other = await createRestaurant(db.owner);
+    await expect(
+      db.database.withRestaurant(other.restaurantId, (context) =>
+        outbox.lockConversation(context, chat.conversationId),
+      ),
+    ).rejects.toThrow('La conversación no es de este restaurante');
+  });
+
   it('two transactions that already wrote in the thread do not block each other for good', async () => {
     const write = (text: string) =>
       inRestaurant(async (context) => {

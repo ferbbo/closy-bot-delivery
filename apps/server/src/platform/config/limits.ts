@@ -21,6 +21,9 @@ export const TURN_GROUPING_MS = 3_000;
 /** …but never later than this after the first one. */
 export const TURN_GROUPING_LIMIT_MS = 10_000;
 
+/** Characters that Meta admits in a text message. */
+export const MESSAGE_TEXT_LIMIT = 4_096;
+
 /** Time Meta has to answer when a message is sent. */
 export const WHATSAPP_SEND_LIMIT_MS = 10_000;
 
@@ -47,3 +50,6 @@ export const OUTBOX_SEND_LEASE_MS = 30_000;
  * never written, the message is sent twice.
  */
 export const OUTBOX_MARK_RETRY_DELAYS_MS = [500, 2_000, 5_000] as const;
+
+/** Orders of a customer that the bot and the panel read at once, from the newest. */
+export const RECENT_ORDERS_LIMIT = 10;

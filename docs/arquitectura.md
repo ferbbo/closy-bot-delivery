@@ -58,7 +58,7 @@ Los dos procesos salen de la misma imagen; el comando elige cuál arranca (`Dock
 | `cart` | Ítems, dirección, tarifa y total calculado | `carts` | `catalog`, `orders` |
 | `orders` | Única máquina de estados, estado del pago e historial | `orders`, `order_items`, `order_events` | `kitchen`, `outbox` |
 | `kitchen` | Publica y actualiza la comanda detrás de un destino intercambiable | `kitchen_tickets` | — |
-| `escalation` | Motivos, pausa y devolución al bot | `conversations` (modo, motivo, encargado) | `outbox` |
+| `escalation` | Motivos, pausa y devolución al bot | `conversations` (modo, motivo, encargado; al cambiar de manos, también el turno pendiente, la reserva y los contadores) | `outbox` |
 | `outbox` | Encola y envía con orden y reintentos | `outbox_messages`, `messages` (salientes) | — |
 
 El panel es un adaptador HTTP sobre estos módulos, no un décimo módulo con lógica propia. `restaurants` y `staff_users` pertenecen a la capa compartida de configuración y acceso.
@@ -66,7 +66,9 @@ El panel es un adaptador HTTP sobre estos módulos, no un décimo módulo con l�
 Reglas entre módulos:
 
 - Un módulo llama al servicio exportado de otro. No lee ni escribe sus tablas ni importa sus archivos internos.
-- La única excepción es `outbox`: al encolar bloquea la fila de la conversación, para no cruzar el orden, y al enviar lee de ella el teléfono del cliente. No cambia ninguna de las dos (D-42).
+- Hay dos excepciones, y ninguna cambia lo que lee:
+  - `outbox`: al encolar bloquea la fila de la conversación, para no cruzar el orden, y al enviar lee de ella el teléfono del cliente (D-42).
+  - `orders`: lee de `messages` la imagen que se une a un pedido, para saber que es de ese cliente y dónde está.
 - No hay ciclos. Si aparece uno, falta decidir quién es el dueño del dato.
 - Quien orquesta abre la transacción y la pasa; los servicios aceptan la que reciben.
 
@@ -89,6 +91,7 @@ apps/
         external/          resultado común de toda llamada a un servicio externo
         ai/                interfaces de modelo, transcriptor, decisor y guarda, y sus proveedores
         whatsapp/          cliente de Meta: envío, medios y firma
+        text/              cómo se escriben los valores en pesos
         storage/           `Bucket`: comprobantes y audios, cada restaurante en su carpeta
     prisma/                esquema y migraciones
     test/                  integración y conversaciones
@@ -135,6 +138,7 @@ El restaurante sale del identificador del número que recibió el mensaje. Los p
 
 - **Reintentos:** ante un 429, un 5xx o silencio, a los 2 s, 10 s, 1 min y 5 min, contados desde la respuesta. Tras el quinto intento queda fallido y suena una alerta en el panel. Mientras tanto, los siguientes de esa conversación esperan.
 - **Errores definitivos:** número inválido, ventana de 24 horas vencida o cualquier otro rechazo de Meta, y un restaurante sin un token que se pueda abrir. Fallido de inmediato, sin reintentos y con alerta. El código de Meta manda sobre el estado HTTP (D-65).
+- **Quien cambia un pedido** bloquea primero la conversación, con la misma operación que usa encolar: siempre conversación, pedido y comanda, en ese orden (D-71).
 - **Duplicados:** la clave única impide escribir dos veces el mismo mensaje. Si Postgres no responde al marcar un envío, el emisor insiste a los 0,5, 2 y 5 s. Si no lo logra, o el proceso cae entre enviar y marcar, el envío puede repetirse; ese riesgo se acepta en la fase 1.
 - **Caídas:** la reserva vence y otro emisor toma el mensaje. Cuenta como un intento: tras cinco cortados, queda fallido y alerta.
 - **Un estado que llega antes de marcar el envío** se rechaza y Meta lo repite, para no perder un fallo (D-67).

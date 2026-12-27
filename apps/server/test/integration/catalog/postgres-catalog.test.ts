@@ -5,37 +5,13 @@ import { Test } from '@nestjs/testing';
 
 import { Catalog } from '../../../src/modules/catalog/catalog.js';
 import { CatalogModule } from '../../../src/modules/catalog/catalog.module.js';
-import type { CatalogData } from '../../../src/modules/catalog/fake-catalog.js';
 import { PostgresCatalog } from '../../../src/modules/catalog/postgres-catalog.js';
 import { Clock, SystemClock } from '../../../src/platform/clock/clock.js';
 import { FakeClock } from '../../../src/platform/clock/fake-clock.js';
 import { describeCatalogContract } from '../../support/contracts/catalog-contract.js';
+import { loadCatalog, setOpeningHours } from '../support/catalog.js';
 import { createRestaurant } from '../support/fixtures.js';
 import { createTestDatabase, type TestDatabase } from '../support/test-database.js';
-
-/** The menu and the zones as the application; the hours, as the owner, who is the one that may. */
-async function load(db: TestDatabase, restaurantId: string, data: CatalogData): Promise<void> {
-  await db.database.withRestaurant(restaurantId, async ({ tx }) => {
-    for (const { modifierGroups, ...product } of data.products) {
-      await tx.product.create({ data: { restaurantId, ...product } });
-      for (const { modifiers, ...group } of modifierGroups) {
-        await tx.modifierGroup.create({ data: { restaurantId, productId: product.id, ...group } });
-        await tx.modifier.createMany({
-          data: modifiers.map((row) => ({ restaurantId, modifierGroupId: group.id, ...row })),
-        });
-      }
-    }
-    await tx.deliveryZone.createMany({ data: data.zones.map((row) => ({ restaurantId, ...row })) });
-  });
-  await setOpeningHours(db, restaurantId, data.openingHours);
-}
-
-async function setOpeningHours(db: TestDatabase, restaurantId: string, hours: unknown) {
-  await db.owner.query('UPDATE restaurants SET opening_hours = $2 WHERE id = $1', [
-    restaurantId,
-    JSON.stringify(hours),
-  ]);
-}
 
 describeCatalogContract('PostgresCatalog', async () => {
   const db = await createTestDatabase();
@@ -43,7 +19,7 @@ describeCatalogContract('PostgresCatalog', async () => {
     catalog: new PostgresCatalog(new SystemClock()),
     createRestaurant: async () => (await createRestaurant(db.owner)).restaurantId,
     inRestaurant: (restaurantId, work) => db.database.withRestaurant(restaurantId, work),
-    load: (restaurantId, data) => load(db, restaurantId, data),
+    load: (restaurantId, data) => loadCatalog(db, restaurantId, data),
     close: () => db.drop(),
   };
 });
@@ -97,7 +73,7 @@ describe('PostgresCatalog', () => {
         { id: randomUUID(), name: 'Pequeña', additionalPrice: 0, available: true },
       ],
     });
-    await load(db, restaurantId, {
+    await loadCatalog(db, restaurantId, {
       products: [
         product('Pizzas', 'Margarita'),
         {
@@ -122,7 +98,7 @@ describe('PostgresCatalog', () => {
 
   it('never mixes the prices of before and after a change', async () => {
     const [productId, groupId, modifierId] = [randomUUID(), randomUUID(), randomUUID()];
-    await load(db, restaurantId, {
+    await loadCatalog(db, restaurantId, {
       products: [
         {
           id: productId,

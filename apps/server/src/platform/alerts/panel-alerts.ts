@@ -14,6 +14,15 @@ export const panelAlertSchema = z.discriminatedUnion('kind', [
     outboxMessageId: z.guid(),
     conversationId: z.guid(),
   }),
+  /** It is too large, or it must be paid before cooking. */
+  z.object({ kind: z.literal('order_awaits_approval'), orderId: z.guid() }),
+  z.object({ kind: z.literal('order_cancelled_by_customer'), orderId: z.guid() }),
+  z.object({ kind: z.literal('payment_receipt_received'), orderId: z.guid() }),
+  /** Any other change of an order or its payment, so that every open panel shows the same. */
+  z.object({ kind: z.literal('order_changed'), orderId: z.guid() }),
+  z.object({ kind: z.literal('conversation_escalated'), conversationId: z.guid() }),
+  /** Somebody took it or gave it back to the bot. */
+  z.object({ kind: z.literal('conversation_changed'), conversationId: z.guid() }),
 ]);
 
 export type PanelAlert = z.infer<typeof panelAlertSchema>;
