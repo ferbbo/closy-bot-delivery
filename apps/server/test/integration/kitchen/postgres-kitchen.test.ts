@@ -217,6 +217,23 @@ describe('PostgresKitchen', () => {
     ]);
   });
 
+  it('keeps what the transaction already did when the order was published before', async () => {
+    await publish();
+
+    const again = await inRestaurant(async (context) => {
+      const where = { id: ticket.orderId };
+      await context.tx.order.update({ where, data: { address: 'Calle 9 # 8-7' } });
+      return kitchen.publish(context, ticket);
+    });
+
+    expect(again).toEqual({ created: false });
+    // A key violation inside would undo the change of the order, and nobody would see an error.
+    const { rows } = await db.owner.query('SELECT address FROM orders WHERE id = $1', [
+      ticket.orderId,
+    ]);
+    expect(rows).toEqual([{ address: 'Calle 9 # 8-7' }]);
+  });
+
   it('touches only the ticket of that order', async () => {
     await publish();
     const { restaurantId: otherRestaurantId } = await createRestaurant(db.owner);
