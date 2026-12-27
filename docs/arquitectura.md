@@ -68,7 +68,7 @@ Reglas entre módulos:
 - Un módulo llama al servicio exportado de otro. No lee ni escribe sus tablas ni importa sus archivos internos.
 - Hay dos excepciones, y ninguna cambia lo que lee:
   - `outbox`: al encolar bloquea la fila de la conversación, para no cruzar el orden, y al enviar lee de ella el teléfono del cliente (D-42).
-  - `orders`: lee de `messages` la imagen que se une a un pedido, para saber que es de ese cliente y dónde está.
+  - `orders`: lee de `messages` la imagen que se une a un pedido, para saber que es de ese cliente y dónde está. De `conversations` lee de quién es y cuál es más nueva: si un cambio toca varias, las bloquea de la más nueva a la más antigua, con `Outbox.lockConversation`.
 - No hay ciclos. Si aparece uno, falta decidir quién es el dueño del dato.
 - Quien orquesta abre la transacción y la pasa; los servicios aceptan la que reciben.
 

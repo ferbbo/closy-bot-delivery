@@ -4,7 +4,7 @@ Registro corto de lo decidido, lo propuesto y lo que falta. Una decisión se cam
 
 ## Aceptadas
 
-D-01 a D-08, D-14, D-17 y D-18 vienen de la especificación y del lienzo de arquitectura. D-09 a D-25 se aprobaron el 26 de diciembre de 2026. D-26 a D-31 las tomó M0.1; D-32 a D-37, M0.2; D-38 a D-41, M0.3; D-42 a D-45, C1; D-50 a D-52, M1; D-60 a D-62, M7; D-65 a D-69, M8; D-70 a D-79, C2; D-80 y D-81, M4.1; D-85 a D-87, M5;  a D-93, M6.1; y D-95 a D-97, M6.2: son fáciles de revertir y ferbbo no las ha revisado.
+D-01 a D-08, D-14, D-17 y D-18 vienen de la especificación y del lienzo de arquitectura. D-09 a D-25 se aprobaron el 26 de diciembre de 2026. D-26 a D-31 las tomó M0.1; D-32 a D-37, M0.2; D-38 a D-41, M0.3; D-42 a D-45, C1; D-50 a D-52, M1; D-60 a D-62, M7; D-65 a D-69, M8; D-70 a D-79, C2; D-80 y D-81, M4.1; D-85 a D-87, M5;  a D-93, M6.1; y D-95 a D-98, M6.2: son fáciles de revertir y ferbbo no las ha revisado.
 
 | ID | Decisión | Motivo |
 | --- | --- | --- |
@@ -90,6 +90,7 @@ D-01 a D-08, D-14, D-17 y D-18 vienen de la especificación y del lienzo de arqu
 | D-95 | `order_events.detail` guarda en un cambio de pago `receiptMessageId`, la imagen que entró o salió, o `paidWith`. Si el pedido ya estaba cancelado o rechazado al marcarlo pagado, también `refundDue`, con el total por devolver. Repetir la misma imagen en el mismo pedido no deja otra fila ni otra alerta | Completa D-92. El dinero que aparece después de cancelar también se devuelve (D-23), y el historial es el único sitio que lo dice |
 | D-96 | Mientras ningún proceso tenga un `Bucket` conectado, pedir el enlace de un comprobante guardado falla. Sin archivo guardado sigue siendo «no hay enlace» | Sigue D-45: devolver «no hay» escondería un comprobante que sí está. El lote 3 lo conecta para los dos procesos, porque el enlace lo pide el panel, y no hay que tocar `orders` |
 | D-97 | El enlace de un comprobante vence en 5 minutos, y el panel pide otro cada vez que lo muestra | Alcanza para abrir la imagen, y un enlace copiado deja de servir pronto. Es un solo valor en `postgres-payments.ts` |
+| D-98 | Una imagen que ya está en un pedido se queda ahí, aunque el turno la registre después. No pasa al más reciente | El encargado pudo elegir el pedido antes de que el bot contestara la imagen. Sin esto, un solo comprobante queda en dos pedidos sin pagar |
 
 ## Propuestas
 
