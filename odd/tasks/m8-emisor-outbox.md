@@ -58,3 +58,9 @@ Ruta: en línea, sin motivo para delegar. Riesgo: punto 2 (credencial de Meta) y
   - **C2 o segundo restaurante:** los 8 envíos en paralelo son de todos. Con uno cuyos envíos no responden, el mensaje de otro esperó 29,6 s. Hará falta un tope por restaurante, como el de los turnos (D-21).
   - **M10.3:** un token con caracteres que no caben en una cabecera se reintenta cinco veces sin llamar a Meta. El alta debe validarlo antes de sellarlo.
   - **M2.2:** escribe `downloadMedia` en `meta-whatsapp-client.ts`, y abre el token con `connectWhatsApp`.
+- **L8.** RDD. `5c2b565`, `59da84c` y `b4c2d7c`: el tramo completo desde `main` se evaluó alto (puntos 2 y 4). Se revisó junto: `review-69197cb28605e0b6`, con los revisores de riesgo, resiliencia y fiabilidad. Aprobada y confirmada, con 4 sugerencias sin bloqueo que quedan abiertas. Revisado hasta `b4c2d7c`. Después solo cambia este documento.
+  - Con Postgres muy lento, insistir en marcar un envío puede pasar de los 30 s de la reserva, y el mensaje saldría dos veces. Se puede alargar la reserva o acortar la insistencia.
+  - Los 8 envíos compartidos entre restaurantes: ya está en L7.
+  - Mientras hay un envío en curso también se rechaza un «entregado» o «leído» desconocido, no solo un fallo. En un restaurante que envía sin parar, Meta podría repetirlo varias veces.
+  - Con la configuración de WhatsApp a medias, fuera de producción se simula el envío y solo lo dice un aviso al arrancar. **M10.2:** staging debe usar `NODE_ENV=production`, que exige todo.
+- **L9.** Cierre sobre `b4c2d7c`, con `main` al día: lint, tipos y compilación pasan; 400 pruebas unitarias y 307 de integración. La CI y la fusión se ven en el pull request.
