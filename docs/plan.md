@@ -249,8 +249,8 @@ El agente es la versión falsa del contrato, con respuesta fija.
 
 **M6.2 · Pagos**
 
-- [ ] Estado del pago, comprobante y marca de pagado
-- [ ] Pago anticipado, que retiene el pedido y lo aprueba al pagarse (D-22)
+- [x] Estado del pago, comprobante y marca de pagado
+- [x] Pago anticipado, que retiene el pedido y lo aprueba al pagarse (D-22)
 
 **Cubre** F-25, y F-28 en el servidor. **Pruebas** T-24, T-36, T-39, T-41.
 

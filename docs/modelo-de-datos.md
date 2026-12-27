@@ -29,7 +29,7 @@ Quince tablas de Postgres en cuatro áreas. El modelo se aprobó el 26 de diciem
 | `carts` | Pedido en armado, o cambio de uno confirmado (D-72) | Ítems elegidos (JSON), dirección, zona, medio de pago, huella del último resumen |
 | `orders` | Pedido que el cliente confirmó | Código, carrito de origen, estado, medio de pago, dirección, tarifa, subtotal, total, tomado por bot o persona, estado del pago, medio con que se pagó, pagado en y por quién, comprobante |
 | `order_items` | Líneas del pedido | Nombre y precio copiados, cantidad, adiciones, notas |
-| `order_events` | Historial | Tipo (transición, modificación o pago), estado anterior y nuevo, detalle (D-92), quién, momento |
+| `order_events` | Historial | Tipo (transición, modificación o pago), estado anterior y nuevo, detalle (D-92, D-95), quién, momento |
 | `kitchen_tickets` | La comanda publicada | Destino (panel o POS), vista por, vista en, actualizada en |
 
 Si se agregan costos de proveedor, van en una tabla que ninguna herramienta del agente lee.
@@ -125,7 +125,9 @@ Crear un pedido directamente en `confirmed` pasa por el mismo paso 4. Modificarl
 - Es independiente de `orders.status`: no mueve el pedido ni publica la comanda. La única relación es el pago anticipado, que retiene el pedido en `pending_approval`: marcarlo pagado lo aprueba, salvo que supere $300.000 (D-22).
 - Un pedido pagado que se cancela queda `paid` y `cancelled`, con la devolución anotada en `order_events` (D-23).
 - Se puede marcar en cualquier momento, también después de `delivered`. Es un cambio condicional (`WHERE payment_status <> 'paid'`): el segundo clic no registra nada.
-- Un comprobante que llega con el pedido ya pagado no lo devuelve a `receipt_received`.
+- Un comprobante que llega con el pedido ya pagado no lo devuelve a `receipt_received`: se une al siguiente pedido sin pagar del cliente, si lo hay. Uno cancelado o rechazado no recibe comprobantes.
+- Si el encargado pasa un comprobante a otro pedido, el que lo tenía vuelve a `pending`. Si ya estaba pagado, lo conserva.
+- Un pedido cancelado que se marca pagado también debe devolverse, y queda anotado (D-95).
 - **Por cobrar** son los pedidos `delivered` sin pagar. **Cerrado** es entregado y pagado. Los dos se calculan; no son estados.
 
 ## Glosario

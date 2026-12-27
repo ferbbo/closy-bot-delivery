@@ -64,14 +64,14 @@ interface OrderRow {
 }
 
 /**
- * The orders of the restaurant that meet the condition, about `o`, from the newest. A single
- * statement on purpose: with one for each table, a change in between would mix the dishes of an
+ * The orders of the restaurant that meet the condition, about `o`, from the newest. Null is all of
+ * them. A single statement on purpose: with one for each table, a change in between would mix the dishes of an
  * order with the total of another moment.
  */
 export async function readOrders(
   { tx, restaurantId }: RestaurantContext,
   condition: Prisma.Sql,
-  limit: number,
+  limit: number | null,
 ): Promise<Order[]> {
   const rows = await tx.$queryRaw<OrderRow[]>`
     SELECT o.id, o.code, o.cart_id AS "cartId", o.conversation_id AS "conversationId",
@@ -98,7 +98,7 @@ export async function readOrders(
     FROM orders o JOIN restaurants r ON r.id = o.restaurant_id
     WHERE o.restaurant_id = ${restaurantId}::uuid AND ${condition}
     ORDER BY o.created_at DESC, o.id DESC
-    LIMIT ${limit}`;
+    LIMIT ${limit}::int`;
   return rows.map(orderOf);
 }
 
