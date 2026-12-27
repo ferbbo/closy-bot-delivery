@@ -3,6 +3,10 @@ import { randomUUID } from 'node:crypto';
 import type pg from 'pg';
 
 import type { RestaurantContext } from '../../../src/platform/database/database.js';
+import type {
+  PaymentMethod,
+  PrepaymentPolicy,
+} from '../../../src/platform/database/generated/enums.js';
 
 export const PHONE = '573000000001';
 
@@ -26,6 +30,50 @@ export async function createRestaurant(
     [staffUserId, restaurantId, username],
   );
   return { restaurantId, phoneNumberId, staffUserId, username };
+}
+
+/** Another person of the panel, besides the one that `createRestaurant` leaves. */
+export async function createStaffUser(owner: pg.Client, restaurantId: string): Promise<string> {
+  const staffUserId = randomUUID();
+  await owner.query(
+    `INSERT INTO staff_users (id, restaurant_id, name, username, password_hash)
+     VALUES ($1, $2, 'Encargado de prueba', $3, '!')`,
+    [staffUserId, restaurantId, `staff-${staffUserId}`],
+  );
+  return staffUserId;
+}
+
+export interface RestaurantSettings {
+  paymentMethods: PaymentMethod[];
+  approvalThreshold: number;
+  prepayment: PrepaymentPolicy;
+  maxQuantityPerItem: number;
+  maxItemsPerOrder: number;
+}
+
+/** What it does not say stays as it was. */
+export async function configureRestaurant(
+  owner: pg.Client,
+  restaurantId: string,
+  settings: Partial<RestaurantSettings>,
+): Promise<void> {
+  await owner.query(
+    `UPDATE restaurants SET
+       payment_methods = COALESCE($2::payment_method[], payment_methods),
+       manual_approval_threshold = COALESCE($3, manual_approval_threshold),
+       prepayment_policy = COALESCE($4::prepayment_policy, prepayment_policy),
+       max_quantity_per_item = COALESCE($5, max_quantity_per_item),
+       max_items_per_order = COALESCE($6, max_items_per_order)
+     WHERE id = $1`,
+    [
+      restaurantId,
+      settings.paymentMethods,
+      settings.approvalThreshold,
+      settings.prepayment,
+      settings.maxQuantityPerItem,
+      settings.maxItemsPerOrder,
+    ],
+  );
 }
 
 export async function createConversation(
