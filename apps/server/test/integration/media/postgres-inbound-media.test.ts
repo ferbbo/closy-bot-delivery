@@ -46,14 +46,13 @@ class ListeningTranscriber extends Transcriber {
   readonly calls = new FakeCalls<TranscriptionRequest, { text: string }>(({ content }) => ({
     text: /«(.*)»/.exec(Buffer.from(content).toString())?.[1] ?? '',
   }));
-  running = 0;
-  mostAtOnce = 0;
+  /** What each one waits for before it answers. The test says until when. */
+  untilHeard: Promise<unknown> = Promise.resolve();
+  started = 0;
 
   async transcribe(request: TranscriptionRequest) {
-    this.running += 1;
-    this.mostAtOnce = Math.max(this.mostAtOnce, this.running);
-    await new Promise((resolve) => setTimeout(resolve, 5));
-    this.running -= 1;
+    this.started += 1;
+    await this.untilHeard;
     return this.calls.receive(request);
   }
 }
@@ -254,11 +253,28 @@ describe('PostgresInboundMedia', () => {
       for (let index = 0; index < PARALLEL_TRANSCRIPTIONS + 3; index += 1) {
         notes.push(await real.receive(chat, 'audio', real.voiceNote()));
       }
+      const answers: (() => void)[] = [];
+      real.transcriber.untilHeard = new Promise<void>((resolve) => answers.push(resolve));
 
-      const heard = await Promise.all(notes.map(transcribe));
+      const heard = Promise.all(notes.map(transcribe));
+      // Once all of them are in the bucket, only the limit keeps the last ones waiting.
+      while (real.bucket.files.size < notes.length) {
+        await new Promise((resolve) => setTimeout(resolve, 5));
+      }
+      expect(real.transcriber.started).toBe(PARALLEL_TRANSCRIPTIONS);
+      answers[0]?.();
 
-      expect(heard).toEqual(notes.map(() => ({ outcome: 'transcribed', text: 'Hola' })));
-      expect(real.transcriber.mostAtOnce).toBe(PARALLEL_TRANSCRIPTIONS);
+      expect(await heard).toEqual(notes.map(() => ({ outcome: 'transcribed', text: 'Hola' })));
+    });
+
+    it('is transcribed in what is left of the turn', async () => {
+      const note = await real.receive(chat, 'audio', real.voiceNote());
+      const late = request(note);
+      real.clock.advance(TURN_LIMIT_MS - 4_000);
+
+      await real.media.transcribe(late);
+
+      expect(real.transcriber.calls.requests).toMatchObject([{ timeoutMs: 4_000 }]);
     });
   });
 

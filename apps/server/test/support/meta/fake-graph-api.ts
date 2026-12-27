@@ -2,6 +2,7 @@ import { once } from 'node:events';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { json } from 'node:stream/consumers';
+import { setTimeout as sleep } from 'node:timers/promises';
 
 import { z } from 'zod';
 
@@ -44,6 +45,7 @@ export class FakeGraphApi {
   readonly calls: string[] = [];
   private readonly media = new Map<string, GraphFile>();
   private readonly failures: (GraphFailure | null)[] = [];
+  private delayMs = 0;
   private readonly accessToken: string;
   private readonly server = createServer((request, response) => {
     this.handle(request, response).catch(() => {
@@ -73,6 +75,11 @@ export class FakeGraphApi {
     this.failures.push(...failures);
   }
 
+  /** The next call takes this long to be answered. */
+  delayNext(milliseconds: number): void {
+    this.delayMs = milliseconds;
+  }
+
   /** The next call works, and the one after it fails: a file takes two. */
   failSecond(failure: GraphFailure): void {
     this.failures.push(null, failure);
@@ -90,6 +97,9 @@ export class FakeGraphApi {
     this.calls.push(`${request.method ?? ''} ${request.url ?? ''}`);
     const body: unknown = request.method === 'POST' ? await json(request) : undefined;
     const failure = this.failures.shift();
+    const delayMs = this.delayMs;
+    this.delayMs = 0;
+    await sleep(delayMs);
     if (failure === 'timeout') {
       return;
     }

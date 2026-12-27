@@ -195,14 +195,15 @@ describe('MetaWhatsAppClient', () => {
     });
 
     it('gives both calls one limit', async () => {
+      graph.delayNext(500);
       graph.failSecond('timeout');
       const startedAt = performance.now();
 
-      expect(await download({ timeoutMs: 300 })).toEqual({
+      expect(await download({ timeoutMs: 700 })).toEqual({
         ok: false,
         failure: { reason: 'timeout' },
       });
-      expect(performance.now() - startedAt).toBeLessThan(550);
+      expect(performance.now() - startedAt).toBeLessThan(1_100);
     });
 
     it('does not call without time left', async () => {

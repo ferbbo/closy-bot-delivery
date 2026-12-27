@@ -38,6 +38,12 @@ describe('voiceNoteSeconds', () => {
     expect(voiceNoteSeconds(two)).toBe(80);
   });
 
+  it('counts once a packet that comes in several pieces', () => {
+    const comment = 'x'.repeat(10_000);
+
+    expect(voiceNoteSeconds(fakeVoiceNote({ seconds: 4.9, comment }))).toBe(4);
+  });
+
   it('reads a file that is a part of a larger buffer', () => {
     const note = fakeVoiceNote({ seconds: 4 });
 
