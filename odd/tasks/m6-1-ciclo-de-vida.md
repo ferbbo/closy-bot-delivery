@@ -5,11 +5,33 @@ Rama: `claude/m6-1-ciclo-de-vida`. Entrega: `single-pr`. Pruebas: Jest (`pnpm te
 
 ## Specs
 
-Pendiente de completar antes de escribir código.
+Contrato interno, copiado literalmente de `docs/plan.md`, `docs/producto.md`, `docs/pruebas.md`, `docs/contratos/lote-2.md`, `docs/modelo-de-datos.md` y `src/modules/orders/orders.ts`:
+
+- **S1.** «Función única de transición con su tabla e historial». T-19: «Toda transición fuera de la tabla se rechaza y no deja rastro»
+- **S2.** «Crear, consultar, cancelar y modificar, como servicio del módulo `orders`»
+- **S3.** «Por aprobar cuando supera $300.000»
+- **S4.** «Al entrar en confirmado, una sola comanda y una sola confirmación». T-18: «Efectivo y transferencia llegan a cocina al confirmar, sin esperar el pago; uno de más de $300.000, al aprobarlo. Una sola comanda cada uno»
+- **S5.** «Registro de quién cerró el pedido». F-21: «El porcentaje cerrado por el bot sale de una consulta». T-21: «Cada transición y cada modificación registran quién la hizo»
+- **S6.** F-04, T-16: «Un doble «sí» crea un solo pedido»
+- **S7.** F-05: «El medio de pago no frena la cocina»
+- **S8.** F-06: «El único mensaje proactivo de avance es la confirmación. […] Si el local rechaza o cancela, el cliente sí recibe aviso». T-25: «Avanzar a en preparación, en camino o entregado no envía mensajes; confirmar, rechazar o cancelar desde el local sí, uno»
+- **S9.** F-07: «El pedido se cancela y el panel alerta al encargado. Si ya estaba pagado, pasa al encargado para resolver la devolución»
+- **S10.** F-23: «Solo antes de la preparación. El total se recalcula en código […]; la misma comanda se actualiza con alerta. Ya en preparación, o si ya está pagado, pasa al encargado». T-22: «Modificar antes de la preparación actualiza la misma comanda; después, escala»
+- **S11.** T-20: «Dos encargados que hacen la misma transición a la vez: una pasa y la otra recibe el estado actual y quién lo marcó»
+- **S12.** T-29: «Un cliente no puede leer ni cambiar el pedido de otro»
+- **S13.** «Si un pedido exige pago anticipado se decide al crearlo, y no tiene columna: va en el detalle de su primer evento. M6.1 deja ese dato en «no», y M6.2 lo calcula»
+- **S14.** «Al insertar pueden chocar dos claves, la del carrito y la del código: solo la primera significa «ya estaba creado».»
+- **S15.** «Siempre la conversación, después el pedido y al final la comanda.»
+- **S16.** «Un pedido pagado que se cancela queda `paid` y `cancelled`, con la devolución anotada en `order_events` (D-23).»
+- **S17.** «La versión falsa ya la pasa; la real la corre contra Postgres, desde `test/integration/<módulo>/`.» Aparte de la serie se prueba «que todo se deshace con la transacción, el texto exacto de los mensajes, los registros y los cruces que solo ocurren con el outbox real».
+
+Archivos: `src/modules/orders/` (sin `orders.ts`, `payments.ts` ni sus versiones falsas) y `test/integration/orders/`. Decisiones: D-90 a D-94.
 
 ## Tasks
 
-- [ ] **T1**: por definir.
+Ruta: en línea, sin motivo para delegar. Riesgo: punto 4 (dos personas, o una persona y un turno, cambian el mismo pedido a la vez).
+
+- [ ] **T1** (S1 a S17): `PostgresOrders`, conectado al módulo, con su contrato y sus cruces contra Postgres, la tabla de transiciones, los textos y los documentos.
 
 ## Log
 
