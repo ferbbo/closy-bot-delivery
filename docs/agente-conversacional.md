@@ -17,7 +17,7 @@ Las instrucciones y las definiciones de herramientas van primero y no cambian en
 
 ## Herramientas
 
-Solo `pedir_humano` tiene el nombre fijado por la especificación. Los demás son *propuesta* y siguen los que ya usa Closy.
+Los nombres y los argumentos están en `modules/agent/tool-arguments.ts`. Los fijó el contrato del lote 3, a partir de los que usa Closy.
 
 | Herramienta | Qué hace | Regla que impone el código |
 | --- | --- | --- |

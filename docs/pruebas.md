@@ -20,9 +20,10 @@ Meta, el modelo, el transcriptor, el decisor y el bucket tienen una versión fal
 | El webhook | `inboundMessage`, `deliveryStatus` y `signWebhook`, en la misma carpeta |
 | Lo que depende de la hora | `FakeClock` |
 | Código que usa otro módulo | `FakeCatalog`, `FakeKitchen`, `FakeOutbox`, `FakeEscalation`, `FakeCarts`, `FakeOrders` o `FakePayments`, junto a cada interfaz, con `contextWithoutDatabase` si no hay base |
+| Un turno, el agente o los archivos del cliente | `FakeAgent`, `FakeAgentTools`, `FakeTurnEffects` y `FakeInboundMedia`, junto a cada interfaz, con `agentTurn` |
 | Las alertas al panel | `FakePanelAlerts`, que guarda lo publicado |
 | Que una implementación cumple su contrato | La función `describe…Contract` de su servicio, en `test/support/contracts/` |
-| Los registros | Un `LogWriter` con `write`, que recibe cada línea |
+| Los registros | `recordingLogger`, o un `LogWriter` con `write`, que recibe cada línea |
 
 ## Pruebas obligatorias
 

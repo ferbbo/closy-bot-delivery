@@ -36,7 +36,7 @@ export class PostgresPayments extends Payments {
     private readonly alerts: PanelAlerts,
     private readonly clock: Clock,
     private readonly appLogger: AppLogger,
-    /** Nobody provides it yet. Until then, asking for a receipt that is stored fails (D-96). */
+    /** `StorageModule` provides it. Without one, asking for a stored receipt fails (D-96). */
     @Optional() @Inject(Bucket) private readonly bucket?: Bucket,
   ) {
     super();

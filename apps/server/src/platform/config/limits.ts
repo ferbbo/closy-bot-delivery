@@ -53,3 +53,57 @@ export const OUTBOX_MARK_RETRY_DELAYS_MS = [500, 2_000, 5_000] as const;
 
 /** Orders of a customer that the bot and the panel read at once, from the newest. */
 export const RECENT_ORDERS_LIMIT = 10;
+
+/** Turns that run at once in all the restaurants. Each restaurant also has its own limit (D-21). */
+export const PARALLEL_TURNS = 8;
+
+/** Time a worker has a conversation for itself. Then the watchdog gives it back to the queue. */
+export const TURN_LEASE_MS = 60_000;
+
+/** Time of a whole turn, for its calls to share. It must be shorter than the lease (D-13). */
+export const TURN_LIMIT_MS = 45_000;
+
+/** Waits before each retry of a turn. After the last one, a person takes the conversation. */
+export const TURN_RETRY_DELAYS_MS = [2_000, 10_000] as const;
+
+/** Time between two looks at the pending turns when there is none ready. */
+export const TURN_POLL_MS = 500;
+
+/** Time between two looks at the leases that expired. */
+export const WATCHDOG_POLL_MS = 5_000;
+
+/** A conversation without messages for this long is closed, if it has no order on its way (P-07). */
+export const CONVERSATION_IDLE_LIMIT_MS = 24 * 60 * 60 * 1_000;
+
+/** Messages of the thread that the model receives, besides the ones it has to answer. */
+export const THREAD_HISTORY_LIMIT = 12;
+
+/** Times that the model may ask for tools in a turn. */
+export const TOOL_ROUNDS_LIMIT = 4;
+
+/** Time a tool may take. */
+export const TOOL_LIMIT_MS = 2_000;
+
+/** Time of a call to the model of the agent. */
+export const MODEL_LIMIT_MS = 20_000;
+
+/** Tokens of an answer of the model. */
+export const MODEL_OUTPUT_TOKENS = 300;
+
+/** Time of a question to the decider or to the injection guard. The code can do without them. */
+export const DECISION_LIMIT_MS = 3_000;
+
+/** A longer voice note is not transcribed (F-22). */
+export const VOICE_NOTE_LIMIT_SECONDS = 60;
+
+/** Time to turn a voice note into text. */
+export const TRANSCRIPTION_LIMIT_MS = 10_000;
+
+/** Voice notes that are transcribed at once. */
+export const PARALLEL_TRANSCRIPTIONS = 4;
+
+/** Time to download a file from Meta, and time to save it in the bucket. */
+export const MEDIA_TRANSFER_LIMIT_MS = 10_000;
+
+/** The largest file that WhatsApp admits for a voice note. An image is smaller. */
+export const MEDIA_SIZE_LIMIT_BYTES = 16 * 1024 * 1024;
