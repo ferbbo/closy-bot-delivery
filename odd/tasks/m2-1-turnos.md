@@ -83,3 +83,22 @@ De sus observaciones:
 - Para M4.4: una foto y un «sí, confirmo» en el mismo turno. Si aún no hay pedido, la foto no se guarda, y como `orders` ya respondió no se le dice al cliente. Si confirma un cambio, el comprobante se une antes y lo bloquea: el turno se repite y termina en una persona, sin el comprobante.
 - Para M2.2: `PARALLEL_TRANSCRIPTIONS` lo tiene que aplicar `InboundMedia`. Un turno pide hasta 5 a la vez.
 - Se acepta: si el agente falla, el encargado marca pagado y devuelve la conversación sin escribir, el bot responde que no puede leer esa imagen.
+
+### L6 · RDD
+
+| Tramo | Riesgo | Revisión | Resultado |
+| --- | --- | --- | --- |
+| `main` a `8a9dcd4` (los cuatro commits de trabajo) | Medio según gentle-ai; alto por el punto 4 | `review-500b46addfcc22d9`, las cuatro lentes | Aprobada y confirmada, 7 observaciones sin bloqueo |
+| Cierre, solo documentos | Pasivo | No necesita | |
+
+Los cuatro commits de trabajo se evaluaron como un solo tramo, no uno por uno, y la revisión los cubre a todos.
+
+De las observaciones: D-111 dice ahora qué lugar recupera un turno cuyo worker murió (el del momento en que se tomó, a lo sumo un minuto después del real). Quedan anotadas, sin cambio:
+
+- Si soltar una conversación fallara siempre, el vigilante no pasaría a las que siguen, y el registro no dice cuál es. No se encontró cómo provocarlo.
+- Los estados finales del pedido están en `turn-reader.ts` y en la función de Postgres: un estado nuevo hay que agregarlo en los dos sitios.
+- Tres detalles menores: temporizadores de 0,5 s que no se cancelan, un texto repetido en dos pruebas y una prueba que espera 0,7 s.
+
+### L7 · Controles
+
+`pnpm lint`, `typecheck` y `build` pasan. `pnpm test`: 737. `pnpm test:integration`: 666. Riesgo: punto 4 (concurrencia).
