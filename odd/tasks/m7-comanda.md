@@ -15,13 +15,13 @@ Contrato interno, copiado literalmente de `docs/plan.md`, `docs/producto.md`, `A
 
 M7 no tiene `T-xx` propias: T-18 y T-22 se completan en M6.1.
 
-Archivos: `src/modules/kitchen/` y `test/integration/kitchen/`, sin tocar `kitchen.ts` ni `fake-kitchen.ts`. Decisiones: D-60 a D-64.
+Archivos: `src/modules/kitchen/` y `test/integration/kitchen/`, sin tocar `kitchen.ts` ni `fake-kitchen.ts`. Decisiones: D-60 a D-62, de las D-60 a D-64 reservadas.
 
 ## Tasks
 
 Ruta: en línea, sin motivo para delegar. Riesgo: punto 4 (dos publicaciones a la vez).
 
-- [x] **T1** (S1 a S5): `PostgresKitchen`, el destino y su conexión en `KitchenModule`. RED: la suite sin sus módulos. GREEN: las 5 pruebas del contrato y 11 propias contra Postgres. Documentos, decisiones y casillas en el mismo commit.
+- [x] **T1** (S1 a S5): `PostgresKitchen`, el destino y su conexión en `KitchenModule`. RED: la suite sin sus módulos. GREEN: las 5 pruebas del contrato y 12 propias contra Postgres. Documentos, decisiones y casillas en el mismo commit: `3d20897`. La última prueba, en `4d9304d`.
 
 ## Log
 
@@ -44,3 +44,8 @@ Ruta: en línea, sin motivo para delegar. Riesgo: punto 4 (dos publicaciones a l
 - **L3.** De Closy (rama `feat/delivery-agent`) se trae la idea del puerto: un destino que recibe la comanda completa. No se trae el formato de texto, porque era para WhatsApp y el panel arma su propia vista. Tampoco que un destino que falla se ignore: allí la comanda ya había salido por otro lado; aquí es la única, así que el fallo deshace la transición (D-60).
 - **L4.** El ejemplo del contrato escribe `new PostgresKitchen(alerts)`. La implementación recibe el destino y el reloj: `new PostgresKitchen(new PanelDestination(alerts), clock)`. Los contratos y sus series no cambian.
 - **L5.** Verificador independiente sobre `3d20897`: S1 a S5 pasan, sin bloqueos. Con 40 rondas de 16 publicaciones a la vez y deshechos al azar, siempre queda una comanda y un aviso. Encontró un hueco en las pruebas: una versión que atrapara la violación de la clave desharía en silencio el cambio del pedido, y las 16 pruebas pasaban igual. Se agregó la que faltaba. Sus dos advertencias son para lotes siguientes: marcar como vista (C4, en D-61) y el orden de escritura (C2 y M6.1, en D-62).
+- **L6.** RDD. `3d20897` y `4d9304d`: el tramo completo desde `main` se evaluó alto (punto 4). Se revisó junto: `review-3cccf3eb8c5b42de`, con los revisores de riesgo, resiliencia y fiabilidad. Aprobada y confirmada, con 3 sugerencias sin bloqueo. Revisado hasta `4d9304d`. Después solo cambia este documento.
+  - La hora de «actualizada en» puede retroceder si el reloj retrocede o si un cambio se cruza con la marca de vista. Hoy nada marca una comanda como vista; queda para C4 (D-61).
+  - La prueba que espera un bloqueo acepta el de cualquier sesión de su base. Cada archivo tiene la suya, y en esa prueba no hay otra sesión que pueda esperar.
+  - Este documento contaba mal las decisiones y las pruebas: corregido.
+- **L7.** Cierre sobre `4d9304d`, con `main` al día: lint, tipos y compilación pasan; 364 pruebas unitarias y 252 de integración. La CI y la fusión se ven en el pull request.
