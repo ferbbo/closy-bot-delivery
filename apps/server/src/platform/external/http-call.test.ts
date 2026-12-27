@@ -87,11 +87,17 @@ describe('callHttp', () => {
   });
 
   it('does not follow a redirect, which could take the credentials elsewhere', async () => {
+    const visited: string[] = [];
     const url = await serve((request, response) => {
+      visited.push(request.url ?? '');
       response.writeHead(request.url === '/' ? 302 : 200, { Location: '/other' }).end();
     });
 
-    expect(await callHttp(url, { timeoutMs: 5_000 })).toMatchObject({ ok: false });
+    expect(await callHttp(url, { timeoutMs: 5_000 })).toEqual({
+      ok: false,
+      failure: { reason: 'unavailable' },
+    });
+    expect(visited).toEqual(['/']);
   });
 
   it('refuses an answer larger than the limit, also if it does not announce its size', async () => {
