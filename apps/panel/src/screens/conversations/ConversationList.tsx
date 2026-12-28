@@ -46,7 +46,7 @@ function Item({ conversation, isOpen }: { conversation: ConversationView; isOpen
   return (
     <a
       className={cn(
-        'grid gap-0.5 border-l-6 bg-card px-4 py-2.5 aria-[current]:outline-3 aria-[current]:outline-primary',
+        'grid gap-0.5 rounded-xl border-l-8 border-transparent bg-card px-4 py-2.5 aria-[current]:outline-3 aria-[current]:outline-primary',
         (isWaiting(conversation) || isUnreachable) && 'border-l-call',
       )}
       href={conversationHref(id)}

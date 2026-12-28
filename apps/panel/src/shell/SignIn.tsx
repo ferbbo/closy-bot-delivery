@@ -7,6 +7,7 @@ import { Input } from '../components/ui/input.js';
 import { Label } from '../components/ui/label.js';
 import { ApiError } from '../panel-context.js';
 import { callApi } from './http.js';
+import { Mark } from './Mark.js';
 
 interface SignInProps {
   /** Whether they were working when their session ended. */
@@ -34,11 +35,12 @@ export function SignIn({ hasExpired, onSignedIn }: SignInProps) {
   };
 
   return (
-    <main className="grid min-h-dvh place-items-center px-4 py-6">
+    <main className="grid min-h-dvh place-items-center bg-rail px-4 py-6">
       <form
-        className="torn-edge grid w-full max-w-96 gap-5 bg-card px-7 pt-8 pb-11"
+        className="grid w-full max-w-96 gap-5 rounded-2xl bg-card p-7"
         onSubmit={(event) => void signIn(event)}
       >
+        <Mark className="size-12" />
         <h1>Entra al panel</h1>
         {hasExpired && problem === null && <p>Tu sesión terminó. Entra otra vez para seguir.</p>}
         <div className="grid gap-1.5">

@@ -5,6 +5,7 @@ import { Badge } from '../../components/ui/badge.js';
 import { Button } from '../../components/ui/button.js';
 import { Card, CardContent, CardFooter, CardHeader } from '../../components/ui/card.js';
 import { conversationHref, orderHref, PATHS } from '../../links.js';
+import { useTellCount } from '../../nav-counts.js';
 import { useRoute } from '../../shell/use-route.js';
 import { formatMoment, paymentStateOf, promisedPaymentOf } from '../orders/format.js';
 import { useLiveRead } from '../orders/use-live-read.js';
@@ -13,6 +14,7 @@ import { PaidDialog } from './PaidDialog.js';
 /** What was delivered and nobody has paid, from the oldest (F-28). */
 export function ReceivablesScreen() {
   const { data: orders, problem, reload } = useLiveRead<OrderView[]>('payments');
+  useTellCount(PATHS.receivables, orders?.length ?? 0);
   const isCurrent = useRoute().path === PATHS.receivables;
 
   return (

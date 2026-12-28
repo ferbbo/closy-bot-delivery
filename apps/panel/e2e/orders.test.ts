@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-import type { BrowserContext, Page } from '@playwright/test';
+import type { BrowserContext, Locator, Page } from '@playwright/test';
 
 import { PanelDestination } from '../../server/src/modules/kitchen/panel-destination.js';
 import { PostgresKitchen } from '../../server/src/modules/kitchen/postgres-kitchen.js';
@@ -57,7 +57,9 @@ test('F-09: the ticket arrives live and calls until somebody sees it on any tabl
   await countNotes(otherContext);
   const otherPage = await otherContext.newPage();
   await signIn(otherPage, await restaurant.addStaff('Beto Encargado'));
-  await expect(page.getByRole('region', { name: 'Confirmado' })).toContainText('Ninguno');
+  await openKitchen(page);
+  await openKitchen(otherPage);
+  await expect(page.getByText('No hay pedidos en curso')).toBeVisible();
   expect(await notesOf(page)).toBe(0);
 
   const order = await bot.create();
@@ -100,24 +102,27 @@ test('F-10: from the approval to the delivery, one tap for each step', async ({
   bot,
 }) => {
   await signIn(page, staff);
+  await openKitchen(page);
   const order = await bot.createLarge();
-  const inColumn = (name: string) =>
-    page.getByRole('region', { name }).getByRole('article', { name: `Pedido ${order.code}` });
-  await expect(inColumn('Por aprobar')).toContainText('Es un pedido grande');
+  const inStatus = (status: string) => ticketOf(page, order).filter({ hasText: status });
+  const counted = (label: string) => page.getByRole('button', { name: label, exact: true });
+  await expect(inStatus('Por aprobar')).toContainText('Es un pedido grande');
+  await expect(counted('Por aprobar 1')).toBeVisible();
   await expect.poll(() => notesOf(page)).toBeGreaterThan(0);
   await expectSilence(page);
 
-  await inColumn('Por aprobar').getByRole('button', { name: 'Aprobar' }).click();
-  await expect(inColumn('Confirmado')).toContainText('Comanda nueva');
-  await expect(page.getByRole('region', { name: 'Por aprobar' })).toHaveCount(0);
+  await inStatus('Por aprobar').getByRole('button', { name: 'Aprobar' }).click();
+  await expect(inStatus('Confirmado')).toContainText('Comanda nueva');
+  await expect(counted('Por aprobar 0')).toBeVisible();
+  await expect(counted('Confirmado 1')).toBeVisible();
 
-  await inColumn('Confirmado').getByRole('button', { name: 'Empezar a preparar' }).click();
-  await expect(inColumn('En preparación')).toBeVisible();
+  await inStatus('Confirmado').getByRole('button', { name: 'Empezar a preparar' }).click();
+  await expect(inStatus('En preparación')).toBeVisible();
   // Whoever starts it has seen it.
-  await expect(inColumn('En preparación')).not.toContainText('Comanda nueva');
+  await expect(inStatus('En preparación')).not.toContainText('Comanda nueva');
 
-  await inColumn('En preparación').getByRole('button', { name: 'Salió a domicilio' }).click();
-  await inColumn('En camino').getByRole('button', { name: 'Marcar entregado' }).click();
+  await inStatus('En preparación').getByRole('button', { name: 'Salió a domicilio' }).click();
+  await inStatus('En camino').getByRole('button', { name: 'Marcar entregado' }).click();
 
   await expect(page.getByRole('article')).toHaveCount(0);
   await page.getByText('Terminados hace poco (1)').click();
@@ -138,6 +143,8 @@ test('T-20: who was late learns how the order is and who did it', async ({
   const lateContext = await browser.newContext({ baseURL: baseURL ?? '' });
   const latePage = await lateContext.newPage();
   await signIn(latePage, await restaurant.addStaff('Beto Encargado'));
+  await openKitchen(page);
+  await openKitchen(latePage);
   const start = (tablet: Page) =>
     ticketOf(tablet, order).getByRole('button', { name: 'Empezar a preparar' });
   await expect(start(latePage)).toBeVisible();
@@ -152,9 +159,8 @@ test('T-20: who was late learns how the order is and who did it', async ({
     `alguien lo hizo antes. En preparación. Lo marcó ${staff.name}`,
   );
   await latePage.unroute('**/api/panel/orders');
-  await expect(
-    latePage.getByRole('region', { name: 'En preparación' }).getByRole('article'),
-  ).toHaveCount(1, { timeout: 10_000 });
+  await expect(ticketOf(latePage, order)).toContainText('En preparación', { timeout: 10_000 });
+  await expect(latePage.getByRole('article')).toHaveCount(1);
   await lateContext.close();
 });
 
@@ -165,6 +171,7 @@ test('T-23: when the customer cancels, it sounds and says so until somebody answ
 }) => {
   const order = await bot.create();
   await signIn(page, staff);
+  await openKitchen(page);
   await ticketOf(page, order).getByRole('button', { name: 'Ya la vi' }).click();
   await expect(ticketOf(page, order)).not.toContainText('Comanda nueva');
   await expectSilence(page);
@@ -184,7 +191,7 @@ test('T-23: when the customer cancels, it sounds and says so until somebody answ
   // It does not come back after looking at an order.
   await page.goto(`/#/pedidos/${order.id}`);
   await expect(page.getByText('Cancelado por el cliente')).toBeVisible();
-  await page.getByRole('link', { name: 'Volver a los pedidos' }).click();
+  await openKitchen(page);
   await expect(page.getByRole('heading', { name: 'Pedidos' })).toBeVisible();
   await expect(notice).toHaveCount(0);
 });
@@ -212,7 +219,7 @@ test('T-30: a ticket whose alert was lost appears and calls when the panel recon
   bot,
 }) => {
   await signIn(page, staff);
-  await expect(page.getByRole('region', { name: 'Confirmado' })).toContainText('Ninguno');
+  await expect(page.getByText('No hay pedidos en curso')).toBeVisible();
 
   await api.stop();
   const order = await bot.create();
@@ -225,6 +232,7 @@ test('T-30: a ticket whose alert was lost appears and calls when the panel recon
 test('T-31: what the customer wrote is shown as text', async ({ page, staff, bot }) => {
   const attack = '<img src=x onerror="document.title=\'robado\'">';
   await signIn(page, staff);
+  await openKitchen(page);
 
   const order = await bot.create({ address: attack });
 
@@ -237,6 +245,7 @@ test('T-31: what the customer wrote is shown as text', async ({ page, staff, bot
 test('D-77: rejecting needs a reason, and the customer reads it', async ({ page, staff, bot }) => {
   const order = await bot.create();
   await signIn(page, staff);
+  await openKitchen(page);
   await ticketOf(page, order).getByRole('link', { name: 'Ver pedido' }).click();
 
   await page.getByRole('button', { name: 'Cancelar el pedido' }).click();
@@ -277,6 +286,7 @@ test('F-25: the receipt is next to the order, and may be moved to another one', 
     hasImage ? route.fulfill({ contentType: 'image/svg+xml', body: IMAGE }) : route.abort(),
   );
   await signIn(page, staff);
+  await openKitchen(page);
   await expect(ticketOf(page, second)).toContainText('Comprobante recibido');
   await ticketOf(page, second).getByRole('link', { name: 'Ver pedido' }).click();
 
@@ -292,10 +302,9 @@ test('F-25: the receipt is next to the order, and may be moved to another one', 
   await page.getByRole('button', { name: `Pasar al ${first.code}` }).click();
 
   await expect(image).toHaveCount(0);
-  await expect(page.getByRole('region', { name: 'Pago' })).toContainText(
-    'Paga con: Nequi. Sin pagar',
-  );
-  await page.getByRole('link', { name: 'Volver a los pedidos' }).click();
+  const payment = page.getByRole('region', { name: 'Pago' });
+  await expect(payment).toContainText('Paga con: Nequi');
+  await expect(payment).toContainText('Sin pagar');
   await expect(ticketOf(page, first)).toContainText('Comprobante recibido');
 });
 
@@ -327,7 +336,7 @@ test('an order of long ago opens from its link, and one that does not exist says
     [order.id],
   );
   await signIn(page, staff);
-  await expect(page.getByRole('region', { name: 'Confirmado' })).toContainText('Ninguno');
+  await expect(page.getByText('No hay pedidos en curso')).toBeVisible();
 
   await page.goto(`/#/pedidos/${order.id}`);
   await expect(page.getByRole('heading', { name: `Pedido ${order.code}` })).toBeVisible();
@@ -351,6 +360,7 @@ test('a paid order says only how it was paid, even if they promised something el
     [restaurant.restaurantId, order.id],
   );
   await signIn(page, staff);
+  await openKitchen(page);
 
   await expect(ticketOf(page, order)).toContainText('Pagado con: Nequi');
   await expect(ticketOf(page, order)).not.toContainText('Efectivo');
@@ -360,10 +370,142 @@ test('a paid order says only how it was paid, even if they promised something el
   await expect(payment).not.toContainText('Efectivo');
 });
 
+test('D-171: the wait grows by itself, and its color says when it is too long', async ({
+  page,
+  db,
+  staff,
+  bot,
+}) => {
+  const order = await bot.create();
+  await db.owner.query(
+    `UPDATE orders SET created_at = now() - interval '16 minutes' WHERE id = $1`,
+    [order.id],
+  );
+  await signIn(page, staff);
+  await page.getByRole('region', { name: 'Comanda' }).waitFor();
+  await ticketOf(page, order).getByRole('button', { name: 'Ya la vi' }).click();
+  const wait = ticketOf(page, order).getByText('16min');
+  await expect(wait).toHaveCSS('background-color', SLOW);
+  // Nobody answers anymore: the tablet has to count alone.
+  await page.route('**/api/panel/**', (route) => route.abort());
+
+  await page.clock.fastForward(10 * 60_000);
+
+  await expect(ticketOf(page, order).getByText('26min')).toHaveCSS('background-color', LATE);
+});
+
+test('D-172: the open order never changes by itself, whatever arrives or is filtered', async ({
+  page,
+  staff,
+  bot,
+}) => {
+  const first = await bot.create();
+  await signIn(page, staff);
+  const open = (order: Order) => page.getByRole('heading', { name: `Pedido ${order.code}` });
+  await expect(open(first)).toBeVisible();
+  await ticketOf(page, first).getByRole('button', { name: 'Ya la vi' }).click();
+  await expect(ticketOf(page, first)).not.toContainText('Comanda nueva');
+  await expectSilence(page);
+  await page.getByRole('button', { name: 'En camino' }).click();
+  await expect(page.getByText('Ningún pedido en este estado')).toBeVisible();
+
+  const second = await bot.create();
+
+  // It sounds, so it is on the list although it is not on its way.
+  await expect(page.getByRole('article')).toHaveCount(1);
+  await expect(ticketOf(page, second)).toContainText('Comanda nueva');
+  await expect(open(first)).toBeVisible();
+  await expectCalling(page);
+  await ticketOf(page, second).getByRole('button', { name: 'Ya la vi' }).click();
+  await expect(page.getByText('Ningún pedido en este estado')).toBeVisible();
+  await expectSilence(page);
+  await expect(open(first)).toBeVisible();
+
+  // Not even when it ends: another tap in the same place must not land on another order.
+  const actions = page.getByRole('group', { name: 'Acciones del pedido' });
+  for (const step of ['Empezar a preparar', 'Salió a domicilio', 'Marcar entregado']) {
+    await actions.getByRole('button', { name: step }).click();
+  }
+  await expect(page.getByText(`Entregado. Lo marcó ${staff.name}`)).toBeVisible();
+  await expect(open(first)).toBeVisible();
+  await page.getByRole('button', { name: 'Todos' }).click();
+  await ticketOf(page, second).getByRole('link', { name: second.code }).click();
+  await expect(open(second)).toBeVisible();
+});
+
+test('D-172: each tablet remembers how it looks at the orders', async ({ page, staff, bot }) => {
+  await bot.create();
+  await signIn(page, staff);
+  await expect(page.getByRole('button', { name: 'Lista' })).toHaveAttribute('aria-pressed', 'true');
+
+  await openKitchen(page);
+  await page.reload();
+
+  await expect(page.getByRole('button', { name: 'Cocina' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(page.getByRole('article').getByText('Sin cebolla')).toBeVisible();
+});
+
+test('on a phone, the list or the order, and nothing covers its main button', async ({
+  page,
+  restaurant,
+  db,
+  staff,
+  bot,
+}) => {
+  const order = await bot.create();
+  await db.database.withRestaurant(restaurant.restaurantId, ({ tx }) =>
+    tx.conversation.update({
+      where: { id: order.conversationId, restaurantId: restaurant.restaurantId },
+      data: { mode: 'human', escalationReason: 'customer_request' },
+    }),
+  );
+  await signIn(page, staff);
+  const call = page.getByRole('link', { name: 'Hay 1 conversación por atender' });
+  const start = page
+    .getByRole('group', { name: 'Acciones del pedido' })
+    .getByRole('button', { name: 'Empezar a preparar' });
+  await expect(call).toBeVisible();
+  await expect.poll(() => overlap(call, start)).toBe(false);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(start).toHaveCount(0);
+  await ticketOf(page, order).getByRole('link', { name: order.code }).click();
+  await expect(start).toBeInViewport({ ratio: 1 });
+  await expect(ticketOf(page, order)).toBeHidden();
+  await expect.poll(() => overlap(call, start)).toBe(false);
+  const menu = page.getByRole('navigation', { name: 'Pantallas' });
+  await expect.poll(() => overlap(call, menu)).toBe(false);
+  await page.getByRole('link', { name: 'Volver a los pedidos' }).click();
+  await expect(ticketOf(page, order)).toBeVisible();
+});
+
+const SLOW = 'rgb(255, 217, 138)';
+const LATE = 'rgb(191, 42, 30)';
+
 const IMAGE = '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="500"><rect/></svg>';
 
 const ticketOf = (page: Page, { code }: Order) =>
   page.getByRole('article', { name: `Pedido ${code}` });
+
+/** With every ticket complete, as the one of the kitchen. */
+async function openKitchen(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Cocina' }).click();
+  await expect(page.getByRole('button', { name: 'Cocina' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+}
+
+async function overlap(one: Locator, other: Locator): Promise<boolean> {
+  const [a, b] = await Promise.all([one.boundingBox(), other.boundingBox()]);
+  if (!a || !b) {
+    throw new Error('Una de las dos no se ve');
+  }
+  return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+}
 
 /** A browser without speakers still plays each note: that is what is counted. */
 async function countNotes(context: BrowserContext): Promise<void> {

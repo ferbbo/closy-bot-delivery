@@ -31,7 +31,7 @@ export function Composer({ draft, onDraft, isSending, acceptsText, onSend }: Com
   return (
     <form className="grid grid-cols-[1fr_auto] items-end gap-2" onSubmit={send}>
       {!acceptsText && (
-        <p className="col-span-full bg-call px-4 py-2 font-semibold">
+        <p className="col-span-full rounded-lg bg-call px-4 py-2 font-semibold">
           Pasaron más de 24 horas desde su último mensaje: WhatsApp no le entrega lo que escribas.
           Llámalo.
         </p>

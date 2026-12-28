@@ -1,9 +1,9 @@
 import { cn } from 'cn';
+import { MessageCircle, Phone } from 'lucide-react';
 import { type SubmitEvent, useState } from 'react';
 
-import { formatPesos, type OrderView } from '../../api.js';
+import { formatPesos, type OrderStatus, type OrderView } from '../../api.js';
 import { Button } from '../../components/ui/button.js';
-import { Card, CardContent, CardFooter } from '../../components/ui/card.js';
 import {
   Dialog,
   DialogClose,
@@ -16,117 +16,196 @@ import {
 } from '../../components/ui/dialog.js';
 import { Label } from '../../components/ui/label.js';
 import { Textarea } from '../../components/ui/textarea.js';
+import { ORDER_STATUS_LABELS } from '../../labels.js';
 import { conversationHref, PATHS } from '../../links.js';
 import { MarkPaid } from '../payments/MarkPaid.js';
 import type { OrderCard } from './api.js';
-import { formatMoment, lastChangeOf, paymentStateOf, promisedPaymentOf } from './format.js';
-import { Advances, HOLD_LABELS, Items, Problem, TicketCall } from './OrderParts.js';
+import { hasEnded } from './board.js';
+import { formatMoment, lastChangeOf, promisedPaymentOf } from './format.js';
+import {
+  Advances,
+  callOf,
+  HOLD_LABELS,
+  Items,
+  PaymentBadge,
+  Problem,
+  SeenButton,
+  waitClassOf,
+} from './OrderParts.js';
 import { Receipt } from './Receipt.js';
 import { useLiveRead } from './use-live-read.js';
 import { type OrderActions, type Stop, useOrderActions } from './use-order-actions.js';
+import { useWaits, type Wait } from './wait.js';
 
 interface OrderDetailProps {
   orderId: string;
-  /** The board has to change too, even if the alert does not come. */
+  /** The list has to change too, even if the alert does not come. */
   onChange: () => Promise<void>;
 }
 
-/** One order, however old: other screens link here. */
+/** One order, however old: other screens link here. What can be done with it is always at hand. */
 export function OrderDetail({ orderId, onChange }: OrderDetailProps) {
-  const { data: card, problem, reload } = useLiveRead<OrderCard>(`orders/${orderId}`);
+  const { data: card, readAt, problem, reload } = useLiveRead<OrderCard>(`orders/${orderId}`);
   const actions = useOrderActions(() => Promise.all([reload(), onChange()]));
+  const waitOf = useWaits(readAt);
 
   return (
-    <div className="grid gap-4">
-      <Button asChild variant="outline" className="justify-self-start">
-        <a href={`#/${PATHS.orders}`}>Volver a los pedidos</a>
-      </Button>
-      <Problem actions={actions} />
-      {problem === 'not_found' && <p>Ese pedido no existe en este restaurante.</p>}
-      {problem === 'no_answer' && (
-        <p className="font-semibold text-destructive" role="alert">
-          No se pudo leer el pedido. Sigue intentando solo.
-        </p>
-      )}
-      {card && <Order card={card} actions={actions} />}
+    <div className="flex min-h-0 flex-1 flex-col bg-card">
+      <div className="@container grid content-start gap-4 p-4 rail:min-h-0 rail:flex-1 rail:overflow-y-auto lg:p-5">
+        <Button asChild variant="outline" className="justify-self-start lg:hidden">
+          <a href={`#/${PATHS.orders}`}>Volver a los pedidos</a>
+        </Button>
+        <Problem actions={actions} />
+        {problem === 'not_found' && <p>Ese pedido no existe en este restaurante.</p>}
+        {problem === 'no_answer' && (
+          <p className="font-semibold text-destructive" role="alert">
+            No se pudo leer el pedido. Sigue intentando solo.
+          </p>
+        )}
+        {card && <Order card={card} wait={waitOf(card)} actions={actions} />}
+      </div>
+      {card && <ActionBar card={card} actions={actions} />}
     </div>
   );
 }
 
-function Order({ card, actions }: { card: OrderCard; actions: OrderActions }) {
-  const { order, ticket } = card;
+function Order({ card, wait, actions }: { card: OrderCard; wait: Wait; actions: OrderActions }) {
+  const { order } = card;
   const { customer, payment } = order;
+  const call = callOf(card);
   return (
     <>
-      <header>
-        <h2 className="text-2xl font-bold">Pedido {order.code}</h2>
-        <p>{lastChangeOf(order)}</p>
+      <header className="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <h2 className="text-4xl leading-none font-extrabold tracking-tight">
+          <span className="sr-only">Pedido </span>
+          {order.code}
+        </h2>
+        <p className="flex-[1_1_12rem]">{lastChangeOf(order)}</p>
+        {!hasEnded(card) && (
+          <p
+            className={cn(
+              'rounded-lg px-3.5 py-1.5 text-xl font-extrabold',
+              waitClassOf(card, wait),
+            )}
+          >
+            {wait.amount} {wait.unit}
+          </p>
+        )}
       </header>
-      <div className="grid items-start gap-4 wrap-anywhere lg:grid-cols-2">
-        <Card
-          role="region"
-          aria-label="Comanda"
-          className={cn(ticket?.isCalling && 'border-t-call pt-0')}
-        >
-          <TicketCall card={card} actions={actions} />
-          <CardContent className="grid gap-2.5">
-            {order.hold && <p className="font-bold">{HOLD_LABELS[order.hold]}</p>}
-            <Items order={order} withPrices />
-            <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 border-t border-dashed border-muted-foreground pt-2 [&_dd]:text-right">
-              <dt>Subtotal</dt>
-              <dd>{formatPesos(order.subtotal)}</dd>
-              <dt>Domicilio</dt>
-              <dd>{formatPesos(order.deliveryFee)}</dd>
-              <dt className="font-bold">Total</dt>
-              <dd className="font-bold">{formatPesos(order.total)}</dd>
-            </dl>
-          </CardContent>
-          {order.staffMoves.length > 0 && (
-            <CardFooter className="flex-wrap gap-2">
-              <Advances card={card} actions={actions} />
-              {STOPS.filter((to) => order.staffMoves.includes(to)).map((to) => (
-                <StopDialog key={to} to={to} order={order} actions={actions} />
-              ))}
-            </CardFooter>
-          )}
-        </Card>
-        <div className="grid gap-4">
-          <Card role="region" aria-label="Cliente">
-            <CardContent className="grid gap-2.5">
-              <h3 className="text-xl font-bold">{customer.name ?? 'Cliente sin nombre'}</h3>
-              <p>{order.address}</p>
-              <p>Pidió el {formatMoment(order.createdAt)}</p>
-            </CardContent>
-            <CardFooter className="flex-wrap gap-2">
-              <Button asChild variant="outline" className="flex-auto">
-                <a href={`tel:+${customer.phone}`}>Llamar al +{customer.phone}</a>
-              </Button>
-              <Button asChild variant="outline" className="flex-auto">
-                <a href={conversationHref(order.conversationId)}>Abrir el chat</a>
-              </Button>
-            </CardFooter>
-          </Card>
-          <Card role="region" aria-label="Pago">
-            <CardContent className="grid gap-2.5">
-              <h3 className="text-xl font-bold">Pago</h3>
-              <p>
-                {payment.status !== 'paid' && `${promisedPaymentOf(order)}. `}
-                {paymentStateOf(payment)}
-              </p>
-              <MarkPaid order={order} />
-              {payment.receiptMessageId !== null && (
-                <Receipt
-                  key={payment.receiptMessageId}
-                  orderId={order.id}
-                  messageId={payment.receiptMessageId}
-                  actions={actions}
-                />
-              )}
-            </CardContent>
-          </Card>
+      {call !== null && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-call py-2 pr-2 pl-4 text-call-foreground">
+          <p className="text-lg font-extrabold">{call}</p>
+          <SeenButton
+            card={card}
+            actions={actions}
+            className="bg-foreground text-white hover:bg-foreground/90"
+          />
+        </div>
+      )}
+      {order.hold && (
+        <p className="rounded-xl bg-call px-4 py-3 font-bold">{HOLD_LABELS[order.hold]}</p>
+      )}
+      <Progress status={order.status} />
+      <div className="grid items-start gap-x-7 gap-y-5 wrap-anywhere @min-[34rem]:grid-cols-[minmax(0,1fr)_15.5rem]">
+        <section aria-label="Comanda" className="grid gap-3">
+          <Items order={order} withPrices />
+          <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 [&_dd]:text-right">
+            <dt className="text-muted-foreground">Subtotal</dt>
+            <dd>{formatPesos(order.subtotal)}</dd>
+            <dt className="text-muted-foreground">Domicilio</dt>
+            <dd>{formatPesos(order.deliveryFee)}</dd>
+            <dt className="text-xl font-extrabold">Total</dt>
+            <dd className="text-xl font-extrabold">{formatPesos(order.total)}</dd>
+          </dl>
+        </section>
+        <div className="grid gap-5">
+          <section aria-label="Cliente" className="grid gap-1">
+            <h3 className="text-lg font-extrabold">{customer.name ?? 'Cliente sin nombre'}</h3>
+            <p>{order.address}</p>
+            <p className="text-muted-foreground">
+              +{customer.phone}. Pidió el {formatMoment(order.createdAt)}
+            </p>
+          </section>
+          <section aria-label="Pago" className="grid justify-items-start gap-2.5">
+            <h3 className="text-lg font-extrabold">Pago</h3>
+            {payment.status !== 'paid' && <p>{promisedPaymentOf(order)}</p>}
+            <PaymentBadge order={order} />
+            <MarkPaid order={order} />
+            {payment.receiptMessageId !== null && (
+              <Receipt
+                key={payment.receiptMessageId}
+                orderId={order.id}
+                messageId={payment.receiptMessageId}
+                actions={actions}
+              />
+            )}
+          </section>
         </div>
       </div>
     </>
+  );
+}
+
+const STEPS = [
+  'confirmed',
+  'preparing',
+  'on_the_way',
+  'delivered',
+] as const satisfies OrderStatus[];
+
+/** How far it is. An order that was cancelled or rejected goes nowhere. */
+function Progress({ status }: { status: OrderStatus }) {
+  if (status === 'cancelled' || status === 'rejected') {
+    return null;
+  }
+  const at = STEPS.findIndex((step) => step === status);
+  return (
+    <ol className="grid grid-cols-4 gap-1.5 text-sm" aria-label="Avance del pedido">
+      {STEPS.map((step, index) => (
+        <li
+          key={step}
+          aria-current={index === at ? 'step' : undefined}
+          className={cn(
+            'border-t-6 pt-1.5 text-muted-foreground',
+            index <= at && 'border-primary',
+            index === at && 'font-extrabold text-foreground',
+          )}
+        >
+          {ORDER_STATUS_LABELS[step]}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** Always in the same place, whatever the order holds: nobody has to look for the next step. */
+function ActionBar({ card, actions }: { card: OrderCard; actions: OrderActions }) {
+  const { order } = card;
+  return (
+    <div
+      className="sticky bottom-0 flex flex-none flex-wrap gap-2 border-t bg-card px-4 py-3 lg:px-5"
+      role="group"
+      aria-label="Acciones del pedido"
+    >
+      {STOPS.filter((to) => order.staffMoves.includes(to)).map((to) => (
+        <StopDialog key={to} to={to} order={order} actions={actions} />
+      ))}
+      <Button asChild variant="secondary" className="min-h-14 px-4">
+        <a href={conversationHref(order.conversationId)} aria-label="Abrir el chat">
+          <MessageCircle aria-hidden /> <span className="max-[30rem]:sr-only">Chat</span>
+        </a>
+      </Button>
+      <Button asChild variant="secondary" className="min-h-14 px-4">
+        <a href={`tel:+${order.customer.phone}`}>
+          <Phone aria-hidden /> <span className="max-[30rem]:sr-only">Llamar</span>
+        </a>
+      </Button>
+      <Advances
+        card={card}
+        actions={actions}
+        className="min-h-14 basis-48 text-lg font-extrabold"
+      />
+    </div>
   );
 }
 
@@ -136,6 +215,9 @@ const STOP_LABELS: Record<Stop, string> = {
   rejected: 'Rechazar el pedido',
   cancelled: 'Cancelar el pedido',
 };
+
+/** In the bar, next to the code of the order. */
+const STOP_SHORT_LABELS: Record<Stop, string> = { rejected: 'Rechazar', cancelled: 'Cancelar' };
 
 interface StopDialogProps {
   to: Stop;
@@ -159,11 +241,12 @@ function StopDialog({ to, order, actions }: StopDialogProps) {
       <DialogTrigger asChild>
         <Button
           type="button"
-          variant="outline"
-          className="flex-auto border-destructive text-destructive"
+          variant="ghost"
+          className="min-h-14 px-3 text-destructive"
           disabled={actions.isSending}
+          aria-label={STOP_LABELS[to]}
         >
-          {STOP_LABELS[to]}
+          {STOP_SHORT_LABELS[to]}
         </Button>
       </DialogTrigger>
       <DialogContent>
