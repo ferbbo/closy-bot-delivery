@@ -22,10 +22,10 @@ Archivos: `apps/server/src/modules/agent/tools/` y `apps/server/test/integration
 
 Ruta: en línea, sin motivo para delegar la escritura. Riesgo: punto 2 (guardas: qué cuenta como un «sí» y de quién es cada pedido), que pide un verificador independiente al final.
 
-- [x] **T1** (S7): `TurnEffects` real, con su serie contra Postgres.
-- [x] **T2** (S3): cuándo alcanza un «sí».
-- [x] **T3** (S1 a S6, S8): las doce herramientas, con la serie del contrato contra Postgres.
-- [x] **T4**: documentos, decisiones y casillas.
+- [x] **T1** (S7): `TurnEffects` real, con su serie contra Postgres. Commit `27070f6`.
+- [x] **T2** (S3): cuándo alcanza un «sí». Commits `f8650af`, `ff24786` y `cd105f1`.
+- [x] **T3** (S1 a S6, S8): las doce herramientas, con la serie del contrato contra Postgres. Commits `8e467d1` y `ff24786`.
+- [x] **T4**: documentos, decisiones y casillas. Commit `dd26bb6`.
 
 ## Log
 
@@ -71,3 +71,22 @@ También se corrigieron cuatro menores: cancelar sin código con un carrito abie
 En la segunda comprobación, sobre `ff24786`, el primero y el tercero quedaron cerrados. El segundo seguía abierto en dos variantes: «Voy a cancelar tu pedido. ¿Confirmas?» y «Confirmado, gracias» después de un aviso. Se corrigió con una regla más estricta: el código solo confirma un «sí» que responde al resumen o a «¿confirmo tu pedido?», y lo demás va al decisor. El verificador no volvió a mirarlo.
 
 Quedan anotadas para M4.4: si el cliente quita todo en un turno y pide otra cosa en el siguiente, resulta otro pedido, y solo la frase del bot se lo dice; el límite de 2 s solo tiene prueba en `buscar_producto`, aunque todas usan el mismo camino; y si un turno cancela un pedido y además confirma otro o pasa a una persona, el cliente no lee que se canceló.
+
+### L5 · RDD
+
+| Tramo | Riesgo | Revisión | Resultado |
+| --- | --- | --- | --- |
+| `main` a `cd105f1` (todos los commits de trabajo) | Medio según gentle-ai; alto por el punto 2 | `review-e2a1dfb06d6fb722`, las cuatro lentes | Aprobada y confirmada, 7 observaciones sin bloqueo |
+| Cierre, solo documentos | Pasivo | No necesita | |
+
+Los commits de trabajo se evaluaron como un solo tramo, no uno por uno. Quedan sin cambio:
+
+- **`restaurant-tools.ts`, dos veces**. Una herramienta que pasa de 2 s falla, pero su transacción sigue abierta, con su conexión, hasta que Postgres o Prisma la cortan a los 5 s. Con la base muy lenta, cada repetición puede sumar otra. Son consultas de solo lectura. Conviene mirarlo en la prueba de carga (M10.1).
+- **`business-info.ts`**. Si las preguntas frecuentes guardadas no son válidas, `consultar_negocio` falla y el turno también, igual que ya pasa con el horario. Hoy se cargan por script; al editarlas desde el panel (fase 2) hay que validarlas al guardar.
+- **`business-info.ts`, cierre a las 24:00**. No ocurre: el esquema del horario solo admite hasta 23:59.
+- **`tool-views.ts`**. La marca `<cliente>` está escrita en varios sitios, como anotó L3.
+- **`restaurant-tools.ts` y `confirmation.ts`**. Distinguir un pedido de una respuesta con `'ok' in`, y el espacio inicial que quita `slice(1)`, son implícitos.
+
+### L6 · Controles
+
+Sobre `cd105f1`: `pnpm lint`, `typecheck` y `build` pasan. `pnpm test`: 1.141. `pnpm test:integration`: 802. Riesgo: punto 2 (guardas).
