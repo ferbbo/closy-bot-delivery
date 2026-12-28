@@ -16,16 +16,19 @@ export function inboundMessage({
   at,
   content,
   id = `wamid.IN_${(++messageCount).toString()}`,
+  name = 'Cliente de prueba',
   phoneNumberId = PHONE_NUMBER_ID,
 }: {
   from: string;
   at: Date;
   content: { type: string } & Record<string, unknown>;
   id?: string;
+  /** The one that the customer wrote in their profile. */
+  name?: string;
   phoneNumberId?: string;
 }): Webhook {
   return webhook(phoneNumberId, {
-    contacts: [{ profile: { name: 'Cliente de prueba' }, wa_id: from }],
+    contacts: [{ profile: { name }, wa_id: from }],
     messages: [{ from, id, timestamp: inSeconds(at), ...content }],
   });
 }

@@ -134,7 +134,10 @@ function factsOf(sources: readonly string[]): Facts {
   return facts;
 }
 
-/** Value by value: two numbers next to each other in a list are not one. */
+/**
+ * Value by value: two numbers next to each other in a list are not one. A bare zero is left out: it
+ * is the least that can be chosen, never a price, which comes written as «$0» (D-126).
+ */
 function textsOf(source: string): string[] {
   let content: unknown;
   try {
@@ -146,7 +149,7 @@ function textsOf(source: string): string[] {
   const pending = [content];
   while (pending.length > 0) {
     const value = pending.pop();
-    if (typeof value === 'string' || typeof value === 'number') {
+    if (typeof value === 'string' || (typeof value === 'number' && value !== 0)) {
       texts.push(value.toString());
     } else if (typeof value === 'object' && value !== null) {
       pending.push(...(Object.values(value) as unknown[]));

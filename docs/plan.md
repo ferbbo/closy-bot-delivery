@@ -221,9 +221,9 @@ El agente es la versión falsa del contrato, con respuesta fija.
 
 **M4.4 · Conversación completa**
 
-- [ ] El agente real dentro del turno, en lugar de la versión falsa
-- [ ] Serie de conversaciones con los casos de ataque, los bordes y el escalamiento, incluida la devolución de D-93
-- [ ] Recorrido completo: del webhook a la respuesta en el outbox, con pedido y comanda
+- [x] El agente real dentro del turno, en lugar de la versión falsa
+- [x] Serie de conversaciones con los casos de ataque, los bordes y el escalamiento, incluida la devolución de D-93
+- [x] Recorrido completo: del webhook a la respuesta en el outbox, con pedido y comanda
 
 **Cubre** F-01, F-08, F-18. **Pruebas** T-01 completa, T-26.
 

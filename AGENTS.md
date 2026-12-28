@@ -2,7 +2,7 @@
 
 Bot de WhatsApp con IA que toma pedidos a domicilio para un restaurante, más el panel web donde los encargados los atienden. Este archivo vale para cualquier agente de código.
 
-**Estado del repositorio:** espacio de trabajo, arranques `api` y `worker`, configuración validada, CI, base de datos con separación entre restaurantes, reloj, registros y las interfaces de los servicios externos con sus versiones falsas. Los módulos `webhook`, `catalog`, `kitchen` y `outbox` están implementados, con su contrato y su versión falsa (`docs/contratos/lote-1.md`): el `worker` ya envía lo que haya en el outbox. También `escalation`, `cart` y `orders`, con el pago aparte (`docs/contratos/lote-2.md`). El turno y el agente tienen su contrato y sus versiones falsas (`docs/contratos/lote-3.md`), y falta implementarlos. Falta también el panel, el lote 4. El siguiente paso es la primera funcionalidad disponible de `docs/plan.md`. Actualiza esta línea cuando deje de ser cierta.
+**Estado del repositorio:** espacio de trabajo, arranques `api` y `worker`, configuración validada, CI, base de datos con separación entre restaurantes, reloj, registros y las interfaces de los servicios externos con sus versiones falsas. Los módulos `webhook`, `catalog`, `kitchen` y `outbox` están implementados, con su contrato y su versión falsa (`docs/contratos/lote-1.md`): el `worker` ya envía lo que haya en el outbox. También `escalation`, `cart` y `orders`, con el pago aparte (`docs/contratos/lote-2.md`). El turno y el agente también (`docs/contratos/lote-3.md`): el `worker` responde con el agente real, y el flujo está probado del webhook a la comanda con modelos simulados. La serie de conversaciones todavía no ha corrido con los reales. Falta el panel, el lote 4. El siguiente paso es la primera funcionalidad disponible de `docs/plan.md`. Actualiza esta línea cuando deje de ser cierta.
 
 ## Qué leer según la tarea
 
@@ -75,7 +75,7 @@ Una decisión que se puede revertir fácilmente se toma, se anota en `docs/decis
 
 ## Comandos
 
-Viven en el `package.json` de la raíz. `test:conversations` falla a propósito hasta que M4.4 lo complete.
+Viven en el `package.json` de la raíz.
 
 | Comando | Para qué |
 | --- | --- |
@@ -84,7 +84,8 @@ Viven en el `package.json` de la raíz. `test:conversations` falla a propósito 
 | `pnpm format` | Corrige el formato y lo que lint sabe arreglar |
 | `pnpm test` | Pruebas unitarias |
 | `pnpm test:integration` | Compila y prueba los procesos y un Postgres real, el de `TEST_DATABASE_URL` |
-| `pnpm test:conversations` | Conversaciones de prueba del agente |
+| `pnpm test:conversations` | Conversaciones de prueba del agente, con un modelo simulado y el mismo Postgres |
+| `pnpm test:conversations:real` | Las mismas con los modelos de `.env`. Usa la red y cuesta: antes de desplegar, o al cambiar un prompt, una herramienta o un modelo |
 | `pnpm db:migrate` · `pnpm db:seed` | Migraciones y dos restaurantes de ejemplo, con `DATABASE_MIGRATION_URL` |
 | `pnpm catalog:load <número> <archivo>` | Carga el menú y las zonas de un restaurante, con `DATABASE_URL`. El formato está en el README |
 | `pnpm generate` | Cliente de Prisma, después de cambiar `schema.prisma`. Los demás comandos ya lo corren |

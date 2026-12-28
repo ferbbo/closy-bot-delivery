@@ -2,7 +2,7 @@
 
 Un bot de WhatsApp con IA que toma pedidos a domicilio para restaurantes de comidas rápidas, y el panel web donde los encargados los atienden. El cliente pide por texto o nota de voz, el bot arma el pedido con el menú real y la comanda llega a cocina.
 
-**Estado:** en construcción. Están listas la base, el menú, los pedidos, los pagos y el envío de mensajes; el bot y el panel llegan por lotes, según [docs/plan.md](docs/plan.md).
+**Estado:** en construcción. Están listos la base, el menú, los pedidos, los pagos y el bot, que todavía no se ha probado con los modelos reales; el panel llega por lotes, según [docs/plan.md](docs/plan.md).
 
 ## Por dónde empezar
 
@@ -46,6 +46,8 @@ Son dos usuarios a propósito. Las migraciones usan `closy`, el dueño de las ta
 export TEST_DATABASE_URL=postgresql://closy:closy@localhost:5432/closy_test
 pnpm test:integration
 ```
+
+`pnpm test:conversations` corre las conversaciones de prueba del agente contra ese mismo Postgres, con un modelo simulado. `pnpm test:conversations:real` usa los modelos configurados en `.env`, y cuesta.
 
 El usuario debe poder crear bases y roles. Las pruebas no tocan la base indicada: crean al lado una plantilla migrada, `closy_test_template`, y una copia por archivo, que borran al terminar.
 
