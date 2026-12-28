@@ -282,7 +282,7 @@ Cada pantalla incluye sus rutas en la API y sus pruebas en navegador.
 
 **M9.2 · Pedidos y comanda**
 
-- [ ] Pedidos con acciones de estado, comanda con alerta sonora y comprobante junto al pedido
+- [x] Pedidos con acciones de estado, comanda con alerta sonora y comprobante junto al pedido
 
 **Cubre** F-07, F-09, F-10, F-13. **Pruebas** T-20 en el panel, T-23.
 
