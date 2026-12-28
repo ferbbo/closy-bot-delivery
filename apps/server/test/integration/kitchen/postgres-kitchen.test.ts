@@ -9,11 +9,11 @@ import { TicketDestination } from '../../../src/modules/kitchen/ticket-destinati
 import { FakePanelAlerts } from '../../../src/platform/alerts/fake-panel-alerts.js';
 import { PANEL_ALERTS_CHANNEL, PanelAlerts } from '../../../src/platform/alerts/panel-alerts.js';
 import { PostgresPanelAlerts } from '../../../src/platform/alerts/postgres-panel-alerts.js';
-import { Clock, SystemClock } from '../../../src/platform/clock/clock.js';
+import { Clock } from '../../../src/platform/clock/clock.js';
 import { FakeClock } from '../../../src/platform/clock/fake-clock.js';
 import type { RestaurantContext } from '../../../src/platform/database/database.js';
 import { describeKitchenContract } from '../../support/contracts/kitchen-contract.js';
-import { createConversation, createRestaurant } from '../support/fixtures.js';
+import { createConversation, createRestaurant, createStaffUser } from '../support/fixtures.js';
 import { createTestDatabase, type TestDatabase } from '../support/test-database.js';
 
 /** An order that nobody has published: the one of the fixtures already has its ticket. */
@@ -70,9 +70,12 @@ async function storedTickets(db: TestDatabase, orderId: string) {
 describeKitchenContract('PostgresKitchen', async () => {
   const db = await createTestDatabase();
   const alerts = new FakePanelAlerts();
+  const clock = new FakeClock('2026-12-28T00:30:00Z');
   return {
-    kitchen: new PostgresKitchen(new PanelDestination(alerts), new SystemClock()),
+    kitchen: new PostgresKitchen(new PanelDestination(alerts), clock),
     alerts,
+    clock,
+    createStaffUser: (restaurantId) => createStaffUser(db.owner, restaurantId),
     createRestaurant: async () => (await createRestaurant(db.owner)).restaurantId,
     inRestaurant: (restaurantId, work) => db.database.withRestaurant(restaurantId, work),
     createOrder: (restaurantId) => db.database.withRestaurant(restaurantId, createUnpublishedOrder),
@@ -272,6 +275,10 @@ describe('PostgresKitchen', () => {
 
       updated(_context: RestaurantContext, received: KitchenTicket): Promise<void> {
         this.delivered.push({ event: 'updated', ticket: received });
+        return Promise.resolve();
+      }
+
+      seen(): Promise<void> {
         return Promise.resolve();
       }
     }

@@ -19,7 +19,7 @@ import {
   whereUnchanged,
 } from './order-changes.js';
 import { newOrderCode, ORDER_CODE_ATTEMPTS } from './order-code.js';
-import { initialStatusOf, isStopped, mayMove } from './order-lifecycle.js';
+import { ENDED_STATUSES, initialStatusOf, isStopped, mayMove } from './order-lifecycle.js';
 import { confirmedText, modifiedText, stoppedText, waitingText } from './order-messages.js';
 import { type CreationDetail, readOrders } from './order-rows.js';
 import {
@@ -196,6 +196,18 @@ export class PostgresOrders extends Orders {
   listOfCustomer(context: RestaurantContext, customerId: string): Promise<Order[]> {
     const isTheirs = Prisma.sql`o.customer_id = ${customerId}::uuid`;
     return readOrders(context, isTheirs, RECENT_ORDERS_LIMIT);
+  }
+
+  async listForPanel(
+    context: RestaurantContext,
+    { changedSince }: { changedSince: Date },
+  ): Promise<Order[]> {
+    const isWanted = Prisma.sql`(
+      NOT o.status = ANY(${ENDED_STATUSES}::order_status[])
+      OR o.updated_at >= ${changedSince.toISOString()}::timestamptz
+    )`;
+    // Without a limit: an order that is not in the list is one that nobody prepares.
+    return (await readOrders(context, isWanted, null)).reverse();
   }
 
   /** Only for the tests, which need two orders to choose the same one. */

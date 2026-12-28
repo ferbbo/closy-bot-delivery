@@ -532,6 +532,31 @@ export function describeOrdersContract(name: string, create: () => Promise<Order
         expect(listed.map(({ id }) => id)).toEqual(ids.slice(0, RECENT_ORDERS_LIMIT));
       });
 
+      it('lists for the panel what has not ended and what changed lately, from the oldest', async () => {
+        const staffUserId = await harness.createStaffUser(restaurantId);
+        const create = async () => (await steps.create(await harness.createDraft(restaurantId))).id;
+        const [waiting, cooking, oldCancelled, delivered, rejected] = [
+          await create(),
+          await create(),
+          await create(),
+          await create(),
+          await create(),
+        ];
+        await steps.moveThrough(cooking, staffUserId, ['preparing']);
+        await steps.moveThrough(oldCancelled, staffUserId, ['cancelled']);
+        harness.clock.advance(60_000);
+        const changedSince = harness.clock.now();
+        await steps.moveThrough(delivered, staffUserId, ['preparing', 'on_the_way', 'delivered']);
+        await steps.moveThrough(rejected, staffUserId, ['rejected']);
+
+        const listed = await harness.inRestaurant(restaurantId, (context) =>
+          harness.orders.listForPanel(context, { changedSince }),
+        );
+
+        expect(listed.map(({ id }) => id)).toEqual([waiting, cooking, delivered, rejected]);
+        expect(listed[1]).toEqual(await steps.get(cooking));
+      });
+
       it('does not show anything to another restaurant', async () => {
         const { id } = await steps.create(draft);
         const otherRestaurantId = await harness.createRestaurant();
@@ -540,6 +565,7 @@ export function describeOrdersContract(name: string, create: () => Promise<Order
           await harness.orders.get(context, id),
           await harness.orders.getByCart(context, draft.cartId),
           ...(await harness.orders.listOfCustomer(context, draft.customerId)),
+          ...(await harness.orders.listForPanel(context, { changedSince: new Date(0) })),
         ]);
 
         expect(seen).toEqual([null, null]);

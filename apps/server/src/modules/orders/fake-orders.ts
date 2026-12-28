@@ -73,6 +73,7 @@ export class FakeOrders extends Orders {
   /** From the oldest. */
   private readonly stored: Stored[] = [];
   private readonly history = new Map<string, FakeOrderEvent[]>();
+  private readonly changedAt = new Map<string, Date>();
   private readonly settings = new Map<string, FakeOrderSettings>();
   private readonly kitchen: Kitchen;
   private readonly outbox: Outbox;
@@ -86,10 +87,10 @@ export class FakeOrders extends Orders {
     clock,
   }: { kitchen?: Kitchen; outbox?: Outbox; alerts?: PanelAlerts; clock?: Clock } = {}) {
     super();
-    this.alerts = alerts ?? new FakePanelAlerts();
-    this.kitchen = kitchen ?? new FakeKitchen(this.alerts);
-    this.outbox = outbox ?? new FakeOutbox(this.alerts);
     this.clock = clock ?? new FakeClock('2026-12-28T00:30:00Z');
+    this.alerts = alerts ?? new FakePanelAlerts();
+    this.kitchen = kitchen ?? new FakeKitchen(this.alerts, this.clock);
+    this.outbox = outbox ?? new FakeOutbox(this.alerts);
   }
 
   /** What it does not say stays as it was. */
@@ -230,6 +231,19 @@ export class FakeOrders extends Orders {
     return Promise.resolve(orders.reverse().slice(0, RECENT_ORDERS_LIMIT));
   }
 
+  listForPanel(
+    { restaurantId }: RestaurantContext,
+    { changedSince }: { changedSince: Date },
+  ): Promise<Order[]> {
+    const wanted = this.stored.filter(
+      (order) =>
+        order.restaurantId === restaurantId &&
+        (STAFF_MOVES[order.status].length > 0 ||
+          (this.changedAt.get(order.id) ?? order.createdAt) >= changedSince),
+    );
+    return Promise.resolve(wanted.map((order) => this.view(order)));
+  }
+
   /** For `FakePayments`. From the oldest. */
   listAll({ restaurantId }: RestaurantContext): Order[] {
     return this.stored
@@ -285,8 +299,9 @@ export class FakeOrders extends Orders {
     await this.confirmed(context, order, null);
   }
 
-  private record({ id }: Stored, event: FakeOrderEvent): void {
-    this.history.set(id, [...(this.history.get(id) ?? []), event]);
+  private record(order: Stored, event: FakeOrderEvent): void {
+    this.changedAt.set(order.id, this.clock.now());
+    this.history.set(order.id, [...(this.history.get(order.id) ?? []), event]);
   }
 
   private enter(order: Stored, to: OrderStatus, by: OrderActor): void {

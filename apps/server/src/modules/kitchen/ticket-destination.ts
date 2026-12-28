@@ -18,4 +18,7 @@ export abstract class TicketDestination {
 
   /** The order of a ticket already published changed. */
   abstract updated(context: RestaurantContext, ticket: KitchenTicket): Promise<void>;
+
+  /** Somebody saw the ticket as it is now. */
+  abstract seen(context: RestaurantContext, orderId: string): Promise<void>;
 }

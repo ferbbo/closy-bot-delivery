@@ -234,4 +234,13 @@ export abstract class Orders {
 
   /** The last `RECENT_ORDERS_LIMIT` of that customer, from the newest. */
   abstract listOfCustomer(context: RestaurantContext, customerId: string): Promise<Order[]>;
+
+  /**
+   * What the panel works with: every order that has not ended, however old, and the ones that ended
+   * but changed since that moment, or their payment did. From the oldest.
+   */
+  abstract listForPanel(
+    context: RestaurantContext,
+    options: { changedSince: Date },
+  ): Promise<Order[]>;
 }

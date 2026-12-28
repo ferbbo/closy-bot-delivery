@@ -6,6 +6,7 @@ import { fakeHarness } from '../../../test/support/contracts/fake-harness.js';
 import { describeKitchenContract } from '../../../test/support/contracts/kitchen-contract.js';
 import { contextWithoutDatabase } from '../../../test/support/restaurant-context.js';
 import { FakePanelAlerts } from '../../platform/alerts/fake-panel-alerts.js';
+import { FakeClock } from '../../platform/clock/fake-clock.js';
 import { FakeKitchen } from './fake-kitchen.js';
 import type { KitchenTicket } from './kitchen.js';
 
@@ -20,11 +21,14 @@ const newTicket = (): KitchenTicket => ({
 
 describeKitchenContract('FakeKitchen', () => {
   const alerts = new FakePanelAlerts();
-  const kitchen = new FakeKitchen(alerts);
+  const clock = new FakeClock('2026-12-28T00:30:00Z');
+  const kitchen = new FakeKitchen(alerts, clock);
   return Promise.resolve({
     ...fakeHarness,
     kitchen,
     alerts,
+    clock,
+    createStaffUser: () => Promise.resolve(randomUUID()),
     createOrder: () => Promise.resolve(newTicket()),
     countTickets: (restaurantId, orderId) =>
       Promise.resolve(

@@ -9,6 +9,8 @@ import type { RestaurantContext } from '../database/database.js';
 export const panelAlertSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('kitchen_ticket_published'), orderId: z.guid() }),
   z.object({ kind: z.literal('kitchen_ticket_updated'), orderId: z.guid() }),
+  /** Somebody saw it as it is now: the other screens stop calling. */
+  z.object({ kind: z.literal('kitchen_ticket_seen'), orderId: z.guid() }),
   z.object({
     kind: z.literal('outbox_message_failed'),
     outboxMessageId: z.guid(),

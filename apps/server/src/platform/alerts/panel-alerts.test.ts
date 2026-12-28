@@ -9,6 +9,7 @@ const conversationId = randomUUID();
 
 describe('panelAlertSchema', () => {
   it.each<PanelAlert>([
+    { kind: 'kitchen_ticket_seen', orderId },
     { kind: 'order_awaits_approval', orderId },
     { kind: 'order_cancelled_by_customer', orderId },
     { kind: 'payment_receipt_received', orderId },
