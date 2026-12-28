@@ -150,7 +150,7 @@ export class PostgresConversations extends Conversations {
       attention: attentionFrom(row),
       isOpen: row.isOpen,
       lastCustomerMessageAt: row.lastCustomerMessageAt,
-      lastMessage: (row.lastMessageId !== null && messageOf.get(row.lastMessageId)) || null,
+      lastMessage: messageOf.get(row.lastMessageId ?? '') ?? null,
       isUnreachable: row.isUnreachable,
     }));
   }
