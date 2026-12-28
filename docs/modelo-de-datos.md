@@ -30,7 +30,7 @@ Quince tablas de Postgres en cuatro áreas, y una de configuración del sistema.
 | `orders` | Pedido que el cliente confirmó | Código, carrito de origen, estado, medio de pago, dirección, tarifa, subtotal, total, tomado por bot o persona, estado del pago, medio con que se pagó, pagado en y por quién, comprobante |
 | `order_items` | Líneas del pedido | Nombre y precio copiados, cantidad, adiciones, notas |
 | `order_events` | Historial | Tipo (transición, modificación o pago), estado anterior y nuevo, detalle (D-92, D-95), quién, momento |
-| `kitchen_tickets` | La comanda publicada | Destino (panel o POS), vista por, vista en, actualizada en |
+| `kitchen_tickets` | La comanda publicada | Destino (panel o POS), vista por, vista en, actualizada en. Un cambio queda siempre con una hora posterior a la de quien la vio (D-143) |
 | `system_settings` | Una sola fila, de todo el sistema | Tope total de turnos en paralelo (D-110) |
 
 Si se agregan costos de proveedor, van en una tabla que ninguna herramienta del agente lee.

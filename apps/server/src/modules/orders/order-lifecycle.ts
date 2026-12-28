@@ -22,6 +22,11 @@ const TRANSITIONS: Record<OrderStatus, Partial<Record<OrderStatus, readonly Move
   rejected: {},
 };
 
+/** The final ones: nothing leaves them. */
+export const ENDED_STATUSES = (Object.keys(TRANSITIONS) as OrderStatus[]).filter(
+  (status) => Object.keys(TRANSITIONS[status]).length === 0,
+);
+
 /** What decides what may be done with an order. */
 export interface OrderFacts {
   status: OrderStatus;

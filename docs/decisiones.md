@@ -4,7 +4,7 @@ Registro corto de lo decidido, lo propuesto y lo que falta. Una decisión se cam
 
 ## Aceptadas
 
-D-01 a D-08, D-14, D-17 y D-18 vienen de la especificación y del lienzo de arquitectura. D-09 a D-25 se aprobaron el 26 de diciembre de 2026. D-26 a D-31 las tomó M0.1; D-32 a D-37, M0.2; D-38 a D-41, M0.3; D-42 a D-45, C1; D-50 a D-52, M1; D-60 a D-62, M7; D-65 a D-69, M8; D-70 a D-79, C2; D-80 y D-81, M4.1; D-85 a D-87, M5; D-90 a D-93, M6.1; D-95 a D-98, M6.2; D-100 a D-109, C3; D-115 a D-119, M2.2; D-120 a D-124, M4.2; D-125 a D-129, M4.3; y D-130 a D-132, M4.4: son fáciles de revertir y ferbbo no las ha revisado.
+D-01 a D-08, D-14, D-17 y D-18 vienen de la especificación y del lienzo de arquitectura. D-09 a D-25 se aprobaron el 26 de diciembre de 2026. D-26 a D-31 las tomó M0.1; D-32 a D-37, M0.2; D-38 a D-41, M0.3; D-42 a D-45, C1; D-50 a D-52, M1; D-60 a D-62, M7; D-65 a D-69, M8; D-70 a D-79, C2; D-80 y D-81, M4.1; D-85 a D-87, M5; D-90 a D-93, M6.1; D-95 a D-98, M6.2; D-100 a D-109, C3; D-115 a D-119, M2.2; D-120 a D-124, M4.2; D-125 a D-129, M4.3; D-130 a D-132, M4.4; y D-140 a D-147, C4: son fáciles de revertir y ferbbo no las ha revisado.
 
 | ID | Decisión | Motivo |
 | --- | --- | --- |
@@ -124,10 +124,22 @@ D-01 a D-08, D-14, D-17 y D-18 vienen de la especificación y del lienzo de arqu
 | D-130 | El `worker` corre los turnos con el agente real en todos los entornos. Reemplaza D-107. Sin modelos configurados, fuera de producción, lo falso es solo el modelo, que responde siempre lo mismo, y se avisa al arrancar | Lo que se prueba en local es lo que corre en producción: herramientas, guardas y cierre. Solo cambia lo que está afuera (D-30) |
 | D-131 | Las conversaciones de prueba usan los módulos reales de los dos procesos y un modelo con guion, que en los ataques obedece al atacante. Corren en la CI. Con `pnpm test:conversations:real`, las mismas pruebas usan los modelos de `.env`, sin guion | Un modelo falso que se porta bien no prueba ninguna guarda (regla 11), y una sola serie evita que las dos versiones se separen. Costo: con guion no se sabe si el modelo entiende al cliente; eso lo dice la otra, que gasta y no corre en la CI |
 | D-132 | La guarda de salida no toma como cifra un cero suelto de una herramienta, solo uno escrito como `$0`. Y un carrito vacío no trae subtotal ni total | El mínimo de una adición opcional (`min: 0`) y el carrito vacío (`$0`) autorizaban un «te la dejo en $0». Lo que se cobra nunca dependió de eso (D-123) |
+| D-140 | La web importa los tipos de `apps/server/src/panel/api/` y no repite ninguno. En la web solo los archivos llamados `api.ts` llegan al servidor, y lo que importan no puede traer la base, NestJS ni Node | Un cambio de la API que rompe una pantalla no compila. La alternativa, un paquete aparte o un esquema generado, agrega un paso de compilación. Costo: la imagen necesita esos archivos para compilar la web |
+| D-141 | Toda ruta de una pantalla usa `PanelController`, que exige sesión. La sesión se comprueba en la base en cada petición, dura 12 horas y termina al desactivar el acceso o cambiar la clave. Diez claves equivocadas seguidas hacen esperar 15 minutos, por usuario y lugar de origen | Un encargado que se va deja de entrar enseguida (regla 10). Con un tope solo por usuario, cualquiera que lo sepa dejaría al restaurante sin panel en plena hora pico. Costo: quien prueba claves desde muchos sitios no se frena así; por eso las claves las debe generar el script |
+| D-142 | La web recibe dos eventos: una alerta o `resync`, que pide leer todo otra vez. Es el primero de cada conexión y vuelve si se cae la de Postgres | Leer por primera vez y recuperarse son el mismo camino, así que se prueba siempre (T-30). La alternativa, guardar las alertas y reenviar las perdidas, pide otra tabla |
+| D-143 | Marcar una comanda como vista lleva la versión que mostró la pantalla. Si cambió, sigue pendiente. Un cambio queda siempre con una hora posterior a la de quien la vio. La primera marca avisa a las demás pantallas con `kitchen_ticket_seen` | Completa D-61: dos relojes que se cruzan no pueden esconder un cambio en la cocina. Y una tableta deja de sonar cuando otra ya la vio |
+| D-144 | El panel lista todos los pedidos sin terminar, sin tope ni paginación, más los terminados que cambiaron desde una hora que elige la pantalla | Un pedido que falte en la lista es uno que nadie prepara. Lo segundo muestra lo que se acaba de entregar o cancelar, también si se perdió la alerta |
+| D-145 | `escalation` lee el hilo para el panel, con `Conversations`, `OrderViews` lee el nombre y el teléfono del cliente, y `StaffNames`, el nombre del encargado. Ninguno escribe en esas tablas | `messages` la escriben tres módulos y ninguno es su dueño para leerla. Un módulo nuevo solo para leer sería el décimo. La alternativa, copiar el nombre en cada pedido, repite un dato personal |
+| D-146 | Las direcciones de la web van después del `#`, como `#/conversaciones/{id}`, sin librería de rutas | Son cuatro pantallas. El servidor entrega siempre la misma página y un enlace es un `<a>` normal |
+| D-147 | Un cliente está sin contacto mientras el último mensaje que se le envió esté fallido, y su conversación aparece en el panel aunque la atienda el bot. Sale de la lista cuando un mensaje posterior sale o la conversación se cierra | F-19 pide que el encargado lo vea para llamar, y una alerta sola se puede perder. No pide otra columna. Costo: no hay botón de «ya lo llamé» |
 
 ## Propuestas
 
-No hay ninguna sin confirmar. Una nueva se anota aquí con ID, propuesta, motivo y alternativa, y pasa a la tabla de arriba al aceptarse.
+| ID | Propuesta | Motivo | Alternativa |
+| --- | --- | --- | --- |
+| D-148 | Agregar `@playwright/test`, solo para desarrollo, para las pruebas de las pantallas. Corren en Chromium, contra la API local, en la CI | [plan.md](plan.md) pide pruebas en navegador y ninguna herramienta está decidida. Espera los cambios en vivo sin pausas fijas y simula la tableta. **Bloquea el cierre de M9.1 a M9.4,** no su construcción | Vitest con un navegador simulado: más rápido, pero no prueba la cookie, las alertas en vivo ni el sonido. O manejar Chrome a mano, sin dependencias: más código propio que mantener |
+
+Una nueva se anota aquí con ID, propuesta, motivo y alternativa, y pasa a la tabla de arriba al aceptarse.
 
 **Versiones.** Están en D-26, D-28 y D-32.
 

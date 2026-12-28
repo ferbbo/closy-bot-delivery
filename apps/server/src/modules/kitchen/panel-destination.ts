@@ -21,4 +21,8 @@ export class PanelDestination extends TicketDestination {
   updated(context: RestaurantContext, { orderId }: KitchenTicket): Promise<void> {
     return this.alerts.publish(context, { kind: 'kitchen_ticket_updated', orderId });
   }
+
+  seen(context: RestaurantContext, orderId: string): Promise<void> {
+    return this.alerts.publish(context, { kind: 'kitchen_ticket_seen', orderId });
+  }
 }
