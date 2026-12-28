@@ -1,3 +1,10 @@
+import {
+  Banknote,
+  type LucideIcon,
+  MessageCircle,
+  ReceiptText,
+  UtensilsCrossed,
+} from 'lucide-react';
 import type { ComponentType } from 'react';
 
 import { PATHS } from './links.js';
@@ -14,13 +21,27 @@ export interface ScreenProps {
 export interface Screen {
   path: string;
   label: string;
+  Icon: LucideIcon;
+  /** It takes the whole room and scrolls inside, instead of being a page. */
+  isFull?: boolean;
   Component: ComponentType<ScreenProps>;
 }
 
 /** In the order of the menu. The first one opens after signing in. */
 export const SCREENS = [
-  { path: PATHS.orders, label: 'Pedidos', Component: OrdersScreen },
-  { path: PATHS.conversations, label: 'Conversaciones', Component: ConversationsScreen },
-  { path: PATHS.receivables, label: 'Por cobrar', Component: ReceivablesScreen },
-  { path: PATHS.menu, label: 'Menú', Component: MenuScreen },
+  {
+    path: PATHS.orders,
+    label: 'Pedidos',
+    Icon: ReceiptText,
+    isFull: true,
+    Component: OrdersScreen,
+  },
+  {
+    path: PATHS.conversations,
+    label: 'Conversaciones',
+    Icon: MessageCircle,
+    Component: ConversationsScreen,
+  },
+  { path: PATHS.receivables, label: 'Por cobrar', Icon: Banknote, Component: ReceivablesScreen },
+  { path: PATHS.menu, label: 'Menú', Icon: UtensilsCrossed, Component: MenuScreen },
 ] as const satisfies Screen[];

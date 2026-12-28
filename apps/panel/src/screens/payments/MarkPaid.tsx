@@ -28,7 +28,8 @@ export function MarkPaid({ order }: MarkPaidProps) {
       ) : (
         <Button
           type="button"
-          className="justify-self-start"
+          variant="outline"
+          className="w-full"
           onClick={() => {
             setIsOpen(true);
           }}

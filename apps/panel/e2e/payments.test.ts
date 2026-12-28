@@ -52,6 +52,7 @@ test('T-40: what is delivered and not paid is listed until somebody marks it', a
 
   await expect(page.getByRole('article')).toHaveCount(2);
   await expect(page.getByRole('article').first()).toContainText(first.code);
+  await expect(page.getByRole('link', { name: 'Por cobrar' })).toContainText('2');
   for (const text of ['$67.000', 'Calle 1 # 2-3, Centro', 'Entregado el', 'Paga con: Efectivo']) {
     await expect(cardOf(page, first)).toContainText(text);
   }

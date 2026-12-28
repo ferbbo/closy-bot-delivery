@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 
 import { Button } from '../../components/ui/button.js';
 import { PATHS } from '../../links.js';
+import { useTellCount } from '../../nav-counts.js';
 import type { ScreenProps } from '../../screens.js';
 import { useRoute } from '../../shell/use-route.js';
 import { Chat } from './Chat.js';
@@ -18,6 +19,7 @@ export function ConversationsScreen({ id }: ScreenProps) {
   const isCurrent = useRoute().path === PATHS.conversations;
   const { data: conversations, problem, reload } = useConversations(isCurrent);
   const unattended = useConversationCalls(conversations, isCurrent);
+  useTellCount(PATHS.conversations, unattended);
   // Here and not in the chat, which closes when a ticket takes them to the orders.
   const [drafts, setDrafts] = useState<Partial<Record<string, Draft>>>({});
   const waiting = (conversations ?? []).filter(
@@ -60,11 +62,15 @@ export function ConversationsScreen({ id }: ScreenProps) {
   );
 }
 
-/** Below, because the one of the orders is above. */
+/**
+ * Below and to the left, because the one of the orders is above and their main button is to the
+ * right. On a phone that button is as wide as the screen, so it goes over it, as high as the bar of
+ * an order (`ActionBar`): only what scrolls is ever behind.
+ */
 function FloatingCall({ unattended }: { unattended: number }) {
   return createPortal(
     <div
-      className="fixed bottom-2 left-1/2 z-10 w-max max-w-[calc(100vw-1rem)] -translate-x-1/2"
+      className="fixed bottom-42 left-1/2 z-10 w-max max-w-[calc(100vw-1rem)] -translate-x-1/2 rounded-lg shadow-lg split:bottom-3 split:left-34 split:translate-x-0"
       role="status"
     >
       <Button asChild variant="call">

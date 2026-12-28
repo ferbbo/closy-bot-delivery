@@ -7,6 +7,8 @@ const RETRY_MS = 3_000;
 export interface Reading<T> {
   /** The last one that worked: an order on the screen does not vanish because the Wi-Fi did. */
   data: T | null;
+  /** When it was read, by the clock of the tablet: only good to know how long ago that was. */
+  readAt: number;
   problem: 'not_found' | 'no_answer' | null;
 }
 
@@ -25,7 +27,7 @@ export function useLiveRead<T>(path: string): Reading<T> & { reload: () => Promi
 
 /** One reading at a time, so that an old answer never replaces a newer one. */
 class Reader<T> {
-  private reading: Reading<T> = { data: null, problem: null };
+  private reading: Reading<T> = { data: null, readAt: 0, problem: null };
   private running: Promise<void> | null = null;
   private next: Promise<void> | null = null;
   private retry: number | undefined;
@@ -63,10 +65,11 @@ class Reader<T> {
   private async readOnce(): Promise<void> {
     window.clearTimeout(this.retry);
     try {
-      this.reading = { data: await this.read(), problem: null };
+      const data = await this.read();
+      this.reading = { data, readAt: Date.now(), problem: null };
     } catch (error) {
       if (error instanceof ApiError && error.status === 404) {
-        this.reading = { data: null, problem: 'not_found' };
+        this.reading = { data: null, readAt: Date.now(), problem: 'not_found' };
       } else {
         this.reading = { ...this.reading, problem: 'no_answer' };
         if (this.listeners.size > 0) {

@@ -3,6 +3,8 @@ import type { OrderView } from '../api/orders.js';
 /** An order as the kitchen and whoever delivers it work with it. */
 export interface OrderCard {
   order: OrderView;
+  /** Since the customer ordered, by the clock of the `api`: the one of a tablet may be wrong. */
+  waitedMs: number;
   /** Null until it is confirmed. A cancelled order keeps the one it had. */
   ticket: TicketView | null;
 }

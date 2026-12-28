@@ -1,12 +1,14 @@
 import { cn } from 'cn';
+import { LogOut } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 import type { StaffView } from '../api.js';
-import { Button } from '../components/ui/button.js';
+import { useCount } from '../nav-counts.js';
 import { type Panel, PanelContext } from '../panel-context.js';
 import { type Screen, SCREENS } from '../screens.js';
 import { createPanelApi, signOut } from './http.js';
 import { openLive } from './live.js';
+import { Mark } from './Mark.js';
 import { ScreenBoundary } from './ScreenBoundary.js';
 import { useRoute } from './use-route.js';
 
@@ -41,28 +43,32 @@ export function Shell({ staff, onSignedOut }: ShellProps) {
   return (
     panel && (
       <PanelContext value={panel}>
-        <div className="flex min-h-dvh flex-col">
-          <Header
+        <div className="flex min-h-dvh flex-col rail:h-dvh rail:flex-row">
+          <Rail
             panel={panel}
             onLeft={() => {
               onSignedOut('left');
             }}
           />
-          {isLost && (
-            <p className="bg-call px-5 py-3 font-semibold" role="alert">
-              El panel no está recibiendo lo nuevo: no aparece ni suena. Vuelve solo; si tarda,
-              revisa el internet de esta tableta.
-            </p>
-          )}
-          <Screens />
+          <div className="flex min-w-0 flex-1 flex-col rail:min-h-0">
+            {isLost && (
+              <p className="flex-none bg-call px-5 py-3 font-bold" role="alert">
+                El panel no está recibiendo lo nuevo: no aparece ni suena. Vuelve solo; si tarda,
+                revisa el internet de esta tableta.
+              </p>
+            )}
+            <Screens />
+          </div>
         </div>
       </PanelContext>
     )
   );
 }
 
-function Header({ panel, onLeft }: { panel: Panel; onLeft: () => void }) {
+/** The menu and who is working. At the side, as wide as a thumb needs; on a phone, on top. */
+function Rail({ panel, onLeft }: { panel: Panel; onLeft: () => void }) {
   const { staff } = panel;
+  const current = useCurrentScreen();
   const [isLeaving, setIsLeaving] = useState(false);
   const [hasFailed, setHasFailed] = useState(false);
 
@@ -80,14 +86,36 @@ function Header({ panel, onLeft }: { panel: Panel; onLeft: () => void }) {
   };
 
   return (
-    <header className="flex flex-wrap items-center gap-x-5 gap-y-1 border-b bg-card px-5 py-2">
-      <p className="mr-auto text-xl font-bold">{staff.restaurantName}</p>
-      <p className="text-muted-foreground">{staff.name}</p>
-      <Button type="button" variant="outline" disabled={isLeaving} onClick={() => void leave()}>
-        Salir
-      </Button>
+    <header className="flex flex-none flex-wrap items-center gap-x-3 bg-rail text-rail-foreground max-rail:px-3 max-rail:pt-2 rail:w-31 rail:flex-col rail:flex-nowrap rail:overflow-y-auto rail:px-2 rail:py-4">
+      <Mark className="size-9 flex-none rail:size-11" />
+      <p className="min-w-0 flex-1 text-sm leading-tight font-bold wrap-anywhere text-white rail:mt-2 rail:mb-4 rail:flex-none rail:text-center">
+        {staff.restaurantName}
+      </p>
+      <nav
+        className="flex gap-1 max-rail:order-last max-rail:basis-full max-rail:overflow-x-auto max-rail:py-2 rail:mb-auto rail:w-full rail:flex-col"
+        aria-label="Pantallas"
+      >
+        {screens.map((screen) => (
+          <ScreenLink key={screen.path} screen={screen} isCurrent={screen === current} />
+        ))}
+      </nav>
+      <p className="text-sm leading-tight font-semibold wrap-anywhere rail:mt-4 rail:text-center">
+        {staff.name}
+      </p>
+      <button
+        type="button"
+        className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg px-3 text-sm font-bold text-white hover:bg-white/10 disabled:opacity-50"
+        disabled={isLeaving}
+        onClick={() => void leave()}
+      >
+        <LogOut className="size-5" aria-hidden />
+        <span className="max-[30rem]:sr-only">Salir</span>
+      </button>
       {hasFailed && (
-        <p className="basis-full font-semibold text-destructive" role="alert">
+        <p
+          className="basis-full rounded-lg bg-white p-2 text-sm font-bold text-destructive"
+          role="alert"
+        >
           No se pudo salir. Revisa el internet e intenta otra vez.
         </p>
       )}
@@ -95,49 +123,72 @@ function Header({ panel, onLeft }: { panel: Panel; onLeft: () => void }) {
   );
 }
 
+function ScreenLink({
+  screen: { path, label, Icon },
+  isCurrent,
+}: {
+  screen: Screen;
+  isCurrent: boolean;
+}) {
+  const count = useCount(path);
+  return (
+    <a
+      href={`#/${path}`}
+      className={cn(
+        'relative flex min-h-16 flex-[1_0_auto] flex-col items-center justify-center gap-1 rounded-xl px-1.5 text-sm leading-tight font-semibold hover:bg-white/10 max-rail:min-h-14 rail:flex-none',
+        'max-[30rem]:text-[0.7rem]',
+        isCurrent && 'bg-background font-bold text-rail hover:bg-background',
+      )}
+      aria-current={isCurrent ? 'page' : undefined}
+    >
+      <Icon className="size-6" aria-hidden />
+      {label}
+      {count > 0 && (
+        // The floating buttons already say it with words.
+        <span
+          className="absolute top-1 left-[calc(50%+0.4rem)] min-w-5 rounded-full bg-call px-1 text-center text-xs leading-5 font-extrabold text-call-foreground"
+          aria-hidden
+        >
+          {count}
+        </span>
+      )}
+    </a>
+  );
+}
+
+function useCurrentScreen(): Screen {
+  const { path } = useRoute();
+  return screens.find((screen) => screen.path === path) ?? SCREENS[0];
+}
+
 /**
  * All of them stay open, and only one is seen: a new order has to sound in the kitchen while
  * somebody writes to a customer (D-151).
  */
 function Screens() {
-  const route = useRoute();
-  const current = screens.find(({ path }) => path === route.path) ?? SCREENS[0];
+  const { id } = useRoute();
+  const current = useCurrentScreen();
 
   return (
-    // At the side, as wide as a thumb needs. With little width, on top: the work keeps all of it.
-    <div className="grid flex-1 grid-cols-[13rem_minmax(0,1fr)] max-[52rem]:grid-cols-[minmax(0,1fr)] max-[52rem]:grid-rows-[auto_1fr]">
-      <nav
-        className="flex flex-col py-3 max-[52rem]:flex-row max-[52rem]:overflow-x-auto max-[52rem]:border-b max-[52rem]:py-0"
-        aria-label="Pantallas"
-      >
-        {screens.map(({ path, label }) => (
-          <a
+    <main className="flex min-h-0 flex-1 flex-col">
+      {screens.map((screen) => {
+        const { path, isFull, Component } = screen;
+        const isCurrent = screen === current;
+        return (
+          <section
             key={path}
-            href={`#/${path}`}
+            hidden={!isCurrent}
             className={cn(
-              'flex min-h-15 items-center px-5 focus-visible:-outline-offset-3',
-              'max-[52rem]:flex-[1_0_auto] max-[52rem]:justify-center max-[52rem]:px-3.5',
-              'max-[30rem]:px-2 max-[30rem]:text-sm',
-              path === current.path && 'bg-primary font-bold text-primary-foreground',
+              'min-h-0 min-w-0 flex-1',
+              isFull ? 'flex flex-col' : 'p-4 rail:overflow-y-auto rail:p-5',
             )}
-            aria-current={path === current.path ? 'page' : undefined}
           >
-            {label}
-          </a>
-        ))}
-      </nav>
-      <main className="p-5 max-[52rem]:p-4">
-        {screens.map(({ path, Component }) => {
-          const isCurrent = path === current.path;
-          return (
-            <section key={path} hidden={!isCurrent}>
-              <ScreenBoundary>
-                <Component id={isCurrent ? route.id : null} />
-              </ScreenBoundary>
-            </section>
-          );
-        })}
-      </main>
-    </div>
+            <ScreenBoundary>
+              <Component id={isCurrent ? id : null} />
+            </ScreenBoundary>
+          </section>
+        );
+      })}
+    </main>
   );
 }

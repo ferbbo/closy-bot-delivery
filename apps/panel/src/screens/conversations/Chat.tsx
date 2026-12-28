@@ -64,7 +64,7 @@ export function Chat({ conversationId, waiting, draft, onDraft, onChange }: Chat
     <Card
       role="article"
       aria-label="Chat"
-      className="h-[calc(100dvh-7rem)] min-h-104 min-w-0 px-4 wrap-anywhere max-[52rem]:h-[calc(100dvh-11rem)] max-[30rem]:h-[calc(100dvh-13.25rem)] max-[30rem]:min-h-136 max-[30rem]:gap-1.5 max-[30rem]:py-2"
+      className="h-[calc(100dvh-2.5rem)] min-h-104 min-w-0 px-4 wrap-anywhere max-rail:h-[calc(100dvh-10rem)] max-[30rem]:min-h-136 max-[30rem]:gap-1.5 max-[30rem]:py-2"
     >
       <Button asChild variant="link" className="self-start px-0 split:hidden">
         <a href={`#/${PATHS.conversations}`}>
@@ -137,7 +137,7 @@ function ChatHeader({ chat: { conversation, orders }, isSending, attend }: ChatH
         </ul>
       )}
       {isUnreachable && (
-        <p className="bg-call px-4 py-2 font-semibold">
+        <p className="rounded-lg bg-call px-4 py-2 font-semibold">
           El último mensaje no le llegó, y no lo sabe. Llámalo.
         </p>
       )}

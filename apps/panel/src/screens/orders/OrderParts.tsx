@@ -1,9 +1,18 @@
+import { cn } from 'cn';
+
 import { formatPesos, type OrderStatus, type OrderView } from '../../api.js';
 import { Notice } from '../../components/Notice.js';
+import { Badge } from '../../components/ui/badge.js';
 import { Button } from '../../components/ui/button.js';
 import type { OrderCard } from './api.js';
-import { formatTime } from './format.js';
+import { formatTime, paymentStateOf } from './format.js';
 import type { Advance, OrderActions } from './use-order-actions.js';
+import type { Pace, Wait } from './wait.js';
+
+interface PartProps {
+  card: OrderCard;
+  actions: OrderActions;
+}
 
 const ADVANCE_LABELS: Record<Advance, string> = {
   confirmed: 'Aprobar',
@@ -17,21 +26,21 @@ const isAdvance = (status: OrderStatus): status is Advance => status in ADVANCE_
 /** What the kitchen prepares. The text of the customer is always shown as text (T-31). */
 export function Items({ order, withPrices = false }: { order: OrderView; withPrices?: boolean }) {
   return (
-    <ul className="grid gap-2">
+    <ul className={cn('grid gap-2.5', withPrices && 'divide-y *:pb-2.5')}>
       {order.items.map(({ name, quantity, modifiers, notes, total }, index) => (
         <li key={index}>
-          <p className="flex gap-2 text-xl leading-tight font-bold">
-            <span className="min-w-6">{quantity}</span> {name}
+          <p className="flex items-baseline gap-2.5 text-lg leading-tight font-bold">
+            <span className="min-w-6 flex-none text-xl font-extrabold">{quantity}</span> {name}
             {withPrices && (
               <span className="ml-auto text-base font-normal">{formatPesos(total)}</span>
             )}
           </p>
-          {modifiers.length > 0 && <p className="pl-8">{modifiers.join(', ')}</p>}
+          {modifiers.length > 0 && (
+            <p className="pl-8.5 text-muted-foreground">{modifiers.join(', ')}</p>
+          )}
           {notes !== '' && (
             // What goes wrong when nobody reads it.
-            <p className="pl-8 underline decoration-call decoration-4 underline-offset-4">
-              {notes}
-            </p>
+            <p className="ml-8.5 w-fit rounded-md bg-call-soft px-2 py-0.5 font-bold">{notes}</p>
           )}
         </li>
       ))}
@@ -39,39 +48,44 @@ export function Items({ order, withPrices = false }: { order: OrderView; withPri
   );
 }
 
-/** Why it calls, and the button that stops it on every tablet. */
-export function TicketCall({ card, actions }: { card: OrderCard; actions: OrderActions }) {
-  const { order, ticket } = card;
+/** Why it calls: it is new, or it changed after somebody saw it. */
+export function callOf({ ticket }: OrderCard): string | null {
   if (!ticket?.isCalling) {
     return null;
   }
-  const { lastSeen, version } = ticket;
+  return ticket.lastSeen
+    ? `Cambió después de que ${ticket.lastSeen.byName} la vio, a las ${formatTime(ticket.lastSeen.at)}`
+    : 'Comanda nueva';
+}
+
+/** Stops the call on every tablet. Nothing if it does not call. */
+export function SeenButton({
+  card: { order, ticket },
+  actions,
+  className,
+}: PartProps & { className?: string }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 bg-call px-4 py-2 font-bold text-call-foreground">
-      <p>
-        {lastSeen
-          ? `Cambió después de que ${lastSeen.byName} la vio, a las ${formatTime(lastSeen.at)}`
-          : 'Comanda nueva'}
-      </p>
+    ticket?.isCalling && (
       <Button
         type="button"
         variant="call"
+        className={className}
         disabled={actions.isSending}
-        onClick={() => void actions.markSeen(order.id, version)}
+        onClick={() => void actions.markSeen(order.id, ticket.version)}
       >
         Ya la vi
       </Button>
-    </div>
+    )
   );
 }
 
 /** The next step of the order, if there is one. The API says which (docs/contratos/lote-4.md). */
-export function Advances({ card, actions }: { card: OrderCard; actions: OrderActions }) {
+export function Advances({ card, actions, className }: PartProps & { className?: string }) {
   return card.order.staffMoves.filter(isAdvance).map((to) => (
     <Button
       key={to}
       type="button"
-      className="flex-auto"
+      className={cn('flex-auto', className)}
       disabled={actions.isSending}
       onClick={() => void actions.advance(card, to)}
     >
@@ -79,6 +93,22 @@ export function Advances({ card, actions }: { card: OrderCard; actions: OrderAct
     </Button>
   ));
 }
+
+const PAYMENT_VARIANTS = { pending: 'owed', receipt_received: 'call', paid: 'settled' } as const;
+
+export function PaymentBadge({ order: { payment } }: { order: OrderView }) {
+  return <Badge variant={PAYMENT_VARIANTS[payment.status]}>{paymentStateOf(payment)}</Badge>;
+}
+
+const PACE_CLASSES: Record<Pace, string> = {
+  calm: 'bg-muted',
+  slow: 'bg-slow',
+  late: 'bg-destructive text-white',
+};
+
+/** The color of the wait, or of the call while nobody has seen the ticket. */
+export const waitClassOf = (card: OrderCard, { pace }: Wait): string =>
+  card.ticket?.isCalling ? 'bg-call text-call-foreground' : PACE_CLASSES[pace];
 
 export function Problem({ actions: { problem, forgetProblem } }: { actions: OrderActions }) {
   return problem !== null && <Notice onKnown={forgetProblem}>{problem}</Notice>;

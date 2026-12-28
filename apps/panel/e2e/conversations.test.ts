@@ -109,7 +109,7 @@ test('F-24: the chat of an order opens from it, and what the customer writes app
   await signIn(page, staff);
   await page
     .getByRole('article', { name: `Pedido ${order.code}` })
-    .getByRole('link', { name: 'Ver pedido' })
+    .getByRole('link', { name: order.code })
     .click();
 
   await page.getByRole('link', { name: 'Abrir el chat' }).click();
@@ -226,7 +226,7 @@ test('F-19: a message that did not arrive calls each time, until another one goe
   const maria = await chats.open('María');
   await chats.store(maria, { author: 'bot', text: 'Tu pedido va en camino' });
   await signIn(page, staff);
-  await expect(page.getByRole('region', { name: 'Confirmado' })).toContainText('Ninguno');
+  await expect(page.getByText('No hay pedidos en curso')).toBeVisible();
 
   await chats.fail(maria);
 
@@ -270,6 +270,7 @@ test('one that waits is announced on every screen until somebody takes it', asyn
   await expect(call).toHaveCount(0);
   await page.getByRole('link', { name: 'Pedidos' }).click();
   await expect(call).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Conversaciones', exact: true })).toContainText('1');
 
   await openChat(page, maria);
   await page.getByRole('button', { name: 'Tomar la conversación' }).click();

@@ -202,7 +202,8 @@ Cada conexión se vigila en sus dos tramos, porque puede morir sin avisar (D-153
 - **Un 401 en cualquier llamada** muestra la entrada. Al volver a entrar se abre la misma pantalla.
 - **Una pantalla que falla** no deja en blanco las demás.
 - **Los controles comunes** son componentes de shadcn/ui, en `src/components/ui/`, y los colores están en `src/shell/styles.css`. Las pantallas se escriben con clases de Tailwind (D-170).
-- **La pantalla de pedidos** vuelve a leer su lista con cada alerta de un pedido, de a una lectura por vez. Suena por cómo están los pedidos, no por la alerta (D-157).
+- **La pantalla de pedidos** vuelve a leer su lista con cada alerta de un pedido, de a una lectura por vez. Suena por cómo están los pedidos, no por la alerta (D-157). Se ve como lista o como cocina (D-172), y ocupa toda la pantalla: cada parte se desplaza por su lado.
+- **El menú lateral** cuenta lo que espera en cada pantalla, con `useTellCount`, en `src/nav-counts.ts`.
 - **La pantalla de conversaciones** muestra las que necesitan a una persona, y suena igual (D-162). El chat abierto se lee otra vez cada 5 s, porque ninguna alerta dice que un mensaje nuestro salió (D-163).
 
 ## Límites y tiempos
