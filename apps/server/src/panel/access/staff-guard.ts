@@ -25,7 +25,7 @@ export class StaffGuard implements CanActivate {
     // Everything in the panel is about customers: no browser or proxy keeps a copy.
     http.getResponse<ServerResponse>().setHeader('cache-control', 'no-store');
     const request = http.getRequest<IncomingMessage>();
-    const token = readCookie(request.headers.cookie, SESSION_COOKIE);
+    const token = sessionTokenOf(request);
     const session = token === undefined ? null : await this.access.sessionOf(token);
     if (!session) {
       throw new UnauthorizedException();
@@ -47,6 +47,11 @@ export function staffOf(request: IncomingMessage): StaffSession {
     throw new SafeError('Una ruta del panel pide el encargado sin StaffGuard');
   }
   return session;
+}
+
+/** For what outlives its request, such as the live alerts: the session may end in the meantime. */
+export function sessionTokenOf(request: IncomingMessage): string | undefined {
+  return readCookie(request.headers.cookie, SESSION_COOKIE);
 }
 
 function readCookie(header: string | undefined, name: string): string | undefined {

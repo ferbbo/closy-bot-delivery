@@ -1,4 +1,5 @@
 import { type ChildProcess, spawn } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { createServer } from 'node:net';
 import type { AddressInfo } from 'node:net';
@@ -6,6 +7,9 @@ import { fileURLToPath } from 'node:url';
 
 import { afterAll, afterEach, beforeAll, describe, expect, it } from '@jest/globals';
 
+import { hashPassword } from '../../src/panel/access/passwords.js';
+import { PostgresPanelAlerts } from '../../src/platform/alerts/postgres-panel-alerts.js';
+import { createRestaurant } from './support/fixtures.js';
 import { createTestDatabase, type TestDatabase } from './support/test-database.js';
 
 const API = '../../dist/main.api.js';
@@ -158,6 +162,54 @@ describe('api and worker processes', () => {
     expect((await exit).code).toBe(1);
     expect(output()).toContain('closy_app');
     expect(output()).not.toContain(db.ownerUrl);
+  });
+
+  it('T-30: api brings to the panel what the worker publishes, and an open panel does not hold it', async () => {
+    const { restaurantId, username } = await createRestaurant(db.owner);
+    await db.owner.query('UPDATE staff_users SET password_hash = $1 WHERE username = $2', [
+      await hashPassword('una clave larga'),
+      username,
+    ]);
+    const port = await freePort();
+    const { child, exit } = start(API, {
+      NODE_ENV: 'development',
+      PORT: port.toString(),
+      DATABASE_URL: db.appUrl,
+    });
+    await waitForHealth(port);
+    const panel = `http://localhost:${port.toString()}/api/panel`;
+
+    const signedIn = await fetch(`${panel}/session`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ username, password: 'una clave larga' }),
+    });
+    expect(signedIn.status).toBe(200);
+    const cookie = signedIn.headers.get('set-cookie')?.split(';')[0] ?? '';
+    const live = await fetch(`${panel}/live`, { headers: { cookie } });
+    let received = '';
+    const ended = (async () => {
+      for await (const chunk of live.body ?? []) {
+        received += Buffer.from(chunk as Uint8Array).toString();
+      }
+    })();
+    const arrives = async (text: string) => {
+      const deadline = Date.now() + 5_000;
+      while (!received.includes(text) && Date.now() < deadline) {
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      }
+      expect(received).toContain(text);
+    };
+    await arrives('resync');
+    const orderId = randomUUID();
+    await db.database.withRestaurant(restaurantId, (context) =>
+      new PostgresPanelAlerts().publish(context, { kind: 'order_changed', orderId }),
+    );
+    await arrives(orderId);
+
+    child.kill('SIGTERM');
+    expect(await exit).toEqual({ code: 0, signal: null });
+    await ended;
   });
 
   it('exits with an error when the port is taken', async () => {
