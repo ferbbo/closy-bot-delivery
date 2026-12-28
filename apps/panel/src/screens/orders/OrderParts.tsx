@@ -1,7 +1,5 @@
-import type { ReactNode } from 'react';
-
 import { formatPesos, type OrderStatus, type OrderView } from '../../api.js';
-import { Alert } from '../../components/ui/alert.js';
+import { Notice } from '../../components/Notice.js';
 import { Button } from '../../components/ui/button.js';
 import type { OrderCard } from './api.js';
 import { formatTime } from './format.js';
@@ -84,21 +82,6 @@ export function Advances({ card, actions }: { card: OrderCard; actions: OrderAct
 
 export function Problem({ actions: { problem, forgetProblem } }: { actions: OrderActions }) {
   return problem !== null && <Notice onKnown={forgetProblem}>{problem}</Notice>;
-}
-
-/** Something that somebody has to know, until they say that they do. */
-export function Notice({ children, onKnown }: { children: ReactNode; onKnown: () => void }) {
-  return (
-    <Alert
-      variant="destructive"
-      className="flex flex-wrap items-center justify-between font-semibold"
-    >
-      <p>{children}</p>
-      <Button type="button" variant="outline" onClick={onKnown}>
-        Entendido
-      </Button>
-    </Alert>
-  );
 }
 
 export const HOLD_LABELS: Record<NonNullable<OrderView['hold']>, string> = {

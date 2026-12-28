@@ -1,5 +1,7 @@
+import { cn } from 'cn';
 import { useState } from 'react';
 
+import { Button } from '../../components/ui/button.js';
 import { formatTime } from '../orders/format.js';
 import type { ThreadMessageView, ThreadPageView } from './api.js';
 import { DELIVERY_LABELS, formatDay, KIND_LABELS } from './format.js';
@@ -10,7 +12,7 @@ interface ThreadProps {
   readOlder: () => Promise<void>;
 }
 
-/** What everyone wrote, always as text (T-31). Its styles keep the newest one in sight. */
+/** What everyone wrote, always as text (T-31). */
 export function Thread({ thread: { messages, hasOlder }, readOlder }: ThreadProps) {
   const [state, setState] = useState<'idle' | 'reading' | 'failed'>('idle');
 
@@ -25,15 +27,26 @@ export function Thread({ thread: { messages, hasOlder }, readOlder }: ThreadProp
   };
 
   return (
-    <div className="thread" role="log" aria-label="Mensajes" tabIndex={0}>
-      <div className="thread-messages">
+    // Upside down on purpose: it stays at the newest one, and reading older ones moves nothing.
+    <div
+      className="flex min-h-36 flex-[1_1_0] flex-col-reverse overflow-y-auto border-y bg-background"
+      role="log"
+      aria-label="Mensajes"
+      tabIndex={0}
+    >
+      <div className="mb-auto grid justify-items-center gap-2 p-3">
         {hasOlder && (
-          <button type="button" disabled={state === 'reading'} onClick={() => void read()}>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={state === 'reading'}
+            onClick={() => void read()}
+          >
             Ver mensajes anteriores
-          </button>
+          </Button>
         )}
         {state === 'failed' && (
-          <p className="problem" role="alert">
+          <p className="font-semibold text-destructive" role="alert">
             No se pudieron leer. Intenta otra vez.
           </p>
         )}
@@ -43,8 +56,8 @@ export function Thread({ thread: { messages, hasOlder }, readOlder }: ThreadProp
           const previous = messages[index - 1];
           const isNewDay = !previous || formatDay(previous.at) !== day;
           return (
-            <div key={message.id} className="thread-entry">
-              {isNewDay && <p className="thread-day">{day}</p>}
+            <div key={message.id} className="grid w-full gap-2">
+              {isNewDay && <p className="justify-self-center text-muted-foreground">{day}</p>}
               <Message message={message} />
             </div>
           );
@@ -59,13 +72,29 @@ const AUTHOR_LABELS = { customer: 'Cliente', bot: 'Bot', staff: 'Encargado' } as
 function Message({ message }: { message: ThreadMessageView }) {
   const { id, author, kind, text, at, staffName, delivery, hasFile } = message;
   return (
-    <div className={`message from-${author}`}>
-      <p className="message-author">{staffName ?? AUTHOR_LABELS[author]}</p>
-      {kind !== 'text' && <p className="message-kind">{KIND_LABELS[kind]}</p>}
+    <div
+      data-slot="message"
+      className={cn(
+        'grid max-w-[min(36rem,85%)] justify-items-start gap-1 rounded-md bg-card px-3 py-2',
+        author !== 'customer' && 'justify-self-end border',
+        author === 'staff' && 'border-primary',
+      )}
+    >
+      <p className="text-[0.9375rem] font-bold">{staffName ?? AUTHOR_LABELS[author]}</p>
+      {kind !== 'text' && <p className="italic">{KIND_LABELS[kind]}</p>}
       {hasFile && <MessageFile messageId={id} isImage={kind === 'image'} />}
       {kind === 'image' && !hasFile && <p>No se guardó: el panel no puede mostrarla.</p>}
-      {text !== null && <p className="message-text">{text}</p>}
-      <p className={delivery === 'failed' ? 'message-when problem' : 'message-when'}>
+      {text !== null && (
+        <p data-slot="message-text" className="whitespace-pre-wrap">
+          {text}
+        </p>
+      )}
+      <p
+        className={cn(
+          'text-[0.9375rem]',
+          delivery === 'failed' ? 'font-semibold text-destructive' : 'text-muted-foreground',
+        )}
+      >
         {formatTime(at)}
         {delivery && ` · ${DELIVERY_LABELS[delivery]}`}
       </p>

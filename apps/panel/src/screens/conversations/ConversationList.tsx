@@ -1,3 +1,5 @@
+import { cn } from 'cn';
+
 import { conversationHref } from '../../links.js';
 import { usePanel } from '../../panel-context.js';
 import { formatTime } from '../orders/format.js';
@@ -22,11 +24,11 @@ export function ConversationList({ conversations, openId }: ConversationListProp
     return <p>Ninguna necesita a una persona. El bot atiende las demás.</p>;
   }
   return groups.map(({ label, items }) => (
-    <section key={label} aria-label={label}>
-      <h2>
+    <section key={label} className="grid gap-3" aria-label={label}>
+      <h2 className="flex justify-between border-b-3 border-foreground pb-1 text-xl font-bold">
         {label} <span>{items.length}</span>
       </h2>
-      <ul>
+      <ul className="grid gap-2">
         {items.map((conversation) => (
           <li key={conversation.id}>
             <Item conversation={conversation} isOpen={conversation.id === openId} />
@@ -43,21 +45,28 @@ function Item({ conversation, isOpen }: { conversation: ConversationView; isOpen
   const isTaken = attention.mode === 'human' && attention.staff !== null;
   return (
     <a
-      className={isWaiting(conversation) || isUnreachable ? 'conversation calling' : 'conversation'}
+      className={cn(
+        'grid gap-0.5 border-l-6 bg-card px-4 py-2.5 aria-[current]:outline-3 aria-[current]:outline-primary',
+        (isWaiting(conversation) || isUnreachable) && 'border-l-call',
+      )}
       href={conversationHref(id)}
       aria-current={isOpen ? 'true' : undefined}
     >
-      <span className="conversation-name">
+      <span className="flex justify-between gap-3">
         <strong>{nameOf(conversation)}</strong>
-        {lastMessage && <span>{formatTime(lastMessage.at)}</span>}
+        {lastMessage && (
+          <span className="flex-none text-muted-foreground">{formatTime(lastMessage.at)}</span>
+        )}
       </span>
-      {isUnreachable && <span className="conversation-why">No le llegó el último mensaje</span>}
+      {isUnreachable && <span className="font-semibold">No le llegó el último mensaje</span>}
       {isWaiting(conversation) && attention.mode === 'human' && attention.reason && (
-        <span className="conversation-why">{REASON_LABELS[attention.reason]}</span>
+        <span className="font-semibold">{REASON_LABELS[attention.reason]}</span>
       )}
-      {lastMessage && <span className="conversation-last">{summaryOf(lastMessage)}</span>}
+      {lastMessage && (
+        <span className="truncate text-muted-foreground">{summaryOf(lastMessage)}</span>
+      )}
       {isTaken && (
-        <span className="conversation-who">
+        <span className="text-muted-foreground">
           {attentionOf(attention, staff.staffUserId)}
           {lastMessage?.author === 'customer' && <strong> · Espera respuesta</strong>}
         </span>

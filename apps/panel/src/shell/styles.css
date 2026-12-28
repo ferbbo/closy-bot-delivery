@@ -1,6 +1,5 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
-@import './legacy.css';
 
 /*
  * The panel is read from a step away, in a bright kitchen and with wet hands: large text, strong
@@ -60,6 +59,11 @@
   --radius-sm: calc(var(--radius) - 2px);
   --radius-md: var(--radius);
   --radius-lg: calc(var(--radius) + 2px);
+}
+
+@theme {
+  /* From here on there is room for a list next to what is open. A tablet of 1024 px has none. */
+  --breakpoint-split: 64.0625rem;
 }
 
 @layer base {

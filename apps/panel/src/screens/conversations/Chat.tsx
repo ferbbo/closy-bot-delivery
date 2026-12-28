@@ -1,5 +1,8 @@
 import { useState } from 'react';
 
+import { Notice } from '../../components/Notice.js';
+import { Button } from '../../components/ui/button.js';
+import { Card } from '../../components/ui/card.js';
 import { ORDER_STATUS_LABELS } from '../../labels.js';
 import { orderHref, PATHS } from '../../links.js';
 import { ApiError, usePanel } from '../../panel-context.js';
@@ -57,13 +60,20 @@ export function Chat({ conversationId, waiting, draft, onDraft, onChange }: Chat
   const isMine = attention?.mode === 'human' && attention.staff?.staffUserId === staff.staffUserId;
 
   return (
-    <article className="chat" aria-label="Chat">
-      <a className="chat-back" href={`#/${PATHS.conversations}`}>
-        Volver a la lista{waiting > 0 && ` (${waiting.toString()} por atender)`}
-      </a>
+    // As tall as the screen, so that writing is always at hand. The menu takes more of a small one.
+    <Card
+      role="article"
+      aria-label="Chat"
+      className="h-[calc(100dvh-7rem)] min-h-104 min-w-0 px-4 wrap-anywhere max-[52rem]:h-[calc(100dvh-11rem)] max-[30rem]:h-[calc(100dvh-13.25rem)] max-[30rem]:min-h-136 max-[30rem]:gap-1.5 max-[30rem]:py-2"
+    >
+      <Button asChild variant="link" className="self-start px-0 split:hidden">
+        <a href={`#/${PATHS.conversations}`}>
+          Volver a la lista{waiting > 0 && ` (${waiting.toString()} por atender)`}
+        </a>
+      </Button>
       {readProblem === 'not_found' && <p>Esa conversación no existe en este restaurante.</p>}
       {readProblem === 'no_answer' && (
-        <p className="problem" role="alert">
+        <p className="font-semibold text-destructive" role="alert">
           No se pudo leer la conversación. Sigue intentando solo.
         </p>
       )}
@@ -72,17 +82,13 @@ export function Chat({ conversationId, waiting, draft, onDraft, onChange }: Chat
           <ChatHeader chat={chat} isSending={isSending} attend={attend} />
           <Thread thread={thread} readOlder={readOlder} />
           {problem !== null && (
-            <div className="chat-problem" role="alert">
-              <p>{problem}</p>
-              <button
-                type="button"
-                onClick={() => {
-                  setProblem(null);
-                }}
-              >
-                Entendido
-              </button>
-            </div>
+            <Notice
+              onKnown={() => {
+                setProblem(null);
+              }}
+            >
+              {problem}
+            </Notice>
           )}
           {isMine && chat.conversation.isOpen && (
             <Composer
@@ -95,7 +101,7 @@ export function Chat({ conversationId, waiting, draft, onDraft, onChange }: Chat
           )}
         </>
       )}
-    </article>
+    </Card>
   );
 }
 
@@ -110,26 +116,32 @@ function ChatHeader({ chat: { conversation, orders }, isSending, attend }: ChatH
   const { attention, customer, isOpen, isUnreachable } = conversation;
   const isTaken = attention.mode === 'human' && attention.staff !== null;
   return (
-    <header>
-      <div className="chat-who">
-        <h2>{nameOf(conversation)}</h2>
-        <a href={`tel:+${customer.phone}`}>Llamar al +{customer.phone}</a>
+    <header className="grid gap-1.5 max-[30rem]:gap-0">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+        <h2 className="text-xl font-bold">{nameOf(conversation)}</h2>
+        <Button asChild variant="link" className="px-0">
+          <a href={`tel:+${customer.phone}`}>Llamar al +{customer.phone}</a>
+        </Button>
       </div>
       {orders.length > 0 && (
-        <ul className="chat-orders" aria-label="Pedidos">
+        <ul className="flex flex-wrap gap-x-5" aria-label="Pedidos">
           {orders.map(({ id, code, status }) => (
             <li key={id}>
-              <a href={orderHref(id)}>
-                Pedido {code} · {ORDER_STATUS_LABELS[status]}
-              </a>
+              <Button asChild variant="link" className="px-0">
+                <a href={orderHref(id)}>
+                  Pedido {code} · {ORDER_STATUS_LABELS[status]}
+                </a>
+              </Button>
             </li>
           ))}
         </ul>
       )}
       {isUnreachable && (
-        <p className="chat-warning">El último mensaje no le llegó, y no lo sabe. Llámalo.</p>
+        <p className="bg-call px-4 py-2 font-semibold">
+          El último mensaje no le llegó, y no lo sabe. Llámalo.
+        </p>
       )}
-      <div className="chat-attention">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
         {isOpen ? (
           <>
             <p>
@@ -139,18 +151,18 @@ function ChatHeader({ chat: { conversation, orders }, isSending, attend }: ChatH
               )}
             </p>
             {isTaken ? (
-              <button type="button" disabled={isSending} onClick={() => void attend('bot')}>
-                Devolver al bot
-              </button>
-            ) : (
-              <button
+              <Button
                 type="button"
-                className="primary"
+                variant="outline"
                 disabled={isSending}
-                onClick={() => void attend('human')}
+                onClick={() => void attend('bot')}
               >
+                Devolver al bot
+              </Button>
+            ) : (
+              <Button type="button" disabled={isSending} onClick={() => void attend('human')}>
                 Tomar la conversación
-              </button>
+              </Button>
             )}
           </>
         ) : (

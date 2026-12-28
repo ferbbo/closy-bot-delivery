@@ -310,7 +310,7 @@ test('F-24: the whole thread can be read, and new messages leave no hole in it',
   }
   await signIn(page, staff);
   await openChat(page, maria);
-  const texts = () => messagesOf(page).locator('.message-text').allTextContents();
+  const texts = () => messagesOf(page).locator('[data-slot=message-text]').allTextContents();
   await expect.poll(texts).toEqual(written.slice(10));
   await expect(messageOf(page, 'Mensaje 60.')).toBeInViewport();
 
@@ -416,6 +416,15 @@ test('on a phone there is only the list or the chat, and the button to send is a
   await page.getByRole('button', { name: 'Tomar la conversación' }).click();
   await expect(page.getByRole('button', { name: 'Enviar' })).toBeInViewport({ ratio: 1 });
 
+  // The widest screen with one thing at a time, and the narrowest one with both.
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await expect(page.getByRole('region', { name: 'Por atender' })).toBeHidden();
+  await expect(page.getByRole('link', { name: /^Volver a la lista/ })).toBeVisible();
+  await page.setViewportSize({ width: 1025, height: 768 });
+  await expect(page.getByRole('region', { name: 'Por atender' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /^Volver a la lista/ })).toBeHidden();
+  await page.setViewportSize({ width: 390, height: 844 });
+
   await page.getByRole('link', { name: 'Volver a la lista (1 por atender)' }).click();
   await expect(page.getByRole('region', { name: 'Por atender' })).toContainText('Pedro');
 });
@@ -453,7 +462,7 @@ const openChat = async (page: Page, { conversationId }: Customer) => {
 
 const messagesOf = (page: Page) => page.getByRole('log', { name: 'Mensajes' });
 const messageOf = (page: Page, text: string) =>
-  messagesOf(page).locator('.message').filter({ hasText: text });
+  messagesOf(page).locator('[data-slot=message]').filter({ hasText: text });
 
 async function write(page: Page, text: string): Promise<void> {
   await page.getByLabel('Mensaje para el cliente').fill(text);
