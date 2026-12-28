@@ -99,6 +99,7 @@ Viven en el `package.json` de la raíz.
 - **TypeScript estricto,** sin `any`. Lo que llega de fuera (webhook, modelo, panel, variables de entorno) se valida con un esquema en la frontera.
 - **Los fallos esperados se devuelven como resultado tipado;** las excepciones quedan para lo inesperado. Nunca se traga un error en silencio.
 - **Toda llamada externa** lleva tiempo límite, devuelve un `ExternalResult` y pasa por una interfaz de `platform/` con una versión falsa para pruebas. Las pruebas no usan la red.
+- **Pantallas del panel:** los controles salen de `apps/panel/src/components/ui/` (shadcn/ui con Radix) y el resto son clases de Tailwind, con los colores de `shell/styles.css` (D-170).
 - **Reloj inyectable** (`Clock`) en todo lo que dependa de la hora. La zona del restaurante es `America/Bogota`.
 - **Registros estructurados** con `AppLogger`, que llevan `conversation_id`, `order_id` y `turn_id`, sin el texto del cliente.
 - **Commits:** `tipo(módulo): qué cambia`, por ejemplo `feat(orders): transición a rechazado`.

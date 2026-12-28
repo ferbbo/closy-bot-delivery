@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 
+import { Button } from '../../components/ui/button.js';
 import { orderHref, PATHS } from '../../links.js';
 import type { ScreenProps } from '../../screens.js';
 import { useRoute } from '../../shell/use-route.js';
 import type { OrderCard } from './api.js';
 import { Board } from './Board.js';
 import { OrderDetail } from './OrderDetail.js';
-import { Problem } from './OrderParts.js';
-import './orders.css';
+import { Notice, Problem } from './OrderParts.js';
 import { isCancelledByCustomer, useCalls } from './use-calls.js';
 import { useLiveRead } from './use-live-read.js';
 import { useOrderActions } from './use-order-actions.js';
@@ -30,11 +30,11 @@ export function OrdersScreen({ id }: ScreenProps) {
       {id !== null ? (
         <OrderDetail key={id} orderId={id} onChange={reload} />
       ) : (
-        <div className="orders">
+        <div className="grid gap-4">
           <h1>Pedidos</h1>
           <Problem actions={actions} />
           {problem !== null && (
-            <p className="problem" role="alert">
+            <p className="font-semibold text-destructive" role="alert">
               No se pudieron leer los pedidos. Sigue intentando solo.
             </p>
           )}
@@ -69,19 +69,17 @@ function Cancellations({
   return cards
     .filter((card) => isCancelledByCustomer(card) && !known.includes(card.order.id))
     .map(({ order: { id, code } }) => (
-      <div key={id} className="order-problem" role="alert">
-        <p>
-          El cliente canceló el pedido {code}. <a href={orderHref(id)}>Ver pedido</a>
-        </p>
-        <button
-          type="button"
-          onClick={() => {
-            onKnown(id);
-          }}
-        >
-          Entendido
-        </button>
-      </div>
+      <Notice
+        key={id}
+        onKnown={() => {
+          onKnown(id);
+        }}
+      >
+        El cliente canceló el pedido {code}.{' '}
+        <a className="text-primary underline" href={orderHref(id)}>
+          Ver pedido
+        </a>
+      </Notice>
     ));
 }
 
@@ -91,14 +89,23 @@ function FloatingCall({ unseen, isBlocked }: { unseen: number; isBlocked: boolea
     return null;
   }
   return createPortal(
-    <div className="floating-call" role="status">
+    <div
+      className="fixed top-2 left-1/2 z-10 flex w-max max-w-[calc(100vw-1rem)] -translate-x-1/2 flex-wrap justify-center gap-2"
+      role="status"
+    >
       {unseen > 0 && (
-        <a className="button" href={`#/${PATHS.orders}`}>
-          {unseen === 1 ? 'Hay 1 pedido por ver' : `Hay ${unseen.toString()} pedidos por ver`}
-        </a>
+        <Button asChild variant="call">
+          <a href={`#/${PATHS.orders}`}>
+            {unseen === 1 ? 'Hay 1 pedido por ver' : `Hay ${unseen.toString()} pedidos por ver`}
+          </a>
+        </Button>
       )}
       {/* Any touch starts it, also the one of this button. */}
-      {isBlocked && <button type="button">Activar el sonido de los pedidos</button>}
+      {isBlocked && (
+        <Button type="button" variant="call">
+          Activar el sonido de los pedidos
+        </Button>
+      )}
     </div>,
     document.body,
   );

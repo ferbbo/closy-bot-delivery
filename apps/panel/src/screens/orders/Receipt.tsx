@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 
 import { formatPesos } from '../../api.js';
+import { Button } from '../../components/ui/button.js';
 import { ORDER_STATUS_LABELS } from '../../labels.js';
 import { usePanel } from '../../panel-context.js';
 import type { ReceiptView } from './api.js';
@@ -40,10 +41,11 @@ export function Receipt({ orderId, messageId, actions }: ReceiptProps) {
 
   if (hasFailed) {
     return (
-      <div className="receipt">
+      <div className="grid justify-items-start gap-2">
         <p role="alert">No se pudo mostrar el comprobante.</p>
-        <button
+        <Button
           type="button"
+          variant="outline"
           onClick={() => {
             setReceipt(null);
             setHasFailed(false);
@@ -51,7 +53,7 @@ export function Receipt({ orderId, messageId, actions }: ReceiptProps) {
           }}
         >
           Intentar otra vez
-        </button>
+        </Button>
       </div>
     );
   }
@@ -59,13 +61,14 @@ export function Receipt({ orderId, messageId, actions }: ReceiptProps) {
     return <p>Cargando el comprobante…</p>;
   }
   return (
-    <div className="receipt">
+    <div className="grid justify-items-start gap-2">
       {receipt.url === null ? (
         <p>La imagen del comprobante ya no está guardada. Búscala en el chat del cliente.</p>
       ) : (
         <img
           src={receipt.url}
           alt="Comprobante que envió el cliente"
+          className="border"
           referrerPolicy="no-referrer"
           onError={() => {
             setHasFailed(true);
@@ -73,17 +76,18 @@ export function Receipt({ orderId, messageId, actions }: ReceiptProps) {
         />
       )}
       {receipt.assignableTo.length > 0 && (
-        <div className="receipt-orders">
+        <div className="grid justify-items-start gap-2">
           <p>¿Es de otro pedido de este cliente?</p>
           {receipt.assignableTo.map(({ id, code, total, status }) => (
-            <button
+            <Button
               key={id}
               type="button"
+              variant="outline"
               disabled={actions.isSending}
               onClick={() => void actions.assignReceipt(id, messageId)}
             >
               Pasar al {code} · {formatPesos(total)} · {ORDER_STATUS_LABELS[status]}
-            </button>
+            </Button>
           ))}
         </div>
       )}

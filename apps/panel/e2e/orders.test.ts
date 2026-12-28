@@ -239,6 +239,11 @@ test('D-77: rejecting needs a reason, and the customer reads it', async ({ page,
   await signIn(page, staff);
   await ticketOf(page, order).getByRole('link', { name: 'Ver pedido' }).click();
 
+  await page.getByRole('button', { name: 'Cancelar el pedido' }).click();
+  await page.getByRole('button', { name: 'Dejarlo como está' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByText('Confirmado desde')).toBeVisible();
+
   await page.getByRole('button', { name: 'Rechazar el pedido' }).click();
   await expect(page.getByRole('button', { name: 'Rechazar el pedido' })).toBeDisabled();
   await page.getByLabel('El cliente lo lee en WhatsApp').fill('Se acabó el pan');
@@ -278,7 +283,9 @@ test('F-25: the receipt is next to the order, and may be moved to another one', 
   await page.getByRole('button', { name: `Pasar al ${first.code}` }).click();
 
   await expect(image).toHaveCount(0);
-  await expect(page.getByRole('region', { name: 'Pago' })).toContainText('Paga con: Nequi');
+  await expect(page.getByRole('region', { name: 'Pago' })).toContainText(
+    'Paga con: Nequi. Sin pagar',
+  );
   await page.getByRole('link', { name: 'Volver a los pedidos' }).click();
   await expect(ticketOf(page, first)).toContainText('Comprobante recibido');
 });

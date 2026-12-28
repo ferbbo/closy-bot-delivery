@@ -201,7 +201,7 @@ Cada conexión se vigila en sus dos tramos, porque puede morir sin avisar (D-153
 - **Cada suscripción empieza con un `resync`,** sin esperar la conexión, y hay otro cuando se conecta: al entrar, una pantalla puede leer dos veces.
 - **Un 401 en cualquier llamada** muestra la entrada. Al volver a entrar se abre la misma pantalla.
 - **Una pantalla que falla** no deja en blanco las demás.
-- **Los colores, tamaños y controles comunes** están en `src/shell/styles.css`; cada pantalla trae su propio archivo.
+- **Los controles comunes** son componentes de shadcn/ui, en `src/components/ui/`, y los colores están en `src/shell/styles.css`. Las pantallas se escriben con clases de Tailwind (D-170).
 - **La pantalla de pedidos** vuelve a leer su lista con cada alerta de un pedido, de a una lectura por vez. Suena por cómo están los pedidos, no por la alerta (D-157).
 
 ## Límites y tiempos

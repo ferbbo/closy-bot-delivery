@@ -1,265 +1,102 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import './legacy.css';
+
 /*
- * What every screen shares. The panel is read from a step away, in a bright kitchen and with wet
- * hands: large text, strong contrast and targets of 48 px or more. Each screen brings its own file.
+ * The panel is read from a step away, in a bright kitchen and with wet hands: large text, strong
+ * contrast and targets of 48 px or more. There is no dark theme.
  */
 :root {
-  --steel: #e4eaec;
-  --paper: #ffffff;
-  --ink: #14262b;
-  --ink-soft: #4a5f66;
-  --line: #b9c6ca;
+  /* Steel of the counter, paper of the ticket. */
+  --background: #e4eaec;
+  --foreground: #14262b;
+  --card: #ffffff;
+  --card-foreground: var(--foreground);
+  --muted: #f1f4f5;
+  --muted-foreground: #4a5f66;
+  --border: #b9c6ca;
+  --input: var(--muted-foreground);
   /* What can be pressed, and where you are. */
-  --action: #0b5563;
-  /* What waits for somebody. */
-  --mustard: #ffc62e;
-  /* What went wrong. */
-  --tomato: #b3261e;
+  --primary: #0b5563;
+  --primary-foreground: #ffffff;
+  --secondary: var(--border);
+  --secondary-foreground: var(--foreground);
+  --accent: #d3e2e6;
+  --accent-foreground: var(--foreground);
+  --ring: var(--primary);
+  /* What waits for somebody. It is not in shadcn: it is the color of this panel. */
+  --call: #ffc62e;
+  --call-foreground: var(--foreground);
+  /* What went wrong, or cannot be undone. */
+  --destructive: #b3261e;
 
-  --target: 3rem;
-  --gap: 1rem;
+  --radius: 0.375rem;
 
-  color: var(--ink);
-  background: var(--steel);
-  font:
-    1.125rem/1.45 Roboto,
-    'Segoe UI',
-    'Helvetica Neue',
-    sans-serif;
+  font-size: 1.125rem;
 }
 
-* {
-  box-sizing: border-box;
+@theme inline {
+  --font-sans: Roboto, 'Segoe UI', 'Helvetica Neue', sans-serif;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--card);
+  --color-popover-foreground: var(--card-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-ring: var(--ring);
+  --color-call: var(--call);
+  --color-call-foreground: var(--call-foreground);
+  --color-destructive: var(--destructive);
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 2px);
 }
 
-/* A screen that is not the current one stays open, whatever its own styles say. */
-[hidden] {
-  display: none !important;
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+  }
+
+  h1 {
+    @apply text-3xl font-bold tracking-tight;
+  }
+
+  /* A screen that is not the current one stays open, whatever its own styles say. */
+  [hidden] {
+    display: none !important;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  button:not(:disabled),
+  [role='button'] {
+    cursor: pointer;
+  }
 }
 
-body {
-  margin: 0;
-}
-
-h1,
-p {
-  margin: 0;
-}
-
-h1 {
-  font-size: 1.75rem;
-  line-height: 1.15;
-  letter-spacing: -0.01em;
-}
-
-button,
-input {
-  min-height: var(--target);
-  color: inherit;
-  font: inherit;
-}
-
-button {
-  padding: 0 1.25rem;
-  border: 2px solid var(--action);
-  border-radius: 0.375rem;
-  color: var(--action);
-  background: transparent;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-button.primary {
-  color: var(--paper);
-  background: var(--action);
-}
-
-button:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
-
-input:not([type='checkbox']) {
-  width: 100%;
-  padding: 0 0.75rem;
-  border: 1px solid var(--ink-soft);
-  border-radius: 0.25rem;
-  background: var(--paper);
-  font-weight: 400;
-}
-
-:focus-visible {
-  outline: 3px solid var(--action);
-  outline-offset: 2px;
-}
-
-.problem {
-  color: var(--tomato);
-  font-weight: 600;
-}
-
-.notice {
-  display: grid;
-  justify-items: start;
-  gap: var(--gap);
-  max-width: 34rem;
-  padding: 2rem;
-}
-
-/* --- Sign in: a ticket torn from the printer of the kitchen --- */
-
-.sign-in {
-  display: grid;
-  place-items: center;
-  min-height: 100vh;
-  min-height: 100dvh;
-  padding: 1.5rem 1rem;
-}
-
-.ticket {
+/* A ticket torn from the printer of the kitchen. */
+@utility torn-edge {
   --tooth: 0.75rem;
 
-  display: grid;
-  gap: 1.25rem;
-  width: 100%;
-  max-width: 24rem;
-  padding: 2rem 1.75rem calc(2rem + var(--tooth));
-  background: var(--paper);
   mask:
     conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom /
       calc(2 * var(--tooth)) var(--tooth) repeat-x,
     linear-gradient(#000 0 0) top / 100% calc(100% - var(--tooth) + 1px) no-repeat;
-}
-
-.ticket label:not(.check) {
-  display: grid;
-  gap: 0.375rem;
-  font-weight: 600;
-}
-
-.ticket .check {
-  display: flex;
-  align-items: center;
-  gap: 0.625rem;
-  min-height: var(--target);
-}
-
-.check input {
-  width: 1.5rem;
-  min-height: 1.5rem;
-  margin: 0;
-  accent-color: var(--action);
-}
-
-/* --- Shell: the menu at the side, as wide as a thumb needs --- */
-
-.shell {
-  display: grid;
-  grid-template:
-    'header header' auto
-    'lost lost' auto
-    'menu main' 1fr / 13rem 1fr;
-  min-height: 100vh;
-  min-height: 100dvh;
-}
-
-.header {
-  grid-area: header;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.25rem 1.25rem;
-  padding: 0.5rem 1.25rem;
-  border-bottom: 1px solid var(--line);
-  background: var(--paper);
-}
-
-.restaurant {
-  margin-right: auto;
-  font-size: 1.25rem;
-  font-weight: 700;
-}
-
-.who {
-  color: var(--ink-soft);
-}
-
-.header .problem {
-  flex-basis: 100%;
-}
-
-.lost {
-  grid-area: lost;
-  padding: 0.75rem 1.25rem;
-  background: var(--mustard);
-  font-weight: 600;
-}
-
-.menu {
-  grid-area: menu;
-  display: flex;
-  flex-direction: column;
-  padding: 0.75rem 0;
-}
-
-.menu a {
-  display: flex;
-  align-items: center;
-  min-height: 3.75rem;
-  padding: 0 1.25rem;
-  color: var(--ink);
-  text-decoration: none;
-}
-
-.menu a:focus-visible {
-  outline-offset: -3px;
-}
-
-.menu [aria-current] {
-  color: var(--paper);
-  background: var(--action);
-  font-weight: 700;
-}
-
-.shell main {
-  grid-area: main;
-  min-width: 0;
-  padding: 1.25rem;
-}
-
-/* A tablet held upright, or a phone: the menu goes on top and the work keeps the whole width. */
-@media (max-width: 52rem) {
-  .shell {
-    grid-template:
-      'header' auto
-      'lost' auto
-      'menu' auto
-      'main' 1fr / 1fr;
-  }
-
-  .menu {
-    flex-direction: row;
-    padding: 0;
-    overflow-x: auto;
-    border-bottom: 1px solid var(--line);
-  }
-
-  .menu a {
-    flex: 1 0 auto;
-    justify-content: center;
-    padding: 0 0.875rem;
-  }
-
-  .shell main {
-    padding: 1rem;
-  }
-}
-
-@media (max-width: 30rem) {
-  .menu {
-    font-size: 0.875rem;
-  }
-
-  .menu a {
-    padding: 0 0.5rem;
-  }
 }

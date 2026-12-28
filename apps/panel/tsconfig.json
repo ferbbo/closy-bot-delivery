@@ -4,7 +4,8 @@
     "module": "esnext",
     "moduleResolution": "bundler",
     "lib": ["es2023", "dom", "dom.iterable"],
-    "types": ["vite/client"],
+    "types": ["vite/client", "node"],
+    "paths": { "@/*": ["./src/*"] },
     "jsx": "react-jsx",
     "noEmit": true
   },

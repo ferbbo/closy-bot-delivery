@@ -1,4 +1,4 @@
-import type { OrderView } from '../../api.js';
+import type { OrderView, PaymentView } from '../../api.js';
 import { ORDER_STATUS_LABELS, PAYMENT_METHOD_LABELS } from '../../labels.js';
 
 /** The restaurant is there, whatever the clock of the tablet says. */
@@ -25,13 +25,16 @@ export function lastChangeOf({ status, lastChange: { by, staffName, at } }: Orde
   }
 }
 
-export function paymentOf({ payment, paymentMethod }: OrderView): string {
-  const promised = `Paga con: ${PAYMENT_METHOD_LABELS[paymentMethod]}`;
+/** How they said they would pay. */
+export const promisedPaymentOf = ({ paymentMethod }: OrderView): string =>
+  `Paga con: ${PAYMENT_METHOD_LABELS[paymentMethod]}`;
+
+export function paymentStateOf(payment: PaymentView): string {
   switch (payment.status) {
     case 'pending':
-      return promised;
+      return 'Sin pagar';
     case 'receipt_received':
-      return `${promised}. Comprobante recibido`;
+      return 'Comprobante recibido';
     case 'paid':
       return `Pagado con: ${PAYMENT_METHOD_LABELS[payment.paidWith]}`;
   }

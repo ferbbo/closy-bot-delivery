@@ -1,6 +1,10 @@
 import { type SubmitEvent, useState } from 'react';
 
 import type { StaffView } from '../api.js';
+import { Button } from '../components/ui/button.js';
+import { Checkbox } from '../components/ui/checkbox.js';
+import { Input } from '../components/ui/input.js';
+import { Label } from '../components/ui/label.js';
 import { ApiError } from '../panel-context.js';
 import { callApi } from './http.js';
 
@@ -30,13 +34,17 @@ export function SignIn({ hasExpired, onSignedIn }: SignInProps) {
   };
 
   return (
-    <main className="sign-in">
-      <form className="ticket" onSubmit={(event) => void signIn(event)}>
+    <main className="grid min-h-dvh place-items-center px-4 py-6">
+      <form
+        className="torn-edge grid w-full max-w-96 gap-5 bg-card px-7 pt-8 pb-11"
+        onSubmit={(event) => void signIn(event)}
+      >
         <h1>Entra al panel</h1>
         {hasExpired && problem === null && <p>Tu sesión terminó. Entra otra vez para seguir.</p>}
-        <label>
-          Usuario
-          <input
+        <div className="grid gap-1.5">
+          <Label htmlFor="username">Usuario</Label>
+          <Input
+            id="username"
             name="username"
             autoComplete="username"
             autoCapitalize="none"
@@ -49,10 +57,11 @@ export function SignIn({ hasExpired, onSignedIn }: SignInProps) {
               setUsername(target.value);
             }}
           />
-        </label>
-        <label>
-          Clave
-          <input
+        </div>
+        <div className="grid gap-1.5">
+          <Label htmlFor="password">Clave</Label>
+          <Input
+            id="password"
             name="password"
             type={isPasswordSeen ? 'text' : 'password'}
             autoComplete="current-password"
@@ -66,25 +75,24 @@ export function SignIn({ hasExpired, onSignedIn }: SignInProps) {
               setPassword(target.value);
             }}
           />
-        </label>
-        <label className="check">
-          <input
-            type="checkbox"
+        </div>
+        <Label className="min-h-12 font-normal">
+          <Checkbox
             checked={isPasswordSeen}
-            onChange={({ target }) => {
-              setIsPasswordSeen(target.checked);
+            onCheckedChange={(checked) => {
+              setIsPasswordSeen(checked === true);
             }}
           />
           Ver la clave
-        </label>
+        </Label>
         {problem !== null && (
-          <p className="problem" role="alert">
+          <p className="font-semibold text-destructive" role="alert">
             {problem}
           </p>
         )}
-        <button type="submit" className="primary" disabled={isSending}>
+        <Button type="submit" disabled={isSending}>
           {isSending ? 'Entrando…' : 'Entrar'}
-        </button>
+        </Button>
       </form>
     </main>
   );

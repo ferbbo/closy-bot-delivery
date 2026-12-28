@@ -29,6 +29,7 @@ En la web, con rutas relativas a `apps/panel/src/`:
 | Menú de pantallas | `screens.ts` | Ya está | M9.1 |
 | Nombres de los estados y medios de pago | `labels.ts` | Ya está | Todas |
 | Enlaces entre pantallas | `links.ts` | Ya está | M9.2 enlaza al chat; M9.3 y M9.4, al pedido |
+| Componentes de shadcn/ui: botón, campos, tarjeta, aviso, diálogo | `components/ui/` | Ya está | Todas |
 | `MarkPaid`: el botón de pagado | `screens/payments/MarkPaid.tsx` | M9.4 | M9.2, junto al comprobante |
 
 ## Quién edita qué
@@ -47,6 +48,15 @@ M9.1 va sola, así que también toca lo de la raíz: `package.json`, `Dockerfile
 - **Ninguna agrega una variable de entorno:** `SESSION_SECRET` ya existe. `pg` pasa a ser dependencia de producción en M9.1, para escuchar las alertas (D-29).
 - **Ninguna necesita una migración.** `closy_app` lee `staff_users`, pero no escribe en ella: el script de accesos usa `DATABASE_MIGRATION_URL`.
 - **Los documentos son la excepción:** cada una toca sus casillas del plan y sus secciones. Si dos agregan filas en el mismo sitio, al traer `main` se conservan las dos. La línea «Estado del repositorio» de `AGENTS.md` la actualiza la última en fusionarse.
+
+## Los componentes
+
+Cambio del 28 de diciembre de 2026, con M9.2 ya fusionada: la web usa shadcn/ui, con Radix y Tailwind (D-170). M9.3 y M9.4 lo siguen así:
+
+- **Los botones, campos, tarjetas, avisos y diálogos salen de `components/ui/`.** Lo demás se escribe con clases de Tailwind. Ninguna pantalla trae ya su propio archivo de estilos. La de pedidos sirve de ejemplo.
+- **Los colores son los de `shell/styles.css`,** por su uso: `primary` es lo que se puede tocar; `call`, lo que espera a alguien; `destructive`, lo que falló o no se puede deshacer. Ninguna pantalla escribe un color.
+- **Un componente que falta** se agrega con `pnpm dlx shadcn@latest add <nombre>`, desde `apps/panel/`, y se ajusta a 48 px. Es un archivo nuevo: los que ya están no se editan. Todos usan `radix-ui`, que ya es dependencia.
+- **Lo que ya se escribió con el CSS anterior sigue funcionando** por `shell/legacy.css`. Cada una pasa su pantalla a los componentes, y la última en fusionarse borra ese archivo.
 
 ## Las rutas
 
