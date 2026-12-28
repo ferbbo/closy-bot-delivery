@@ -17,6 +17,8 @@ test('T-30: what was missed during a cut is read again when the panel reconnects
 }) => {
   await signIn(page, staff);
   const events = await listen(page);
+  // The one of subscribing and the one of connecting: only after it do the alerts arrive.
+  await expect.poll(() => events).toEqual([{ kind: 'resync' }, { kind: 'resync' }]);
   const seen = orderChanged();
   await restaurant.publish(seen);
   await expect.poll(() => events).toContainEqual({ kind: 'alert', alert: seen });

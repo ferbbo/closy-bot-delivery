@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 
-import { Database } from '../../platform/database/database.js';
+import { PanelAlerts } from '../../platform/alerts/panel-alerts.js';
+import { Database, type RestaurantContext } from '../../platform/database/database.js';
 import { AppLogger } from '../../platform/logging/app-logger.js';
 import { Outbox } from '../outbox/outbox.js';
 import { MessageInbox } from './message-inbox.js';
@@ -15,6 +16,7 @@ export class WebhookReceiver {
     private readonly database: Database,
     private readonly inbox: MessageInbox,
     private readonly outbox: Outbox,
+    private readonly alerts: PanelAlerts,
     logger: AppLogger,
   ) {
     this.logger = logger.for(WebhookReceiver.name);
@@ -68,9 +70,7 @@ export class WebhookReceiver {
       const stored =
         !waiting.has(customer) &&
         (await this.attempt(inRestaurant, () =>
-          this.database.withRestaurant(inRestaurant, (context) =>
-            this.inbox.store(context, message),
-          ),
+          this.database.withRestaurant(inRestaurant, (context) => this.store(context, message)),
         ));
       if (!stored) {
         waiting.add(customer);
@@ -86,6 +86,15 @@ export class WebhookReceiver {
       complete = recorded && complete;
     }
     return complete;
+  }
+
+  /** The alert goes out with the message, whoever attends the conversation. */
+  private async store(context: RestaurantContext, message: InboundMessage): Promise<void> {
+    const result = await this.inbox.store(context, message);
+    if (result.outcome === 'stored') {
+      const { conversationId } = result;
+      await this.alerts.publish(context, { kind: 'customer_message_received', conversationId });
+    }
   }
 
   private async attempt(
