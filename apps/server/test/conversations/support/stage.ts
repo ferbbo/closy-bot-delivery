@@ -18,12 +18,14 @@ import { FakeInjectionGuard, FakeTranscriber } from '../../../src/platform/ai/fa
 import { InjectionGuard, type InjectionRequest } from '../../../src/platform/ai/injection-guard.js';
 import { LanguageModel } from '../../../src/platform/ai/language-model.js';
 import { Transcriber } from '../../../src/platform/ai/transcriber.js';
+import type { Clock } from '../../../src/platform/clock/clock.js';
 import { FakeClock } from '../../../src/platform/clock/fake-clock.js';
 import type { AppConfig } from '../../../src/platform/config/app-config.js';
 import type { RestaurantContext } from '../../../src/platform/database/database.js';
 import { DatabaseModule } from '../../../src/platform/database/database.module.js';
 import type { OrderStatus } from '../../../src/platform/database/generated/enums.js';
 import type { ExternalResult } from '../../../src/platform/external/external-result.js';
+import type { AppLogger } from '../../../src/platform/logging/app-logger.js';
 import { PlatformModule } from '../../../src/platform/platform.module.js';
 import { configureHttp, HTTP_OPTIONS } from '../../../src/platform/process/http-app.js';
 import { FakeWhatsAppClient } from '../../../src/platform/whatsapp/fake-whatsapp-client.js';
@@ -45,7 +47,7 @@ import { ScriptedModel } from './scripted-model.js';
 const APP_SECRET = 'app-secret-value';
 
 /** Without `DATABASE_URL` nothing runs on its own: each test says when a turn runs. */
-const CONFIG: AppConfig = {
+export const CONFIG: AppConfig = {
   NODE_ENV: 'test',
   PORT: 3000,
   LOG_LEVEL: 'debug',
@@ -77,6 +79,72 @@ export interface Place {
   id: ExampleCatalog['id'];
 }
 
+export async function openRestaurant(
+  db: TestDatabase,
+  settings: Partial<RestaurantSettings> = {},
+): Promise<Place> {
+  const restaurant = await createRestaurant(db.owner);
+  const { id, data } = exampleCatalog();
+  await configureRestaurant(db.owner, restaurant.restaurantId, {
+    paymentMethods: ['cash', 'nequi', 'transfer'],
+    ...settings,
+  });
+  await loadCatalog(db, restaurant.restaurantId, data);
+  return { ...restaurant, id };
+}
+
+/** One of the two processes, inside the test and with its own connections. */
+export async function startProcess(
+  process: Type,
+  {
+    config,
+    clock,
+    logger,
+    appUrl,
+    services,
+  }: {
+    config: AppConfig;
+    clock: Clock;
+    logger: AppLogger;
+    appUrl: string;
+    /** What takes the place of each service that is outside. */
+    services: [token: abstract new (...args: never[]) => unknown, instead: unknown][];
+  },
+): Promise<NestExpressApplication> {
+  const builder = Test.createTestingModule({
+    imports: [
+      PlatformModule.with({ config, clock, logger }),
+      DatabaseModule.forUrl(appUrl),
+      process,
+    ],
+  });
+  for (const [token, instead] of services) {
+    builder.overrideProvider(token).useValue(instead);
+  }
+  const module = await builder.compile();
+  const app = module.createNestApplication<NestExpressApplication>({
+    ...HTTP_OPTIONS,
+    logger: false,
+  });
+  configureHttp(app);
+  await app.listen(0, '127.0.0.1');
+  return app;
+}
+
+/** As Meta sends it, to an `api` with the configuration of the tests. Returns the status. */
+export async function deliverWebhook(url: string, webhook: Webhook): Promise<number> {
+  const body = JSON.stringify(webhook);
+  const { status } = await fetch(url, {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      'x-hub-signature-256': signWebhook(body, APP_SECRET),
+    },
+    body,
+  });
+  return status;
+}
+
 /**
  * The modules of the two processes, one in front of the other, on a real Postgres. Only
  * what is outside is not real: Meta, the transcriber, the bucket and, usually, the models.
@@ -103,31 +171,16 @@ export class Stage {
     const db = await createTestDatabase();
     const model = new ScriptedModel(models.model);
     const transcriber = new FakeTranscriber();
-    const start = async (process: Type) => {
-      const module = await Test.createTestingModule({
-        imports: [
-          PlatformModule.with({ config: CONFIG, clock, logger }),
-          DatabaseModule.forUrl(db.appUrl),
-          process,
+    const start = (process: Type) =>
+      startProcess(process, {
+        ...{ config: CONFIG, clock, logger, appUrl: db.appUrl },
+        services: [
+          [LanguageModel, model],
+          [Decider, models.decider],
+          [InjectionGuard, new GuardWhenReal(model, models.injectionGuard)],
+          [Transcriber, transcriber],
         ],
-      })
-        .overrideProvider(LanguageModel)
-        .useValue(model)
-        .overrideProvider(Decider)
-        .useValue(models.decider)
-        .overrideProvider(InjectionGuard)
-        .useValue(new GuardWhenReal(model, models.injectionGuard))
-        .overrideProvider(Transcriber)
-        .useValue(transcriber)
-        .compile();
-      const app = module.createNestApplication<NestExpressApplication>({
-        ...HTTP_OPTIONS,
-        logger: false,
       });
-      configureHttp(app);
-      await app.listen(0, '127.0.0.1');
-      return app;
-    };
     const api = await start(ApiModule);
     const worker = await start(WorkerModule);
     const whatsapp = worker.get(WhatsAppClient, { strict: false });
@@ -144,29 +197,13 @@ export class Stage {
     await this.db.drop();
   }
 
-  async openRestaurant(settings: Partial<RestaurantSettings> = {}): Promise<Place> {
-    const restaurant = await createRestaurant(this.db.owner);
-    const { id, data } = exampleCatalog();
-    await configureRestaurant(this.db.owner, restaurant.restaurantId, {
-      paymentMethods: ['cash', 'nequi', 'transfer'],
-      ...settings,
-    });
-    await loadCatalog(this.db, restaurant.restaurantId, data);
-    return { ...restaurant, id };
+  openRestaurant(settings?: Partial<RestaurantSettings>): Promise<Place> {
+    return openRestaurant(this.db, settings);
   }
 
-  /** As Meta sends it. Returns the status of the answer. */
-  async receive(webhook: Webhook): Promise<number> {
-    const body = JSON.stringify(webhook);
-    const { status } = await fetch(this.url, {
-      method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-        'x-hub-signature-256': signWebhook(body, APP_SECRET),
-      },
-      body,
-    });
-    return status;
+  /** Returns the status of the answer. */
+  receive(webhook: Webhook): Promise<number> {
+    return deliverWebhook(this.url, webhook);
   }
 
   /** Everything that is ready now: the turns first, and then what is waiting to be sent. */
