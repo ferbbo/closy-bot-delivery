@@ -24,7 +24,7 @@ Ruta: todas en línea, sin motivo para delegar. Verificador independiente al fin
 - [x] **T3** (S6): la API sirve la web compilada, y la imagen la incluye. Commit `0e7beb2`.
 - [x] **T4** (S1, S2, S4, S6): armazón web: entrar, menú, `PanelContext` y reconexión. Commit «feat(panel): entrada y armazón de la web».
 - [x] **T5** (S5): pruebas en navegador con `@playwright/test` y su paso en la CI. Commit «test(panel): el acceso y las alertas, en un navegador».
-- [ ] **T6**: documentos y cierre.
+- [x] **T6**: documentos y cierre.
 
 ## Log
 
@@ -74,3 +74,5 @@ Ruta: todas en línea, sin motivo para delegar. Verificador independiente al fin
   - Playwright queda fijo en la 1.63.0, la del Chromium de este entorno.
   - El cambio de D-148 es el mismo commit del PR #24, que queda sin nada propio.
 - **L14.** Riesgo de T5: punto 5 (CI y una dependencia). La CI pasó en una máquina limpia sobre `a639506`. Verificador independiente sobre el mismo commit: sin bloqueos. Quitó `HttpOnly`, el tope de intentos y el `resync` de la `api`, y las pruebas fallaron; tres corridas y una con la máquina cargada pasaron. Atendidas: una espera justa, `/health` sin tiempo límite, y dos avisos para las pantallas en `docs/pruebas.md` (los servicios con `@Inject` y el bucket falso).
+- **L15.** RDD de `4e1a832` a `362b13c`, riesgo alto (CI): fiabilidad, aprobada y confirmada (`review-b86c6e2c9fe0ead1`). Dos observaciones que no bloquean. Los intentos de clave se cuentan por usuario y origen, y cada prueba usa un usuario propio, así que no se estorban. Otro proceso podría tomar el puerto de la `api` entre que se elige y se usa: la prueba fallaría con un mensaje claro. Se dejan como están. Las casillas del plan: riesgo pasivo, aprobada y confirmada (`review-8a76ce47fce9d7fc`). Revisado hasta `362b13c`; después solo cambian documentos.
+- **L16.** Cierre del carril A. Lint, tipos, compilación, 1226 pruebas unitarias, 869 de integración, 51 conversaciones y 10 en navegador, en verde.
