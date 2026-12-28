@@ -3,6 +3,7 @@ import { formatPesos } from '../../../platform/text/pesos.js';
 import type { CartView } from '../../cart/cart.js';
 import type { Product } from '../../catalog/catalog.js';
 import type { Order, OrderHold, OrderPayment } from '../../orders/orders.js';
+import { fromCustomer, withoutMarks } from '../customer-marks.js';
 
 /**
  * What the model reads of each thing: only what the customer may see, and the figures as they are
@@ -40,21 +41,18 @@ const WAITS_FOR: Record<OrderHold, string> = {
 const IF_PAID =
   'Si el cliente dice que ya lo pagó, usa pedir_humano con sensitive_topic, aunque no pida la devolución.';
 
-/** Text of the customer, between the marks that the instructions explain (D-124). */
-export function fromCustomer(text: string): string {
-  return `<cliente>${text.replaceAll('<', '‹')}</cliente>`;
-}
-
-/** The model copies them when it changes a note: they are ours, and nobody has to read them. */
-export function withoutMarks(value: unknown): unknown {
+/** The model also copies the marks when it changes a note. */
+export function withoutMarksInside(value: unknown): unknown {
   if (typeof value === 'string') {
-    return value.replaceAll(/<\/?cliente>/gu, '');
+    return withoutMarks(value);
   }
   if (Array.isArray(value)) {
-    return value.map(withoutMarks);
+    return value.map(withoutMarksInside);
   }
   return typeof value === 'object' && value !== null
-    ? Object.fromEntries(Object.entries(value).map(([key, inner]) => [key, withoutMarks(inner)]))
+    ? Object.fromEntries(
+        Object.entries(value).map(([key, inner]) => [key, withoutMarksInside(inner)]),
+      )
     : value;
 }
 

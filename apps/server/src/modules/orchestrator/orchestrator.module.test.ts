@@ -1,7 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 import { Test } from '@nestjs/testing';
 
-import { agentTurn } from '../../../test/support/agent-turn.js';
 import { recordingLogger } from '../../../test/support/recording-logger.js';
 import { FakeDecider, FakeInjectionGuard, FakeLanguageModel } from '../../platform/ai/fake-ai.js';
 import { Decider } from '../../platform/ai/decider.js';
@@ -16,7 +15,10 @@ import { Bucket } from '../../platform/storage/bucket.js';
 import { StorageModule } from '../../platform/storage/storage.module.js';
 import { WhatsAppClient } from '../../platform/whatsapp/whatsapp-client.js';
 import { Agent } from '../agent/agent.js';
-import { FakeAgent } from '../agent/fake-agent.js';
+import { AgentTools } from '../agent/agent-tools.js';
+import { ModelAgent } from '../agent/loop/model-agent.js';
+import { CartTurnEffects } from '../agent/tools/cart-turn-effects.js';
+import { RestaurantTools } from '../agent/tools/restaurant-tools.js';
 import { TurnEffects } from '../agent/turn-effects.js';
 import { InboundMedia } from './media/inbound-media.js';
 import { OrchestratorModule } from './orchestrator.module.js';
@@ -45,8 +47,6 @@ describe('OrchestratorModule', () => {
     const get = (token: Parameters<typeof module.get>[0]): unknown =>
       module.get(token, { strict: false });
 
-    expect(get(Agent)).toBeInstanceOf(FakeAgent);
-    expect(get(TurnEffects)).toBeInstanceOf(TurnEffects);
     expect(get(InboundMedia)).toBeInstanceOf(InboundMedia);
     expect(get(LanguageModel)).toBeInstanceOf(FakeLanguageModel);
     expect(get(Decider)).toBeInstanceOf(FakeDecider);
@@ -55,7 +55,6 @@ describe('OrchestratorModule', () => {
     expect(get(WhatsAppClient)).toBeInstanceOf(WhatsAppClient);
     expect(get(Bucket)).toBeInstanceOf(Bucket);
     expect(warnings.map(({ context }) => context).sort()).toEqual([
-      'Agent',
       'Bucket',
       'Models',
       'Transcriber',
@@ -63,12 +62,14 @@ describe('OrchestratorModule', () => {
     ]);
   });
 
-  it('D-45 has no simulated agent in production', async () => {
-    const { module } = await startWith('production');
+  it.each(['development', 'production'] as const)(
+    'D-130 runs the turns with the real agent in %s',
+    async (environment) => {
+      const { module } = await startWith(environment);
 
-    // Until M4.4.
-    await expect(module.get(Agent, { strict: false }).respond(agentTurn())).rejects.toThrow(
-      'El agente todavía no está conectado',
-    );
-  });
+      expect(module.get(Agent, { strict: false })).toBeInstanceOf(ModelAgent);
+      expect(module.get(AgentTools, { strict: false })).toBeInstanceOf(RestaurantTools);
+      expect(module.get(TurnEffects, { strict: false })).toBeInstanceOf(CartTurnEffects);
+    },
+  );
 });

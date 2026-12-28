@@ -14,6 +14,7 @@ import {
 import { AppLogger, type LogFields } from '../../../platform/logging/app-logger.js';
 import { Agent, type AgentOutcome, type AgentTurn, type TurnEnding } from '../agent.js';
 import { AgentTools, type ToolOutcome, type ToolSession } from '../agent-tools.js';
+import { fromCustomer, withoutMarks } from '../customer-marks.js';
 import { isToolName } from '../tool-arguments.js';
 import { NOT_SURE, SUMMARY_ALONE } from './agent-texts.js';
 import { ungroundedIn } from './grounding.js';
@@ -100,7 +101,7 @@ class Conversation {
         }
         continue;
       }
-      const answer = (text ?? '').replaceAll(/<\/?cliente>/gu, '');
+      const answer = withoutMarks(text ?? '');
       const problem = this.review(answer);
       if (!problem) {
         const isStalled = this.someToolWorked === false;
@@ -236,7 +237,7 @@ function messagesOf(turn: AgentTurn, cart: string): ModelMessage[] {
 }
 
 function ofCustomer(text: string): ModelMessage {
-  return { role: 'user', text: `<cliente>${text.replaceAll('<', '‹')}</cliente>` };
+  return { role: 'user', text: fromCustomer(text) };
 }
 
 /** Of the bot or of a person: the customer reads both in the same chat. */

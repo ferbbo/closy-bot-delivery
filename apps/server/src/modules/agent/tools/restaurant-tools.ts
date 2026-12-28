@@ -29,7 +29,7 @@ import {
   PAYMENT_METHOD_NAMES,
   productView,
   shortProductView,
-  withoutMarks,
+  withoutMarksInside,
 } from './tool-views.js';
 
 /** Dishes of a search that the model reads, from the one that is most like it. */
@@ -111,7 +111,7 @@ class RestaurantToolSession implements ToolSession {
   }
 
   async run(call: ToolCall): Promise<ToolOutcome> {
-    const parsed = parseToolCall({ ...call, arguments: withoutMarks(call.arguments) });
+    const parsed = parseToolCall({ ...call, arguments: withoutMarksInside(call.arguments) });
     if (!parsed.ok) {
       return parsed.problem === 'unknown_tool'
         ? refused('unknown_tool')
