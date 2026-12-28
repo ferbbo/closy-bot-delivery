@@ -102,7 +102,7 @@ apps/
         text/              cómo se escriben los valores en pesos
         storage/           `Bucket`: comprobantes y audios, cada restaurante en su carpeta
     prisma/                esquema y migraciones
-    test/                  integración y conversaciones
+    test/                  integración, conversaciones y carga
   panel/                   aplicación web estática: el armazón y una carpeta por pantalla
 docs/
 ```

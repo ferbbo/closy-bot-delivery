@@ -9,6 +9,7 @@ Qué se demuestra antes de dar un módulo por terminado. Cada `T-xx` nombra un c
 | Unitarias | Precios, transiciones, guardas, zonas, horario | Sin base ni red, con reloj fijo |
 | Integración | Restricciones, reservas, transacciones, outbox | Contra un Postgres real. Nunca se simula la base: ahí viven las garantías. Cada archivo pide la suya con `createTestDatabase()`, ya migrada y vacía |
 | Conversaciones | El agente de punta a punta | Con modelo falso en cada cambio; con el modelo real antes de cada despliegue |
+| Carga | La ráfaga de la hora pico | Los dos procesos con reloj y Postgres reales, y servicios falsos que tardan (D-173). A mano, antes de desplegar o al cambiar turnos, colas o límites |
 | Panel | Los recorridos del encargado | En Chromium, contra la `api` compilada y un Postgres real. Un archivo por pantalla, en `apps/panel/e2e/` |
 
 Meta, el modelo, el transcriptor, el decisor y el bucket tienen una versión falsa que también sabe fallar: tiempo agotado, 429, 5xx y respuesta inválida.
@@ -75,6 +76,20 @@ Meta, el modelo, el transcriptor, el decisor y el bucket tienen una versión fal
 | T-40 | El pago no mueve el pedido; «Por cobrar» muestra los entregados sin pagar y los quita al marcarlos | F-28 |
 | T-41 | Con pago anticipado exigido, el pedido no llega a cocina hasta el pago, y marcarlo pagado lo aprueba salvo que supere $300.000; por defecto no se exige | F-28 |
 | T-42 | El pico de un restaurante no detiene los turnos de otro | F-26 |
+
+## Prueba de carga
+
+`pnpm test:load` escribe como muchos clientes a la vez: 29 turnos por minuto durante 5 minutos, en momentos al azar que se repiten igual en cada corrida. Cada cliente pregunta (uno de cada cuatro, con una nota de voz), arma su pedido en dos mensajes seguidos y confirma. Son 6 llamadas al modelo en 3 turnos, el promedio de [producto.md](producto.md). Un turno empieza a su hora aunque el sistema esté atrasado.
+
+Al final imprime una tabla para el pull request, y falla si:
+
+- un turno queda sin respuesta, o recibe más de una;
+- un cliente que confirmó no tiene exactamente un pedido con su comanda;
+- más de 5 de cada 100 respuestas tardan 15 segundos o más, contados desde el último mensaje del cliente hasta que Meta acepta la respuesta;
+- un turno espera 30 segundos sin empezar, o se usa más del 80 % de las conexiones a Postgres;
+- hay un mensaje fallido, un webhook rechazado o una advertencia en los registros.
+
+`LOAD_TURNS_PER_MINUTE` y `LOAD_MINUTES` cambian la ráfaga. No mide a los proveedores reales, ni incluye tabletas con el panel abierto.
 
 ## Conversaciones de prueba
 

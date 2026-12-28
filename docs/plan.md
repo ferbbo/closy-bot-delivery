@@ -303,7 +303,7 @@ Cada pantalla incluye sus rutas en la API y sus pruebas en navegador.
 
 **M10.1 · Prueba de carga**
 
-- [ ] Ráfaga de 29 turnos por minuto contra versiones falsas, con el resultado en el pull request
+- [x] Ráfaga de 29 turnos por minuto contra versiones falsas, con el resultado en el pull request
 
 **M10.2 · Despliegue**
 
