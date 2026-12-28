@@ -37,9 +37,10 @@ Contrato común:
 - Los argumentos se validan contra un esquema. Uno inválido vuelve al modelo como error, no como excepción.
 - Ninguna acepta precio, descuento, total, estado del pedido o del pago, `restaurant_id` ni `customer_id`.
 - Los productos se identifican con ids que una herramienta devolvió, no con nombres libres.
-- El resultado es compacto y trae solo lo que el cliente puede ver.
+- El resultado es compacto y trae solo lo que el cliente puede ver, con los valores ya escritos (D-126).
+- Lo que no es del bot termina el turno en una persona: un pedido en la cocina o en camino, uno con pago, o un cambio que supera el tope de aprobación.
 
-**Confirmar.** El resumen mostrado queda ligado a una huella del carrito. Si el carrito cambia después, la confirmación no vale y se vuelve a mostrar el resumen. «Sí, pero sin cebolla» aplica el cambio y vuelve a leer el total; no crea el pedido.
+**Confirmar.** El resumen mostrado queda ligado a una huella del carrito. Si el carrito cambia después, la confirmación no vale y se vuelve a mostrar el resumen. «Sí, pero sin cebolla» aplica el cambio y vuelve a leer el total; no crea el pedido. Qué cuenta como un «sí» está en `modules/agent/tools/confirmation.ts` (D-125).
 
 **Un mensaje al confirmar** (D-16). El turno que confirma ya responde al cliente, y el ciclo de vida también encola la confirmación. Para no cobrar dos mensajes, la del ciclo de vida **es** la respuesta de ese turno.
 

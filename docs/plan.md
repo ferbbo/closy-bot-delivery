@@ -213,9 +213,9 @@ El agente es la versión falsa del contrato, con respuesta fija.
 
 **M4.3 · Herramientas**
 
-- [ ] Herramientas de consulta, de carrito y de pedido, que preparan cambios sin aplicarlos (D-14)
-- [ ] Confirmar, consultar, cancelar y modificar el pedido
-- [ ] `pedir_humano`, también cuando el cliente responde que ya pagó un pedido que el restaurante canceló o rechazó (D-93)
+- [x] Herramientas de consulta, de carrito y de pedido, que preparan cambios sin aplicarlos (D-14)
+- [x] Confirmar, consultar, cancelar y modificar el pedido
+- [x] `pedir_humano`, también cuando el cliente responde que ya pagó un pedido que el restaurante canceló o rechazó (D-93)
 
 **Cubre** F-01, F-02, F-04, F-06, F-07, F-23. **Pruebas** T-13, T-15.
 
