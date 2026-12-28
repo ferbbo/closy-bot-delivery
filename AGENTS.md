@@ -88,6 +88,7 @@ Viven en el `package.json` de la raíz.
 | `pnpm test:conversations:real` | Las mismas con los modelos de `.env`. Usa la red y cuesta: antes de desplegar, o al cambiar un prompt, una herramienta o un modelo |
 | `pnpm db:migrate` · `pnpm db:seed` | Migraciones y dos restaurantes de ejemplo, con `DATABASE_MIGRATION_URL` |
 | `pnpm catalog:load <número> <archivo>` | Carga el menú y las zonas de un restaurante, con `DATABASE_URL`. El formato está en el README |
+| `pnpm staff:access <acción> <número> <usuario>` | Crea un acceso al panel, cambia su clave o lo desactiva, con `DATABASE_MIGRATION_URL`. Está en el README |
 | `pnpm generate` | Cliente de Prisma, después de cambiar `schema.prisma`. Los demás comandos ya lo corren |
 
 ## Convenciones

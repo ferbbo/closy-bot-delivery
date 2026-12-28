@@ -96,6 +96,20 @@ pnpm catalog:load demo-00000001 menu.json
 
 El comando usa `DATABASE_URL`. El horario no va en el archivo.
 
+### Dar acceso al panel
+
+Cada encargado entra con su propio usuario: así queda quién hizo cada cambio. El usuario es único entre todos los restaurantes.
+
+```bash
+pnpm staff:access create demo-00000001 ana.perez "Ana Pérez"
+pnpm staff:access password demo-00000001 ana.perez     # otra clave: termina sus sesiones
+pnpm staff:access deactivate demo-00000001 ana.perez   # deja de entrar enseguida
+```
+
+La clave la genera el comando y solo la muestra esa vez. `password` también vuelve a dejar entrar a quien estaba desactivado. Los restaurantes de ejemplo ya traen un usuario sin clave: `encargado.hamburguesas` en `demo-00000001` y `encargado.pizzeria` en `demo-00000002`; dásela con `password`.
+
+El comando usa `DATABASE_MIGRATION_URL`, porque la aplicación no puede escribir los accesos. En producción, `SESSION_SECRET` firma las sesiones: usa uno largo y al azar, como el de `openssl rand -base64 32`. Cambiarlo cierra todas.
+
 La imagen se compila con `docker build -t closy-delivery .` y sirve para los dos procesos. `scripts/check-image.sh closy-delivery` comprueba que ambos arrancan y se apagan bien.
 
 ## Para seguir construyendo

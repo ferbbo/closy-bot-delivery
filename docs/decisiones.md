@@ -4,7 +4,7 @@ Registro corto de lo decidido, lo propuesto y lo que falta. Una decisión se cam
 
 ## Aceptadas
 
-D-01 a D-08, D-14, D-17 y D-18 vienen de la especificación y del lienzo de arquitectura. D-09 a D-25 se aprobaron el 26 de diciembre de 2026. D-26 a D-31 las tomó M0.1; D-32 a D-37, M0.2; D-38 a D-41, M0.3; D-42 a D-45, C1; D-50 a D-52, M1; D-60 a D-62, M7; D-65 a D-69, M8; D-70 a D-79, C2; D-80 y D-81, M4.1; D-85 a D-87, M5; D-90 a D-93, M6.1; D-95 a D-98, M6.2; D-100 a D-109, C3; D-115 a D-119, M2.2; D-120 a D-124, M4.2; D-125 a D-129, M4.3; D-130 a D-132, M4.4; y D-140 a D-147, C4: son fáciles de revertir y ferbbo no las ha revisado.
+D-01 a D-08, D-14, D-17 y D-18 vienen de la especificación y del lienzo de arquitectura. D-09 a D-25 se aprobaron el 26 de diciembre de 2026. D-26 a D-31 las tomó M0.1; D-32 a D-37, M0.2; D-38 a D-41, M0.3; D-42 a D-45, C1; D-50 a D-52, M1; D-60 a D-62, M7; D-65 a D-69, M8; D-70 a D-79, C2; D-80 y D-81, M4.1; D-85 a D-87, M5; D-90 a D-93, M6.1; D-95 a D-98, M6.2; D-100 a D-109, C3; D-115 a D-119, M2.2; D-120 a D-124, M4.2; D-125 a D-129, M4.3; D-130 a D-132, M4.4; D-140 a D-147, C4; y D-150 a D-154, M9.1: son fáciles de revertir y ferbbo no las ha revisado.
 
 | ID | Decisión | Motivo |
 | --- | --- | --- |
@@ -132,6 +132,9 @@ D-01 a D-08, D-14, D-17 y D-18 vienen de la especificación y del lienzo de arqu
 | D-145 | `escalation` lee el hilo para el panel, con `Conversations`, `OrderViews` lee el nombre y el teléfono del cliente, y `StaffNames`, el nombre del encargado. Ninguno escribe en esas tablas | `messages` la escriben tres módulos y ninguno es su dueño para leerla. Un módulo nuevo solo para leer sería el décimo. La alternativa, copiar el nombre en cada pedido, repite un dato personal |
 | D-146 | Las direcciones de la web van después del `#`, como `#/conversaciones/{id}`, sin librería de rutas | Son cuatro pantallas. El servidor entrega siempre la misma página y un enlace es un `<a>` normal |
 | D-147 | Un cliente está sin contacto mientras el último mensaje que se le envió esté fallido, y su conversación aparece en el panel aunque la atienda el bot. Sale de la lista cuando un mensaje posterior sale o la conversación se cierra | F-19 pide que el encargado lo vea para llamar, y una alerta sola se puede perder. No pide otra columna. Costo: no hay botón de «ya lo llamé» |
+| D-150 | La sesión es un texto firmado con `SESSION_SECRET`: quién entró, cuándo y una marca que cambia con la clave. Sin tabla de sesiones. Las claves equivocadas se cuentan en la memoria de la `api`, desde que llega el intento | No pide una migración, y `closy_app` no puede escribir en `staff_users`. Contar al llegar evita que cien intentos a la vez pasen todos. Costo: salir solo borra la cookie, así que una copiada sirve hasta 12 horas o hasta cambiar la clave; y reiniciar la `api` borra la cuenta. Con dos `api`, la cuenta pasaría a Postgres |
+| D-151 | El lugar de origen de quien inicia sesión es `X-Real-IP` en producción, y la conexión en los demás entornos | Es la que escribe el [proxy de Railway](https://docs.railway.com/networking/public-networking/specs-and-limits) y la que su equipo recomienda para limitar intentos. Sin proxy, quien llama la puede inventar. Para M10.2: comprobarla en staging, sobre todo si se pone otro proxy delante |
+| D-152 | `pnpm staff:access` crea un acceso, cambia su clave o lo desactiva. La clave la genera el comando (16 letras y números, sin los que se confunden), la muestra una vez y se guarda con `scrypt`. Nadie elige la suya | La fase 1 no tiene pantalla de accesos (F-16). Con claves así, probar desde muchos sitios no sirve (D-141). Cambiar la clave también vuelve a activar a quien estaba desactivado, para que nunca vuelva con la anterior |
 
 ## Propuestas
 
