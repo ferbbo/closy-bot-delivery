@@ -103,14 +103,15 @@ export function cartView(
       total: formatPesos(item.total),
       ...(!item.available && { available: false }),
     })),
-    subtotal: formatPesos(subtotal),
+    // Without dishes nothing costs anything, and a «$0» here could be said to the customer (T-12).
+    ...(items.length > 0 && { subtotal: formatPesos(subtotal) }),
     delivery: delivery && {
       address: fromCustomer(delivery.address),
       zone: delivery.zoneName,
       fee: formatPesos(delivery.fee),
     },
     paymentMethod: paymentMethod && PAYMENT_METHOD_NAMES[paymentMethod],
-    total: total === null ? null : formatPesos(total),
+    total: total === null || items.length === 0 ? null : formatPesos(total),
     /** The order stays as it is until this cart is confirmed. */
     changesOrder,
   };

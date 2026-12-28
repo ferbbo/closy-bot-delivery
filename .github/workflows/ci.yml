@@ -46,6 +46,7 @@ jobs:
       - run: pnpm test
       - run: pnpm build
       - run: pnpm test:integration
+      - run: pnpm test:conversations
 
   image:
     runs-on: ubuntu-latest
