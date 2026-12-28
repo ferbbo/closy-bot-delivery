@@ -57,3 +57,10 @@ Ruta: todas en línea, sin motivo para delegar. Verificador independiente al fin
   - También se atendieron: un formulario de otro sitio podía iniciar sesión (415), un carácter nulo en el usuario daba 500 (400), llegar al tope no dejaba rastro (un aviso, sin el usuario) y el mensaje de un usuario que ya existe.
   - Se dejan como están: agrupar direcciones IPv6 (con claves generadas, probar desde muchos sitios no sirve, D-141), más de 10 entradas correctas a la vez del mismo usuario, y nombres raros en el comando, que solo usa una persona de confianza.
 - **L9.** Comprobación del bloqueo sobre `7d8e57d`: cerrado. Con 1.000 y 2.000 inicios de sesión a la vez, el webhook responde 200 en 13 a 30 ms, una sesión abierta sigue funcionando y se puede entrar enseguida. Queda un aviso: unas 8.500 peticiones por segundo sin pausa, a cualquier ruta, sí lo afectan; eso se limita en el proxy, para M10.2.
+- **L10.** RDD. Se revisó todo el pull request de una vez y no commit por commit, porque la corrección de L8 cambia lo del primero.
+
+  | Tramo | Riesgo | Resultado |
+  | --- | --- | --- |
+  | `main` (`825e94b`) a `8e0fb94` | Alto (inicio de sesión; procesos e imagen) | Riesgo, resiliencia y fiabilidad, aprobada y confirmada (`review-bdf772e6e35cdc44`). 8 observaciones, ninguna bloquea |
+
+  Atendidas después: los avisos culpaban siempre al internet de la tableta, dos aserciones con carrera y el diagnóstico de `check-image.sh`. La espera de 15 minutos sí está probada, en la serie de contrato. Para T5: probar en navegador la reconexión y `App.tsx`. Se dejan: vaciar la cuenta de intentos con 10.000 usuarios distintos, que con claves de 79 bits no sirve de nada, y dos pruebas de claves que miden tiempo.

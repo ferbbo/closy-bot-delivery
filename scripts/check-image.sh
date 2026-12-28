@@ -19,7 +19,7 @@ for name in api worker; do
   done
   if [ "$name" = api ]; then
     page=$(docker exec "$container" node -e \
-      "fetch('http://localhost:3000/').then((r) => r.text()).then(console.log)")
+      "fetch('http://localhost:3000/').then((r) => r.text()).then(console.log)") || page=''
     if [[ "$page" != *'<div id="root">'* ]]; then
       echo "api: does not serve the panel: «$page»" >&2
       exit 1

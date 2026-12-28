@@ -56,7 +56,8 @@ export function App() {
       return access.hasFailed ? (
         <main className="notice">
           <p role="alert">
-            El panel no responde. Revisa el internet de esta tableta; sigue intentando solo.
+            El panel no responde. Sigue intentando solo; si tarda, revisa el internet de esta
+            tableta.
           </p>
         </main>
       ) : null;

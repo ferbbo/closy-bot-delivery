@@ -115,8 +115,7 @@ describe('route of the live alerts', () => {
 
     app.access.deactivate(staff.staffUserId);
 
-    await until(() => stream.isOver);
-    expect(live.size).toBe(1);
+    await until(() => stream.isOver && live.size === 1);
     expect(still.isOver).toBe(false);
   });
 
@@ -143,8 +142,7 @@ describe('route of the live alerts', () => {
 
     app.access.sessionOf = () => Promise.reject(new Error('Postgres no responde'));
 
-    await until(() => stream.isOver);
-    expect(live.size).toBe(0);
+    await until(() => stream.isOver && live.size === 0);
   });
 
   it('does not hold the shutdown of the process', async () => {
@@ -155,8 +153,7 @@ describe('route of the live alerts', () => {
     isClosed = true;
 
     expect(Date.now() - startedAt).toBeLessThan(2_000);
-    await until(() => stream.isOver && other.isOver);
-    expect(live.size).toBe(0);
+    await until(() => stream.isOver && other.isOver && live.size === 0);
   });
 });
 

@@ -48,8 +48,8 @@ export function Shell({ staff, onSignedOut }: ShellProps) {
           />
           {isLost && (
             <p className="lost" role="alert">
-              Sin conexión: lo nuevo no aparece ni suena. Revisa el internet de esta tableta; el
-              panel vuelve solo.
+              El panel no está recibiendo lo nuevo: no aparece ni suena. Vuelve solo; si tarda,
+              revisa el internet de esta tableta.
             </p>
           )}
           <Screens />
