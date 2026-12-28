@@ -116,5 +116,5 @@ test('a panel that opens while the api does not answer says so, and gets in by i
 
   await page.unroute('**/api/panel/session');
 
-  await expect(page.getByText(staff.name, { exact: true })).toBeVisible();
+  await expect(page.getByText(staff.name, { exact: true })).toBeVisible({ timeout: 15_000 });
 });

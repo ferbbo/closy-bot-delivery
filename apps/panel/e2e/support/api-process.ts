@@ -68,7 +68,7 @@ export class ApiProcess {
 
   private async isHealthy(): Promise<boolean> {
     try {
-      return (await fetch(`${this.url}/health`)).ok;
+      return (await fetch(`${this.url}/health`, { signal: AbortSignal.timeout(1_000) })).ok;
     } catch {
       return false;
     }

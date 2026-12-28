@@ -24,7 +24,7 @@ Meta, el modelo, el transcriptor, el decisor y el bucket tienen una versión fal
 | El recorrido completo, del webhook a lo que se le pide a Meta | `Stage` y `Customer`, en `test/conversations/support/` |
 | Las alertas al panel | `FakePanelAlerts`, que guarda lo publicado; `FakeLiveAlerts`, lo que llega a la web |
 | Las rutas de una pantalla del panel | `startPanelApp`, en `test/support/panel/`: HTTP real con `FakePanelAccess`, que agrega encargados con `add` |
-| Una pantalla en el navegador | `test` y `signIn`, en `apps/panel/e2e/support/panel-test.ts`. Cada prueba recibe un `restaurant` nuevo, un encargado en `staff` y la `api`, que se puede apagar y volver a encender; `db` prepara los datos |
+| Una pantalla en el navegador | `test` y `signIn`, en `apps/panel/e2e/support/panel-test.ts`. Cada prueba recibe un `restaurant` nuevo, un encargado en `staff` y la `api`, que se puede apagar y volver a encender; `db` prepara los datos, con las funciones de `test/integration/support/fixtures.ts`. Un servicio con `@Inject` en su constructor no se puede importar ahí: Playwright no entiende ese decorador. La `api` usa el bucket falso, vacío: una imagen se simula con `page.route` |
 | Lo que el panel lee de las conversaciones | `FakeConversations`, sobre una `FakeEscalation` |
 | Que una implementación cumple su contrato | La función `describe…Contract` de su servicio, en `test/support/contracts/` |
 | Los registros | `recordingLogger`, o un `LogWriter` con `write`, que recibe cada línea |
