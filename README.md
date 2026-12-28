@@ -49,6 +49,8 @@ pnpm test:integration
 
 `pnpm test:conversations` corre las conversaciones de prueba del agente contra ese mismo Postgres, con un modelo simulado. `pnpm test:conversations:real` usa los modelos configurados en `.env`, y cuesta.
 
+`pnpm test:load` simula la hora pico contra ese mismo Postgres, durante 5 minutos. Qué mide está en [docs/pruebas.md](docs/pruebas.md).
+
 `pnpm test:panel` prueba el panel en un navegador, contra ese mismo Postgres. La primera vez, descarga Chromium:
 
 ```bash
