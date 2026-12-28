@@ -25,7 +25,7 @@ Ruta: todas en línea, sin motivo para delegar.
 - [x] **T2** (S1 a S6, S9): tablero, comanda, acciones y detalle con comprobante, en la web. Commit «feat(panel): pantalla de pedidos y comanda».
 - [x] **T3** (S2, S3, S7, S9): sonido y avisos. Mismo commit.
 - [x] **T4** (S8): pruebas en navegador. Mismo commit.
-- [ ] **T5**: documentos y cierre.
+- [x] **T5**: documentos y cierre.
 
 ## Log
 
@@ -55,3 +55,5 @@ Ruta: todas en línea, sin motivo para delegar.
 - **L7.** RDD de `main` (`703702c`) a `14af396`, riesgo medio: riesgo, resiliencia y fiabilidad, aprobada y confirmada (`review-0e0d9ca15383c7bf`). Cinco observaciones, ninguna bloquea.
   - Corregida, con su RED en T-23: el aviso de una cancelación ya cerrado volvía a salir al regresar de ver un pedido. También se liberan los botones aunque falle armar el mensaje de error.
   - Se dejan: una lectura que nunca termina no puede ocurrir, porque `callApi` corta a los 15 s; y todo fallo de la red llega como `ApiError`, así que el mensaje de «no respondió» sí sale.
+- **L8.** RDD de `14af396` a la corrección, riesgo medio: fiabilidad, aprobada y confirmada (`review-0fe17b7efa246268`). Tres observaciones que no bloquean. Se dejan: releer la lista nunca falla, por contrato de `use-live-read.ts`, y dos toques de una persona no caben en el mismo dibujo de la pantalla. Que los botones se liberen si falla armar el mensaje no tiene prueba propia. Después solo cambian documentos.
+- **L9.** Riesgo: ninguno de la lista. Rutas y pantalla nuevas; no cambia ningún contrato, migración ni dependencia. Cierre del carril A, 2026-12-28.
