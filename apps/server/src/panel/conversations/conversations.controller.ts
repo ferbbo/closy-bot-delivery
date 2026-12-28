@@ -139,7 +139,8 @@ export class ConversationsController {
 
   /**
    * Whoever writes has the conversation, so nobody writes while the bot attends (D-161). The click
-   * decides if the message is new: the answer is the same the second time.
+   * decides if the message is new. Sent again, it also takes the conversation again: if another
+   * person got it in between, that is a 409 even though the first message went out.
    */
   @Post(':conversationId/messages')
   @HttpCode(200)
