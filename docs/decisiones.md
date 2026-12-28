@@ -132,14 +132,11 @@ D-01 a D-08, D-14, D-17 y D-18 vienen de la especificación y del lienzo de arqu
 | D-145 | `escalation` lee el hilo para el panel, con `Conversations`, `OrderViews` lee el nombre y el teléfono del cliente, y `StaffNames`, el nombre del encargado. Ninguno escribe en esas tablas | `messages` la escriben tres módulos y ninguno es su dueño para leerla. Un módulo nuevo solo para leer sería el décimo. La alternativa, copiar el nombre en cada pedido, repite un dato personal |
 | D-146 | Las direcciones de la web van después del `#`, como `#/conversaciones/{id}`, sin librería de rutas | Son cuatro pantallas. El servidor entrega siempre la misma página y un enlace es un `<a>` normal |
 | D-147 | Un cliente está sin contacto mientras el último mensaje que se le envió esté fallido, y su conversación aparece en el panel aunque la atienda el bot. Sale de la lista cuando un mensaje posterior sale o la conversación se cierra | F-19 pide que el encargado lo vea para llamar, y una alerta sola se puede perder. No pide otra columna. Costo: no hay botón de «ya lo llamé» |
+| D-148 | `@playwright/test`, solo para desarrollo, prueba las pantallas del panel. Corre en Chromium, contra la API local, y en la CI. La aceptó ferbbo el 28 de diciembre de 2026 | [plan.md](plan.md) pide pruebas en navegador. Espera los cambios en vivo sin pausas fijas y simula la tableta. La alternativa, Vitest con un navegador simulado, no prueba la cookie, las alertas en vivo ni el sonido; manejar Chrome a mano es más código propio |
 
 ## Propuestas
 
-| ID | Propuesta | Motivo | Alternativa |
-| --- | --- | --- | --- |
-| D-148 | Agregar `@playwright/test`, solo para desarrollo, para las pruebas de las pantallas. Corren en Chromium, contra la API local, en la CI | [plan.md](plan.md) pide pruebas en navegador y ninguna herramienta está decidida. Espera los cambios en vivo sin pausas fijas y simula la tableta. **Bloquea el cierre de M9.1 a M9.4,** no su construcción | Vitest con un navegador simulado: más rápido, pero no prueba la cookie, las alertas en vivo ni el sonido. O manejar Chrome a mano, sin dependencias: más código propio que mantener |
-
-Una nueva se anota aquí con ID, propuesta, motivo y alternativa, y pasa a la tabla de arriba al aceptarse.
+No hay ninguna sin confirmar. Una nueva se anota aquí con ID, propuesta, motivo y alternativa, y pasa a la tabla de arriba al aceptarse.
 
 **Versiones.** Están en D-26, D-28 y D-32.
 

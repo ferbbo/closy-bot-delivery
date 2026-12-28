@@ -2,7 +2,7 @@
 
 Lo que M9.1 le entrega a las tres pantallas, y lo que M9.2, M9.3 y M9.4 acuerdan entre ellas. Está congelado: si no te alcanza, sigue la regla del ajuste de contrato de [plan.md](../plan.md).
 
-**Antes de empezar M9.1,** mira D-148 en [decisiones.md](../decisiones.md): la herramienta de las pruebas en navegador es una dependencia nueva y la acepta ferbbo. Si sigue en «Propuestas», busca su respuesta en el pull request de C4. Se puede construir todo lo demás, pero sin esas pruebas ninguna funcionalidad del lote se cierra.
+**Las pruebas en navegador** usan `@playwright/test`, ya aceptado (D-148 en [decisiones.md](../decisiones.md)). Lo agrega M9.1, con la base de esas pruebas y su paso en la CI. Sin ellas ninguna funcionalidad del lote se cierra.
 
 ## Qué ofrece cada pieza
 
