@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from '@jest/globals';
 
 import { DATA_NOTICE } from '../../src/modules/orchestrator/turn-texts.js';
+import { TURN_LEASE_MS } from '../../src/platform/config/limits.js';
 import { Customer } from '../conversations/support/customer.js';
 import { together, use, write } from '../conversations/support/scripted-model.js';
 import { type Place, Stage } from '../conversations/support/stage.js';
@@ -110,6 +111,35 @@ describe('the whole path', () => {
       expect(await customer.onlyOrder()).toMatchObject({ status: 'confirmed', tickets: 1 });
     },
   );
+
+  it('T-05: a worker that dies while the model answers leaves one order and one answer', async () => {
+    await customer.readsSummary();
+    const received = customer.received.length;
+    stage.model.play([use('confirmar_pedido'), use('confirmar_pedido')], { preparing: true });
+    await customer.send('Sí, confirmo');
+    stage.clock.advance(3_000);
+    const reply = stage.model.reply.bind(stage.model);
+    let isFirst = true;
+    stage.model.reply = async (request) => {
+      const answer = await reply(request);
+      if (isFirst) {
+        isFirst = false;
+        stage.clock.advance(TURN_LEASE_MS + 1);
+        expect(await stage.releaseExpired()).toBe(true);
+        await stage.work();
+      }
+      return answer;
+    };
+    try {
+      await stage.work();
+    } finally {
+      stage.model.reply = reply;
+    }
+
+    stage.model.assertPlayed();
+    expect(customer.received).toHaveLength(received + 1);
+    expect(await customer.onlyOrder()).toMatchObject({ status: 'confirmed', tickets: 1 });
+  });
 
   it.each([
     ['they asked for it', true],

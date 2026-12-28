@@ -31,8 +31,11 @@ export function modelsForConversations(logger: AppLogger): TurnModels {
     return { model: null, decider: new FakeDecider(), injectionGuard: new FakeInjectionGuard() };
   }
   const parsed = parseAppConfig({ ...process.env, NODE_ENV: 'test' });
-  const missing = REQUIRED.filter((name) => !parsed.ok || parsed.config[name] === undefined);
-  if (!parsed.ok || missing.length > 0) {
+  if (!parsed.ok) {
+    throw new Error(`La configuración de .env no es válida: ${parsed.problems.join(', ')}`);
+  }
+  const missing = REQUIRED.filter((name) => parsed.config[name] === undefined);
+  if (missing.length > 0) {
     // Without this, the fake ones would answer and the result would look like the real one.
     throw new Error(`Falta configurar los modelos reales en .env: ${missing.join(', ')}`);
   }

@@ -62,6 +62,11 @@ export class ScriptedModel extends LanguageModel {
     this.unexpected = 0;
   }
 
+  /** Whether the next answer comes from the script. */
+  get isPlaying(): boolean {
+    return !this.isReal;
+  }
+
   /** A part that was not played as written means that the test proves something else. */
   assertPlayed(): void {
     if (this.unexpected > 0 || this.script.length > 0) {

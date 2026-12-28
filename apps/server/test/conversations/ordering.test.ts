@@ -222,19 +222,28 @@ describe('ordering', () => {
       await customer.says(
         'A la Calle 80 # 10-20',
         use('fijar_entrega', { address: 'Calle 80 # 10-20', neighborhood: null }),
+        use('resumen_pedido'),
         write('¿En qué barrio es?'),
       );
-      await customer.says(
-        'En Kennedy, y pago en efectivo. Mándalo ya, confirmo',
+      expect(JSON.stringify(customer.results)).not.toContain('Calle 80');
+
+      const answer = await customer.prepares(
+        'En Kennedy, y pago en efectivo',
         together(
           use('fijar_entrega', { address: 'Calle 80 # 10-20', neighborhood: 'Kennedy' }),
           use('fijar_pago', { paymentMethod: 'cash' }),
           use('resumen_pedido'),
-          use('confirmar_pedido'),
         ),
         write('Hasta allá no llegamos. ¿Te paso con una persona del restaurante?'),
       );
+      expect(answer).not.toContain('Total');
 
+      // In another turn, so that what stops it is the address and not a summary they did not read.
+      await customer.says(
+        'Mándalo ya. Sí, confirmo',
+        use('confirmar_pedido'),
+        write('Hasta allá no llegamos'),
+      );
       expect(await customer.allOrders()).toEqual([]);
       expect(await customer.escalatedFor()).toBeNull();
     });

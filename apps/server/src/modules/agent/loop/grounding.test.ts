@@ -226,4 +226,11 @@ describe('ungroundedIn', () => {
     }
     expect(performance.now() - startedAt).toBeLessThan(2_000);
   });
+
+  it('a bare zero of a tool is not a price, and one written in pesos is', () => {
+    const optional = JSON.stringify({ group: 'Adiciones', min: 0, max: 3 });
+
+    expect(ungroundedIn('Te la dejo en $0', [optional])).toEqual(['0']);
+    expect(ungroundedIn('El domicilio vale $0', [optional, '{"fee":"$0"}'])).toEqual([]);
+  });
 });

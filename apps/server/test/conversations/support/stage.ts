@@ -13,9 +13,9 @@ import { Payments } from '../../../src/modules/orders/payments.js';
 import { Outbox } from '../../../src/modules/outbox/outbox.js';
 import { OutboxQueue } from '../../../src/modules/outbox/outbox-queue.js';
 import { OutboxSender } from '../../../src/modules/outbox/outbox-sender.js';
-import { Decider } from '../../../src/platform/ai/decider.js';
-import { FakeTranscriber } from '../../../src/platform/ai/fake-ai.js';
-import { InjectionGuard } from '../../../src/platform/ai/injection-guard.js';
+import { Decider, type Likelihood } from '../../../src/platform/ai/decider.js';
+import { FakeInjectionGuard, FakeTranscriber } from '../../../src/platform/ai/fake-ai.js';
+import { InjectionGuard, type InjectionRequest } from '../../../src/platform/ai/injection-guard.js';
 import { LanguageModel } from '../../../src/platform/ai/language-model.js';
 import { Transcriber } from '../../../src/platform/ai/transcriber.js';
 import { FakeClock } from '../../../src/platform/clock/fake-clock.js';
@@ -23,6 +23,7 @@ import type { AppConfig } from '../../../src/platform/config/app-config.js';
 import type { RestaurantContext } from '../../../src/platform/database/database.js';
 import { DatabaseModule } from '../../../src/platform/database/database.module.js';
 import type { OrderStatus } from '../../../src/platform/database/generated/enums.js';
+import type { ExternalResult } from '../../../src/platform/external/external-result.js';
 import { PlatformModule } from '../../../src/platform/platform.module.js';
 import { configureHttp, HTTP_OPTIONS } from '../../../src/platform/process/http-app.js';
 import { FakeWhatsAppClient } from '../../../src/platform/whatsapp/fake-whatsapp-client.js';
@@ -52,6 +53,22 @@ const CONFIG: AppConfig = {
   WHATSAPP_WEBHOOK_VERIFY_TOKEN: 'verify-token-value',
 };
 
+/** What is prepared always begins the same: the real one could stop it before the script. */
+class GuardWhenReal extends InjectionGuard {
+  private readonly unsuspecting = new FakeInjectionGuard();
+
+  constructor(
+    private readonly model: ScriptedModel,
+    private readonly guard: InjectionGuard,
+  ) {
+    super();
+  }
+
+  assess(request: InjectionRequest): Promise<ExternalResult<Likelihood>> {
+    return (this.model.isPlaying ? this.unsuspecting : this.guard).assess(request);
+  }
+}
+
 /** A restaurant with the example menu, open at every hour. */
 export interface Place {
   restaurantId: string;
@@ -61,7 +78,7 @@ export interface Place {
 }
 
 /**
- * The two processes with their real modules, one in front of the other, on a real Postgres. Only
+ * The modules of the two processes, one in front of the other, on a real Postgres. Only
  * what is outside is not real: Meta, the transcriber, the bucket and, usually, the models.
  */
 export class Stage {
@@ -99,7 +116,7 @@ export class Stage {
         .overrideProvider(Decider)
         .useValue(models.decider)
         .overrideProvider(InjectionGuard)
-        .useValue(models.injectionGuard)
+        .useValue(new GuardWhenReal(model, models.injectionGuard))
         .overrideProvider(Transcriber)
         .useValue(transcriber)
         .compile();
@@ -164,6 +181,11 @@ export class Stage {
     for (let message = await outbox.claim(); message; message = await outbox.claim()) {
       await sender.deliver(message);
     }
+  }
+
+  /** Of the watchdog: false if no turn had its lease expired. */
+  releaseExpired(): Promise<boolean> {
+    return this.worker.get(TurnQueue, { strict: false }).releaseExpired();
   }
 
   /** What somebody does in the panel, until lot 4 brings its screens. */

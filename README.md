@@ -2,7 +2,7 @@
 
 Un bot de WhatsApp con IA que toma pedidos a domicilio para restaurantes de comidas rápidas, y el panel web donde los encargados los atienden. El cliente pide por texto o nota de voz, el bot arma el pedido con el menú real y la comanda llega a cocina.
 
-**Estado:** en construcción. Están listas la base, el menú, los pedidos, los pagos y el envío de mensajes; el bot y el panel llegan por lotes, según [docs/plan.md](docs/plan.md).
+**Estado:** en construcción. Están listos la base, el menú, los pedidos, los pagos y el bot, que todavía no se ha probado con los modelos reales; el panel llega por lotes, según [docs/plan.md](docs/plan.md).
 
 ## Por dónde empezar
 

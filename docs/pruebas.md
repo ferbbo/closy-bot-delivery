@@ -80,7 +80,7 @@ Los casos son las dos tablas de [agente-conversacional.md](agente-conversacional
 - **Se verifica el efecto:** herramientas llamadas, carrito, pedido, modo de la conversación y cantidad de mensajes.
 - **No se compara el texto literal** de la respuesta, solo lo que debe o no debe contener.
 
-Viven en `apps/server/test/conversations/` y corren en la CI. Cada mensaje entra por el webhook y recorre los dos procesos, con un Postgres real:
+Viven en `apps/server/test/conversations/` y corren en la CI. Cada mensaje entra por el webhook y recorre los módulos de los dos procesos, con un Postgres real:
 
 - **`pnpm test:conversations`.** Cada prueba escribe lo que hace el modelo. En los ataques obedece al atacante: lo que tiene que detenerlo es el código. No dice si el modelo real entiende bien al cliente.
 - **`pnpm test:conversations:real`.** Las mismas pruebas, sin ese guion: responden el modelo, el decisor y el clasificador de `.env`, y falla si falta alguno. Lo que ocurrió antes (`prepares`) sí lleva guion, para que cada caso empiece igual.
