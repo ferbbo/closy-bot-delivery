@@ -155,6 +155,21 @@ describe('/api/panel/orders', () => {
       });
     });
 
+    it('D-171 says how long each one has waited, by the clock of the api', async () => {
+      const first = await create();
+      clock.advance(9 * 60_000);
+      const second = await create();
+      clock.advance(60_000);
+
+      const waited = (await list()).map(({ order, waitedMs }) => [order.id, waitedMs]);
+
+      expect(waited).toEqual([
+        [first.id, 10 * 60_000 + 1_000],
+        [second.id, 60_000],
+      ]);
+      expect((await get(first.id)).waitedMs).toBe(10 * 60_000 + 1_000);
+    });
+
     it('keeps what ended for a while, and what goes on forever', async () => {
       const waiting = await create();
       const cancelled = await create();

@@ -13,7 +13,7 @@ import { Clock } from '../../platform/clock/clock.js';
 import { Database, type RestaurantContext } from '../../platform/database/database.js';
 import type { StaffSession } from '../access/panel-access.js';
 import { CurrentStaff } from '../access/staff-guard.js';
-import type { OrderConflict } from '../api/orders.js';
+import type { OrderConflict, OrderView } from '../api/orders.js';
 import { PanelController } from '../http/panel-controller.js';
 import { ValidPipe } from '../http/valid-pipe.js';
 import { OrderViews } from '../order-views/order-views.js';
@@ -178,13 +178,21 @@ export class OrdersController {
   private async cardOf(context: RestaurantContext, order: Order): Promise<OrderCard> {
     const view = await this.views.ofOne(context, order);
     const ticketOf = await this.ticketsOf(context, [order]);
-    return { order: view, ticket: ticketOf(order.id) };
+    return { order: view, waitedMs: this.waitedMsOf(view), ticket: ticketOf(order.id) };
   }
 
   private async cardsOf(context: RestaurantContext, orders: Order[]): Promise<OrderCard[]> {
     const views = await this.views.of(context, orders);
     const ticketOf = await this.ticketsOf(context, orders);
-    return views.map((order) => ({ order, ticket: ticketOf(order.id) }));
+    return views.map((order) => ({
+      order,
+      waitedMs: this.waitedMsOf(order),
+      ticket: ticketOf(order.id),
+    }));
+  }
+
+  private waitedMsOf({ createdAt }: OrderView): number {
+    return this.clock.now().getTime() - new Date(createdAt).getTime();
   }
 
   private async ticketsOf(
