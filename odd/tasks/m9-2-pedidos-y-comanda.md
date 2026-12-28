@@ -22,9 +22,9 @@ Copiado literalmente de `docs/plan.md`, `docs/producto.md` y `docs/pruebas.md`:
 Ruta: todas en línea, sin motivo para delegar.
 
 - [x] **T1** (S1 a S9): rutas de `/api/panel/orders` y sus pruebas de integración. Commit «feat(panel): rutas de los pedidos».
-- [ ] **T2** (S1 a S6, S9): tablero, comanda, acciones y detalle con comprobante, en la web.
-- [ ] **T3** (S2, S3, S7, S9): sonido y avisos.
-- [ ] **T4** (S8): pruebas en navegador.
+- [x] **T2** (S1 a S6, S9): tablero, comanda, acciones y detalle con comprobante, en la web. Commit «feat(panel): pantalla de pedidos y comanda».
+- [x] **T3** (S2, S3, S7, S9): sonido y avisos. Mismo commit.
+- [x] **T4** (S8): pruebas en navegador. Mismo commit.
 - [ ] **T5**: documentos y cierre.
 
 ## Log
@@ -48,3 +48,7 @@ Ruta: todas en línea, sin motivo para delegar.
   > **Cubre** F-07, F-09, F-10, F-13. **Pruebas** T-20 en el panel, T-23.
 
 - **L2.** Carril A toma la funcionalidad, 2026-12-28 12:07 UTC.
+- **L3.** Las pruebas se escribieron junto con el código, no antes. El RED se observó rompiéndolo a propósito, de a una rotura, y las diez hicieron fallar su prueba. En las rutas: no marcar la comanda al mover, dejar sonando una cancelada, ofrecer el mismo pedido para su comprobante y no quitar los terminados. En la web: no repetir el sonido, no sonar por uno por aprobar, no leer con `resync`, no decir por qué falló, no avisar desde otra pantalla y no decir qué versión se vio.
+- **L4.** La pantalla se miró en Chromium a 1280×800, 800×1280 y 390×844. Salieron de ahí tres arreglos: un punto doble tras la hora, el medio de pago que desaparecía al llegar el comprobante (S3 lo pide siempre) y un margen.
+- **L5.** `MarkPaid` no muestra nada hasta M9.4, como dice el contrato. La conversación que escala cuando el pedido ya está pagado (S7) la prueba `payments-contract.ts`; aquí se prueba la alerta y lo que ve el encargado.
+- **L6.** Lint, tipos y compilación en verde. 1226 pruebas unitarias, 885 de integración y 51 conversaciones. En navegador falló una de 21, la del sonido bloqueado: Playwright lee la página como si alguien la tocara, así que a veces el navegador la dejaba sonar. Ahora la prueba imita la regla del navegador. Las 11 de pedidos pasaron tres veces seguidas con la máquina cargada.

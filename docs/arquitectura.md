@@ -202,6 +202,7 @@ Cada conexión se vigila en sus dos tramos, porque puede morir sin avisar (D-153
 - **Un 401 en cualquier llamada** muestra la entrada. Al volver a entrar se abre la misma pantalla.
 - **Una pantalla que falla** no deja en blanco las demás.
 - **Los colores, tamaños y controles comunes** están en `src/shell/styles.css`; cada pantalla trae su propio archivo.
+- **La pantalla de pedidos** vuelve a leer su lista con cada alerta de un pedido, de a una lectura por vez. Suena por cómo están los pedidos, no por la alerta (D-157).
 
 ## Límites y tiempos
 
@@ -238,6 +239,7 @@ Son valores iniciales, se nombran en un solo lugar de la configuración y se aju
 | Inicios de sesión a la vez · claves que se calculan a la vez | 40 · 2 (D-150) |
 | Alertas: probar la conexión con Postgres · volver a conectar | 15 s, con 5 s para responder · 1 s |
 | Alertas: señal de vida para la web · darla por caída | 15 s · 40 s |
+| Pedidos terminados que siguen en la lista · repetir el sonido de una comanda | 3 h (D-155) · 4 s (D-157) |
 | Mensajes de un hilo que se leen a la vez | 50 |
 | Postgres: abrir una conexión · una consulta | 5 s · 5 s |
 | Postgres: esperar una fila o el turno para tomar trabajo | 2 s |
