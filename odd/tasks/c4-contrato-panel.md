@@ -58,3 +58,16 @@ Ruta: todas en línea, sin motivo para delegar.
 - **L5.** Las pruebas en navegador piden una dependencia que no está en `docs/decisiones.md`, y AGENTS.md obliga a preguntar. Queda como propuesta, D-148. C4 no la necesita; el cierre de M9.1 a M9.4, sí.
 - **L6.** El Postgres del entorno no traía el usuario de las pruebas: se creó `closy` con los valores del README.
 - **L7.** Verificador independiente sobre `5b8a657`, por el punto 2 (seguridad): S1 a S6 cumplidos, sin bloqueos. Probó el guard por HTTP con 8 métodos y 13 rutas sin sesión, 300 peticiones mezcladas de varias personas, y 120 cambios contra 240 marcas de comanda en Postgres. También una `PanelAccess` real desechable. Sus seis observaciones se corrigieron antes de congelar: faltaba `StaffNames`, la serie de `PanelAccess` admitía una versión que revela qué usuarios existen, y cuatro aclaraciones del contrato. Sus dos pruebas quedaron.
+- **L8.** Commits: el contrato y sus documentos en `5b8a657`, lo del verificador en `a7b8a40` y lo de la revisión en el penúltimo.
+- **L9.** RDD. Se revisó todo, en tres tramos, con el consentimiento permanente de ferbbo.
+
+  | Tramo | Riesgo | Revisión | Resultado |
+  | --- | --- | --- | --- |
+  | `main` a `b36b803` | Medio | `review-ec316e0cddc2e7b3`, riesgo y fiabilidad | Aprobada y confirmada, 4 observaciones |
+  | `b36b803` a `a7b8a40` | Alto (ruta de pagos: un componente vacío) | `review-eb7f503ed72bb9d0`, legibilidad y fiabilidad | Aprobada y confirmada, 4 observaciones |
+  | `a7b8a40` al penúltimo commit | Alto (la misma ruta) | `review-5801d76215d13715`, fiabilidad | Aprobada y confirmada, 4 observaciones |
+
+  Después del último tramo solo cambia este documento.
+- **L10.** De las observaciones salieron tres correcciones a las versiones falsas, una prueba de contrato (un pedido entregado vuelve al panel cuando cambia su pago) y tres precisiones de nombres. Sin cambio: `paidBy` nunca estuvo en `main`, así que nadie lo leía; el arranque de `api` con los módulos nuevos ya lo prueba `processes.test.ts`; y el freno a quien prueba claves desde muchos sitios queda dicho en D-141.
+- **L11.** Riesgo: punto 2 (seguridad), por `StaffGuard`; lo vio el verificador (L7). No hay migraciones, dependencias ni variables nuevas.
+- **L12.** Siguiente: M9.1. Necesita la respuesta de ferbbo a D-148 para cerrar.
