@@ -111,16 +111,21 @@ export async function runBurst({
   minutes: number;
 }): Promise<BurstReport> {
   const db = await createTestDatabase();
+  // The last thing that was opened is closed first, also if the burst fails halfway.
+  const closing: (() => Promise<unknown>)[] = [() => db.drop()];
   try {
-    return await burstOn(db, { turnsPerMinute, minutes });
+    return await burstOn(db, { turnsPerMinute, minutes }, closing);
   } finally {
-    await db.drop();
+    for (const close of closing.reverse()) {
+      await close();
+    }
   }
 }
 
 async function burstOn(
   db: TestDatabase,
   { turnsPerMinute, minutes }: { turnsPerMinute: number; minutes: number },
+  closing: (() => Promise<unknown>)[],
 ): Promise<BurstReport> {
   const random = repeatableRandom(2_026);
   const clock = new SystemClock();
@@ -150,7 +155,9 @@ async function burstOn(
       ],
     });
   const api = await start(ApiModule);
+  closing.push(() => api.close());
   const worker = await start(WorkerModule);
+  closing.push(() => worker.close());
   // They say that the services are not configured, and it is true.
   records.length = 0;
 
@@ -161,7 +168,8 @@ async function burstOn(
   const receive = async (webhook: Webhook) => {
     for (let repeats = 0; repeats <= WEBHOOK_REPEATS; repeats += 1) {
       const startedAt = performance.now();
-      const status = await deliverWebhook(webhookUrl, webhook);
+      // Without an answer, Meta insists too.
+      const status = await deliverWebhook(webhookUrl, webhook).catch(() => null);
       webhookMs.push(performance.now() - startedAt);
       if (status === 200) {
         return;
@@ -228,6 +236,8 @@ async function burstOn(
   };
 
   const watch = watchDatabase(db);
+  // If it failed, whoever asks for what it saw has the error: the rest is closed anyway.
+  closing.push(() => watch.stop().catch(() => undefined));
   const moments = Array.from({ length: minutes }, (_, minute) =>
     Array.from({ length: turnsPerMinute }, () => (minute + random()) * MINUTE_MS),
   )
@@ -247,7 +257,6 @@ async function burstOn(
   await sleep(QUIET_MS);
   await Promise.all(background);
   const seen = await watch.stop();
-  await Promise.all([api.close(), worker.close()]);
 
   const everyone = [...diners.values()];
   const answered = waits().flatMap(({ since, answeredAt }) =>
@@ -297,6 +306,8 @@ function watchDatabase(db: TestDatabase) {
       await sleep(1_000, undefined, { signal: stopping.signal }).catch(() => undefined);
     }
   })();
+  // Whoever stops it finds out. Until then, nobody is waiting for it.
+  running.catch(() => undefined);
   return {
     stop: async () => {
       stopping.abort();

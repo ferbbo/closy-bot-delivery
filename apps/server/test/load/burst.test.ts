@@ -12,8 +12,9 @@ const { LOAD_TURNS_PER_MINUTE: turnsPerMinute, LOAD_MINUTES: minutes } = z
 
 /** Of docs/producto.md: 95 of every 100 answers. */
 const ANSWER_LIMIT_MS = 15_000;
-/** Of «Qué se vigila», in docs/arquitectura.md. */
+/** Of «Qué se vigila», in docs/arquitectura.md. There it has to last 2 minutes; here, once fails. */
 const PENDING_LIMIT_MS = 30_000;
+/** Of the same table. */
 const CONNECTIONS_SHARE = 0.8;
 
 it(

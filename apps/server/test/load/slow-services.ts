@@ -62,10 +62,10 @@ export function slowServices(random: () => number, scriptFor: (said: string) => 
     /** Many conversations at once: what it does depends only on what it reads. */
     private play(request: ModelRequest): ExternalResult<ModelReply> {
       const { messages } = request;
-      const said = messages.findLast(({ role }) => role === 'user');
-      const round = messages.filter(
-        (message) => message.role === 'assistant' && message.toolCalls.length > 0,
-      ).length;
+      const last = messages.findLastIndex(({ role }) => role === 'user');
+      const said = messages[last];
+      // What came after the customer wrote is what the model already did in this turn.
+      const round = messages.slice(last).filter(({ role }) => role === 'assistant').length;
       const step = scriptFor(said?.role === 'user' ? said.text : '')[round];
       const wanted = step?.({ request, results: resultsOf(request) }) ?? null;
       if (wanted === null) {
