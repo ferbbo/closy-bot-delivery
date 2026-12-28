@@ -180,6 +180,13 @@ test('T-23: when the customer cancels, it sounds and says so until somebody answ
 
   await page.getByRole('button', { name: 'Entendido' }).click();
   await expect(notice).toHaveCount(0);
+
+  // It does not come back after looking at an order.
+  await page.goto(`/#/pedidos/${order.id}`);
+  await expect(page.getByText('Cancelado por el cliente')).toBeVisible();
+  await page.getByRole('link', { name: 'Volver a los pedidos' }).click();
+  await expect(page.getByRole('heading', { name: 'Pedidos' })).toBeVisible();
+  await expect(notice).toHaveCount(0);
 });
 
 test('D-151: a ticket also calls from another screen, and says where it is', async ({

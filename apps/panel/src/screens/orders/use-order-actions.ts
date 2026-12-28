@@ -31,16 +31,16 @@ export function useOrderActions(reload: () => Promise<unknown>): OrderActions {
   const put = async (path: string, body: unknown): Promise<boolean> => {
     setIsSending(true);
     setProblem(null);
-    let isDone = true;
     try {
       await api.send('PUT', `orders/${path}`, body);
+      return true;
     } catch (error) {
-      isDone = false;
       setProblem(problemOf(error));
+      return false;
+    } finally {
+      await reload();
+      setIsSending(false);
     }
-    await reload();
-    setIsSending(false);
-    return isDone;
   };
 
   return {

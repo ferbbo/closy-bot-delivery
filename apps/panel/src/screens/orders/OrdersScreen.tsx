@@ -21,6 +21,8 @@ export function OrdersScreen({ id }: ScreenProps) {
   const actions = useOrderActions(reload);
   const isBoardSeen = !OTHER_SCREENS.includes(useRoute().path) && id === null;
   const { isBlocked, unseen } = useCalls(cards, isBoardSeen);
+  // Here and not next to the notices, which go away while an order is open.
+  const [known, setKnown] = useState<string[]>([]);
 
   return (
     <>
@@ -38,7 +40,13 @@ export function OrdersScreen({ id }: ScreenProps) {
           )}
           {cards && (
             <>
-              <Cancellations cards={cards} />
+              <Cancellations
+                cards={cards}
+                known={known}
+                onKnown={(orderId) => {
+                  setKnown([...known, orderId]);
+                }}
+              />
               <Board cards={cards} actions={actions} />
             </>
           )}
@@ -49,8 +57,15 @@ export function OrdersScreen({ id }: ScreenProps) {
 }
 
 /** Each tablet says that it knows: whoever is cooking may not be whoever is at the counter. */
-function Cancellations({ cards }: { cards: OrderCard[] }) {
-  const [known, setKnown] = useState<string[]>([]);
+function Cancellations({
+  cards,
+  known,
+  onKnown,
+}: {
+  cards: OrderCard[];
+  known: string[];
+  onKnown: (orderId: string) => void;
+}) {
   return cards
     .filter((card) => isCancelledByCustomer(card) && !known.includes(card.order.id))
     .map(({ order: { id, code } }) => (
@@ -61,7 +76,7 @@ function Cancellations({ cards }: { cards: OrderCard[] }) {
         <button
           type="button"
           onClick={() => {
-            setKnown([...known, id]);
+            onKnown(id);
           }}
         >
           Entendido
