@@ -298,7 +298,7 @@ describe('PostgresEscalation', () => {
       await untilSomeoneWaits();
     });
 
-    expect(await arriving).toBe('stored');
+    expect(await arriving).toEqual({ outcome: 'stored', conversationId });
     clock.advance(MINUTE);
     expect(await claimTurn()).toBeUndefined();
   });
