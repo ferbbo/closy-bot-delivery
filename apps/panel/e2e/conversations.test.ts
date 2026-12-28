@@ -416,6 +416,15 @@ test('on a phone there is only the list or the chat, and the button to send is a
   await page.getByRole('button', { name: 'Tomar la conversación' }).click();
   await expect(page.getByRole('button', { name: 'Enviar' })).toBeInViewport({ ratio: 1 });
 
+  // The widest screen with one thing at a time, and the narrowest one with both.
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await expect(page.getByRole('region', { name: 'Por atender' })).toBeHidden();
+  await expect(page.getByRole('link', { name: /^Volver a la lista/ })).toBeVisible();
+  await page.setViewportSize({ width: 1025, height: 768 });
+  await expect(page.getByRole('region', { name: 'Por atender' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /^Volver a la lista/ })).toBeHidden();
+  await page.setViewportSize({ width: 390, height: 844 });
+
   await page.getByRole('link', { name: 'Volver a la lista (1 por atender)' }).click();
   await expect(page.getByRole('region', { name: 'Por atender' })).toContainText('Pedro');
 });

@@ -27,12 +27,12 @@ export function ConversationsScreen({ id }: ScreenProps) {
   return (
     <>
       {!isCurrent && unattended > 0 && <FloatingCall unattended={unattended} />}
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 min-[64.0625rem]:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 split:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]">
         <div
           className={cn(
             'grid min-w-0 gap-3 wrap-anywhere',
             // With little width, one thing at a time: the list, or the chat.
-            id !== null && 'max-[64rem]:hidden',
+            id !== null && 'max-split:hidden',
           )}
         >
           <h1>Conversaciones</h1>

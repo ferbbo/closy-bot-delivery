@@ -61,6 +61,11 @@
   --radius-lg: calc(var(--radius) + 2px);
 }
 
+@theme {
+  /* From here on there is room for a list next to what is open. A tablet of 1024 px has none. */
+  --breakpoint-split: 64.0625rem;
+}
+
 @layer base {
   * {
     @apply border-border;

@@ -66,7 +66,7 @@ export function Chat({ conversationId, waiting, draft, onDraft, onChange }: Chat
       aria-label="Chat"
       className="h-[calc(100dvh-7rem)] min-h-104 min-w-0 px-4 wrap-anywhere max-[52rem]:h-[calc(100dvh-11rem)] max-[30rem]:h-[calc(100dvh-13.25rem)] max-[30rem]:min-h-136 max-[30rem]:gap-1.5 max-[30rem]:py-2"
     >
-      <Button asChild variant="link" className="self-start px-0 min-[64.0625rem]:hidden">
+      <Button asChild variant="link" className="self-start px-0 split:hidden">
         <a href={`#/${PATHS.conversations}`}>
           Volver a la lista{waiting > 0 && ` (${waiting.toString()} por atender)`}
         </a>
