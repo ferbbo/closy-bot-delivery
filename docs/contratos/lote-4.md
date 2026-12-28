@@ -53,11 +53,10 @@ M9.1 va sola, así que también toca lo de la raíz: `package.json`, `Dockerfile
 
 Cambio del 28 de diciembre de 2026, con M9.2 y M9.3 ya fusionadas: la web usa shadcn/ui, con Radix y Tailwind (D-170). M9.4 lo sigue así:
 
-- **Los botones, campos, tarjetas, avisos y diálogos salen de `components/ui/`.** Lo demás se escribe con clases de Tailwind. Una pantalla nueva no trae su propio archivo de estilos. La de pedidos sirve de ejemplo.
+- **Los botones, campos, tarjetas, avisos y diálogos salen de `components/ui/`.** Lo demás se escribe con clases de Tailwind. Ninguna pantalla trae su propio archivo de estilos. Las de pedidos y conversaciones sirven de ejemplo. El aviso que se cierra con «Entendido» es `components/Notice.tsx`.
 - **Los colores son los de `shell/styles.css`,** por su uso: `primary` es lo que se puede tocar; `call`, lo que espera a alguien; `destructive`, lo que falló o no se puede deshacer. Ninguna pantalla escribe un color.
 - **Un componente que falta** se agrega con `pnpm dlx shadcn@latest add <nombre>`, desde `apps/panel/`, y se ajusta a 48 px. Es un archivo nuevo: los que ya están no se editan. Todos usan `radix-ui`, que ya es dependencia.
 - **Un diálogo se dibuja fuera de su pantalla,** así que queda encima si alguien cambia de pantalla. Ciérralo cuando la tuya deje de verse: los de pedidos lo hacen porque su detalle se desmonta.
-- **Lo que ya se escribió con el CSS anterior sigue funcionando** por `shell/legacy.css`: colores, botones, campos, títulos, enlaces y listas. Los márgenes de títulos y listas no. Es el caso de la pantalla de conversaciones: pasarla a los componentes y borrar ese archivo va en un cambio aparte, que no es de M9.4.
 
 ## Las rutas
 

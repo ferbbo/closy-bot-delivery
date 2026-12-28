@@ -15,7 +15,8 @@ const buttonVariants = cva(
         /** What waits for somebody. */
         call: 'border-foreground bg-call text-call-foreground hover:bg-call/90',
         ghost: 'hover:bg-accent hover:text-accent-foreground',
-        link: 'text-primary underline-offset-4 hover:underline',
+        /** Always underlined: a tablet has no hover to show that it can be pressed. */
+        link: 'text-primary underline underline-offset-4',
       },
       size: {
         /** 48 px or more: it is pressed with wet hands. There is no smaller one on purpose. */

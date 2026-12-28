@@ -310,7 +310,7 @@ test('F-24: the whole thread can be read, and new messages leave no hole in it',
   }
   await signIn(page, staff);
   await openChat(page, maria);
-  const texts = () => messagesOf(page).locator('.message-text').allTextContents();
+  const texts = () => messagesOf(page).locator('[data-slot=message-text]').allTextContents();
   await expect.poll(texts).toEqual(written.slice(10));
   await expect(messageOf(page, 'Mensaje 60.')).toBeInViewport();
 
@@ -453,7 +453,7 @@ const openChat = async (page: Page, { conversationId }: Customer) => {
 
 const messagesOf = (page: Page) => page.getByRole('log', { name: 'Mensajes' });
 const messageOf = (page: Page, text: string) =>
-  messagesOf(page).locator('.message').filter({ hasText: text });
+  messagesOf(page).locator('[data-slot=message]').filter({ hasText: text });
 
 async function write(page: Page, text: string): Promise<void> {
   await page.getByLabel('Mensaje para el cliente').fill(text);

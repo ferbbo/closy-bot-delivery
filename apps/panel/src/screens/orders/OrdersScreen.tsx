@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 
+import { Notice } from '../../components/Notice.js';
 import { Button } from '../../components/ui/button.js';
 import { orderHref, PATHS } from '../../links.js';
 import type { ScreenProps } from '../../screens.js';
@@ -8,7 +9,7 @@ import { useRoute } from '../../shell/use-route.js';
 import type { OrderCard } from './api.js';
 import { Board } from './Board.js';
 import { OrderDetail } from './OrderDetail.js';
-import { Notice, Problem } from './OrderParts.js';
+import { Problem } from './OrderParts.js';
 import { isCancelledByCustomer, useCalls } from './use-calls.js';
 import { useLiveRead } from './use-live-read.js';
 import { useOrderActions } from './use-order-actions.js';

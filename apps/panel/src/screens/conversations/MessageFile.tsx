@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 
+import { Button } from '../../components/ui/button.js';
 import { usePanel } from '../../panel-context.js';
 import type { FileView } from './api.js';
 
@@ -46,15 +47,16 @@ export function MessageFile({ messageId, isImage }: { messageId: string; isImage
     return (
       <>
         {hasFailed && <p role="alert">No se pudo abrir.</p>}
-        <button
+        <Button
           type="button"
+          variant="outline"
           onClick={() => {
             setHasFailed(false);
             setIsAsked(true);
           }}
         >
           {hasFailed ? 'Intentar otra vez' : 'Oír la nota de voz'}
-        </button>
+        </Button>
       </>
     );
   }
@@ -62,8 +64,21 @@ export function MessageFile({ messageId, isImage }: { messageId: string; isImage
     return <p>Abriendo…</p>;
   }
   return isImage ? (
-    <img src={url} alt="Foto que envió el cliente" referrerPolicy="no-referrer" onError={fail} />
+    <img
+      className="max-h-[60vh] max-w-full"
+      src={url}
+      alt="Foto que envió el cliente"
+      referrerPolicy="no-referrer"
+      onError={fail}
+    />
   ) : (
-    <audio src={url} controls autoPlay aria-label="Nota de voz del cliente" onError={fail} />
+    <audio
+      className="max-w-full"
+      src={url}
+      controls
+      autoPlay
+      aria-label="Nota de voz del cliente"
+      onError={fail}
+    />
   );
 }

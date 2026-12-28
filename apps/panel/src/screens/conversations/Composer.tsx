@@ -1,5 +1,9 @@
 import type { SubmitEvent } from 'react';
 
+import { Button } from '../../components/ui/button.js';
+import { Label } from '../../components/ui/label.js';
+import { Textarea } from '../../components/ui/textarea.js';
+
 /** What somebody is writing. The click is kept until the message is known to be sent. */
 export interface Draft {
   text: string;
@@ -25,17 +29,19 @@ export function Composer({ draft, onDraft, isSending, acceptsText, onSend }: Com
     void onSend();
   };
   return (
-    <form className="composer" onSubmit={send}>
+    <form className="grid grid-cols-[1fr_auto] items-end gap-2" onSubmit={send}>
       {!acceptsText && (
-        <p className="chat-warning">
+        <p className="col-span-full bg-call px-4 py-2 font-semibold">
           Pasaron más de 24 horas desde su último mensaje: WhatsApp no le entrega lo que escribas.
           Llámalo.
         </p>
       )}
-      <label>
-        Mensaje para el cliente
-        <textarea
-          rows={2}
+      <div className="grid gap-1">
+        <Label htmlFor="chat-message">Mensaje para el cliente</Label>
+        {/* It grows with what is written, and leaves the thread in sight. */}
+        <Textarea
+          id="chat-message"
+          className="max-h-32 resize-none"
           maxLength={TEXT_LIMIT}
           required
           readOnly={isSending}
@@ -45,10 +51,10 @@ export function Composer({ draft, onDraft, isSending, acceptsText, onSend }: Com
             onDraft({ text: target.value, clickId: null });
           }}
         />
-      </label>
-      <button type="submit" className="primary" disabled={isSending || draft.text.trim() === ''}>
+      </div>
+      <Button type="submit" disabled={isSending || draft.text.trim() === ''}>
         Enviar
-      </button>
+      </Button>
     </form>
   );
 }
