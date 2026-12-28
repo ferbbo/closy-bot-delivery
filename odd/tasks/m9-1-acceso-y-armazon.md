@@ -62,5 +62,9 @@ Ruta: todas en línea, sin motivo para delegar. Verificador independiente al fin
   | Tramo | Riesgo | Resultado |
   | --- | --- | --- |
   | `main` (`825e94b`) a `8e0fb94` | Alto (inicio de sesión; procesos e imagen) | Riesgo, resiliencia y fiabilidad, aprobada y confirmada (`review-bdf772e6e35cdc44`). 8 observaciones, ninguna bloquea |
+  | `8e0fb94` a `4e1a832` | Alto (script de la imagen) | Fiabilidad, aprobada y confirmada (`review-6ae1450547e1aca3`). 2 sugerencias |
 
   Atendidas después: los avisos culpaban siempre al internet de la tableta, dos aserciones con carrera y el diagnóstico de `check-image.sh`. La espera de 15 minutos sí está probada, en la serie de contrato. Para T5: probar en navegador la reconexión y `App.tsx`. Se dejan: vaciar la cuenta de intentos con 10.000 usuarios distintos, que con claves de 79 bits no sirve de nada, y dos pruebas de claves que miden tiempo.
+- **L11.** Fin de la ronda del carril A, 2026-12-28. Todo está construido menos T5: falta la respuesta de ferbbo a D-148. Se continúa cuando el PR #24 esté en `main` o ferbbo responda en el #25. Revisado hasta `4e1a832`; el siguiente tramo empieza ahí.
+
+  **Siguiente paso, T5:** traer `main`; agregar `@playwright/test` en la raíz; crear la base de las pruebas en `apps/panel/` (una `api` compilada con la web, una base propia y encargados creados con `StaffAccounts`), con un archivo por pantalla; convertir en pruebas los recorridos de L6, incluida T-30 en el navegador; agregar el paso a la CI y el comando a `AGENTS.md`, `README.md` y `docs/pruebas.md`. Después T6: marcar las casillas del plan, actualizar «Estado del repositorio» en `AGENTS.md` y cerrar.
