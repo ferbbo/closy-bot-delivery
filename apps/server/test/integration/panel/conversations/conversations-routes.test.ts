@@ -213,6 +213,10 @@ describe('/api/panel/conversations', () => {
       };
       const { id, code } = await place({ customerId, conversationId });
       await place();
+      const old = await inRestaurant(({ tx }) =>
+        tx.conversation.create({ data: { restaurantId, customerId, closedAt: clock.now() } }),
+      );
+      await place({ customerId, conversationId: old.id });
 
       expect((await chat()).orders).toEqual([{ id, code, status: 'confirmed' }]);
     });
