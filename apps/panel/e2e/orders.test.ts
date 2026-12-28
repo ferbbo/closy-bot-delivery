@@ -244,8 +244,17 @@ test('D-77: rejecting needs a reason, and the customer reads it', async ({ page,
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByText('Confirmado desde')).toBeVisible();
 
+  // A very low screen: the dialog scrolls instead of leaving its title or its buttons outside.
+  await page.setViewportSize({ width: 740, height: 260 });
   await page.getByRole('button', { name: 'Rechazar el pedido' }).click();
   await expect(page.getByRole('button', { name: 'Rechazar el pedido' })).toBeDisabled();
+  // Once it stops growing into its place.
+  await expect
+    .poll(async () => {
+      const box = await page.getByRole('dialog').boundingBox();
+      return box !== null && box.y >= 0 && box.y + box.height <= 260;
+    })
+    .toBe(true);
   await page.getByLabel('El cliente lo lee en WhatsApp').fill('Se acabó el pan');
   await page.getByRole('button', { name: 'Rechazar el pedido' }).click();
 
