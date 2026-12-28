@@ -64,3 +64,22 @@ Quedan sin cambio:
 - Si un turno cancela un pedido y además pasa a una persona, el cliente no lee que se canceló (ya anotado en M4.3).
 - La guarda de salida deja pasar un trozo corto de las instrucciones, si no trae cifras. No llevan secretos ni datos del restaurante.
 - «El término medio vale $0 adicional» se corrige una vez: ninguna herramienta escribe ese cero.
+
+### L5 · RDD
+
+| Tramo | Riesgo | Revisión | Resultado |
+| --- | --- | --- | --- |
+| `main` a `6259ce1` (todos los commits de trabajo) | Alto, por el paso nuevo de la CI | `review-d539e4e856247145`, las cuatro lentes | Aprobada y confirmada, 6 observaciones sin bloqueo |
+| Cierre, solo documentos | Pasivo | No necesita | |
+
+Los commits de trabajo se evaluaron como un solo tramo, no uno por uno. Quedan sin cambio, todas de las pruebas:
+
+- `whole-path.test.ts` repite la espera de 3 s en vez de usar `PAUSE_MS`, y toma `Stage` y `Customer` de la carpeta de conversaciones.
+- `CONVERSATIONS_MODEL` se lee en dos sitios.
+- `itemAtStart`, en `ordering.test.ts`, busca el plato con una expresión sobre el texto del pedido al modelo.
+- El carrito vacío sin subtotal solo tiene prueba dentro de una conversación.
+- Si `Stage.open` falla a mitad de camino, deja abiertas la base y la API.
+
+### L6 · Controles
+
+Sobre `6259ce1`: `pnpm lint`, `typecheck` y `build` pasan. `pnpm test`: 1.143. `pnpm test:integration`: 810. `pnpm test:conversations`: 51. Riesgo: punto 5 (un paso nuevo en la CI).
