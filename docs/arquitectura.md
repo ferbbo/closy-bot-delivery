@@ -193,6 +193,16 @@ Quien cambia algo que el panel debe saber llama a `PanelAlerts.publish` dentro d
 
 Cada conexión se vigila en sus dos tramos, porque puede morir sin avisar (D-153). La `api` le pregunta a Postgres cada 15 s y vuelve a escuchar si no responde. A cada tableta le manda un evento `beat` cada 15 s; la web que no lo recibe se reconecta. La conexión de una tableta se corta también cuando su sesión termina, cuando la `api` se apaga y a los 15 minutos, que es el límite de Railway.
 
+## La web del panel
+
+`App.tsx` pregunta quién está usando la tableta: muestra la entrada o el armazón, que está en `src/shell/`. El armazón entrega `PanelContext` a las pantallas y vigila la conexión de las alertas.
+
+- **Las cuatro pantallas están siempre abiertas,** y solo se ve una (D-151). Así suena una comanda aunque se esté mirando un chat. La que no se ve recibe `id` nulo.
+- **Cada suscripción empieza con un `resync`,** sin esperar la conexión, y hay otro cuando se conecta: al entrar, una pantalla puede leer dos veces.
+- **Un 401 en cualquier llamada** muestra la entrada. Al volver a entrar se abre la misma pantalla.
+- **Una pantalla que falla** no deja en blanco las demás.
+- **Los colores, tamaños y controles comunes** están en `src/shell/styles.css`; cada pantalla trae su propio archivo.
+
 ## Límites y tiempos
 
 Son valores iniciales, se nombran en un solo lugar de la configuración y se ajustan con el piloto.

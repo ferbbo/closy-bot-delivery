@@ -19,10 +19,10 @@ Copiado literalmente de `docs/plan.md`, `docs/producto.md` y `docs/pruebas.md`:
 
 Ruta: todas en línea, sin motivo para delegar. Verificador independiente al final, por el punto 2 (seguridad).
 
-- [x] **T1** (S1, S3, S6): `PostgresPanelAccess`, rutas de la sesión y `pnpm staff:access`.
-- [ ] **T2** (S2, S4, S6): `PostgresLiveAlerts` y la ruta SSE; prueba que recorre las rutas del panel.
-- [ ] **T3** (S6): la API sirve la web compilada, y la imagen la incluye.
-- [ ] **T4** (S1, S2, S4, S6): armazón web: entrar, menú, `PanelContext` y reconexión.
+- [x] **T1** (S1, S3, S6): `PostgresPanelAccess`, rutas de la sesión y `pnpm staff:access`. Commit `ab65487`.
+- [x] **T2** (S2, S4, S6): `PostgresLiveAlerts` y la ruta SSE; prueba que recorre las rutas del panel. Commit `a2bfc36`.
+- [x] **T3** (S6): la API sirve la web compilada, y la imagen la incluye. Commit `0e7beb2`.
+- [x] **T4** (S1, S2, S4, S6): armazón web: entrar, menú, `PanelContext` y reconexión. Commit «feat(panel): entrada y armazón de la web».
 - [ ] **T5** (S5): pruebas en navegador con `@playwright/test` y su paso en la CI. Espera a D-148.
 - [ ] **T6**: documentos y cierre.
 
@@ -50,3 +50,6 @@ Ruta: todas en línea, sin motivo para delegar. Verificador independiente al fin
 - **L2.** Carril A toma la funcionalidad, 2026-12-28 04:08 UTC.
 - **L3.** D-148 sigue en «Propuestas» en `main`. El PR #24 la pasa a aceptadas y dice que ferbbo respondió, pero lo escribió otra sesión de Claude Code, está sin fusionar y ferbbo no ha comentado en #23 ni en #24. No cuenta como respuesta: T5 espera, lo demás se construye.
 - **L4.** Railway: `X-Real-IP` es la cabecera del cliente, y una petición HTTP dura 15 minutos como máximo, así que cada conexión SSE se corta sola y la web debe reconectar.
+- **L5.** T1 a T3: las pruebas se escribieron antes que el código, pero no se corrió el RED por separado: sin la implementación no compilaban.
+- **L6.** T4 se comprobó en Chromium con dos guiones desechables, manejados con el Playwright del entorno, que no es dependencia del proyecto: clave equivocada; entrar, sin que la página pueda leer la cookie; las otras pantallas siguen montadas; recargar conserva sesión y pantalla; reiniciar la `api` muestra el aviso y se recupera solo; una conexión muda se reemplaza a los 40 s; desactivar el acceso saca a la persona en 17 s; volver a entrar abre la misma pantalla; salir borra la cookie. **T5 debe convertir esos recorridos en pruebas del repositorio.**
+- **L7.** La imagen se comprobó sin Docker, que no corre aquí: las mismas carpetas y órdenes del `Dockerfile` en un directorio aparte. La de verdad la prueba el control `image` de la CI.
