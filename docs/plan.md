@@ -309,6 +309,7 @@ Cada pantalla incluye sus rutas en la API y sus pruebas en navegador.
 
 - [ ] Configuración de Railway para `api` y `worker`, y las alertas de [arquitectura.md](arquitectura.md), sin desplegar
 - [ ] Guía de despliegue, límite de gasto y recuperación
+- [ ] Cabeceras de seguridad del navegador en lo que sirve la `api`: HSTS en producción, CSP y la que impide mostrar el panel dentro de otro sitio. La CSP deja ver las imágenes del bucket, y las pruebas en navegador pasan con ella
 
 **M10.3 · Alta en Meta**
 
