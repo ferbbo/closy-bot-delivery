@@ -235,6 +235,7 @@ Son valores iniciales, se nombran en un solo lugar de la configuración y se aju
 | Pausa del emisor si Postgres no responde | 5 s |
 | Sesión del panel | 12 h (D-141) |
 | Claves equivocadas seguidas, por usuario y origen | 10; después, esperar 15 min (D-141) |
+| Inicios de sesión a la vez · claves que se calculan a la vez | 40 · 2 (D-150) |
 | Alertas: probar la conexión con Postgres · volver a conectar | 15 s, con 5 s para responder · 1 s |
 | Alertas: señal de vida para la web · darla por caída | 15 s · 40 s |
 | Mensajes de un hilo que se leen a la vez | 50 |

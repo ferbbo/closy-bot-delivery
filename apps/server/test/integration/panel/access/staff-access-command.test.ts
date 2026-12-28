@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
 
 import { PostgresPanelAccess } from '../../../../src/panel/access/postgres-panel-access.js';
 import { FakeClock } from '../../../../src/platform/clock/fake-clock.js';
+import { recordingLogger } from '../../../support/recording-logger.js';
 import { createRestaurant } from '../../support/fixtures.js';
 import { createTestDatabase, type TestDatabase } from '../../support/test-database.js';
 
@@ -22,6 +23,7 @@ describe('command of the accesses to the panel', () => {
       db.database,
       new FakeClock('2026-12-28T00:30:00Z'),
       'un secreto de prueba',
+      recordingLogger().logger,
     );
     restaurant = await createRestaurant(db.owner);
     other = await createRestaurant(db.owner);
@@ -77,6 +79,7 @@ describe('command of the accesses to the panel', () => {
 
     expect(again.code).toBe(1);
     expect(again.stderr).toContain('luis');
+    expect(again.stderr).toContain('password');
     expect((await signIn('luis', passwordIn(created.stdout)))?.session.name).toBe('Luis');
   });
 

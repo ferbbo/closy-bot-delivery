@@ -12,7 +12,9 @@ import {
   Post,
   Req,
   Res,
+  ServiceUnavailableException,
   UnauthorizedException,
+  UnsupportedMediaTypeException,
 } from '@nestjs/common';
 import { z } from 'zod';
 
@@ -27,13 +29,24 @@ import { CurrentStaff, SESSION_COOKIE } from './staff-guard.js';
 
 // Long enough for any real one, and short enough to cost nothing.
 const signInSchema = z.object({
-  username: z.string().trim().min(1).max(100),
+  // Postgres refuses a text with a null character, and that would look like a failure of ours.
+  username: z
+    .string()
+    .trim()
+    .min(1)
+    .max(100)
+    .regex(/^[^\0]*$/),
   password: z.string().min(1).max(200),
 });
+
+/** Sign-ins attended at the same time. Many more than people work in a restaurant. */
+export const SIGN_INS_AT_ONCE = 40;
 
 /** The only route of the panel for whoever has no session yet. */
 @Controller(`${PANEL_API}/session`)
 export class SignInController {
+  private attending = 0;
+
   constructor(
     private readonly access: PanelAccess,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
@@ -47,6 +60,26 @@ export class SignInController {
     @Res({ passthrough: true }) response: ServerResponse,
   ): Promise<StaffView> {
     response.setHeader('cache-control', 'no-store');
+    // A form of another site could sign somebody in without them knowing. It cannot send JSON.
+    if (!request.headers['content-type']?.startsWith('application/json')) {
+      throw new UnsupportedMediaTypeException();
+    }
+    if (this.attending >= SIGN_INS_AT_ONCE) {
+      throw new ServiceUnavailableException();
+    }
+    this.attending += 1;
+    try {
+      return await this.attend(credentials, request, response);
+    } finally {
+      this.attending -= 1;
+    }
+  }
+
+  private async attend(
+    credentials: z.infer<typeof signInSchema>,
+    request: IncomingMessage,
+    response: ServerResponse,
+  ): Promise<StaffView> {
     const isProduction = this.config.NODE_ENV === 'production';
     const origin = requestOrigin(request, { isBehindProxy: isProduction });
     const result = await this.access.signIn({ ...credentials, origin });

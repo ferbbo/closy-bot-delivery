@@ -4,7 +4,7 @@ import { type PanelApp, startPanelApp } from '../../../test/support/panel/panel-
 import { APP_CONFIG, type AppConfig } from '../../platform/config/app-config.js';
 import { SIGN_IN_ATTEMPTS_LIMIT } from '../../platform/config/limits.js';
 import type { StaffSession } from './panel-access.js';
-import { SessionController, SignInController } from './session.controller.js';
+import { SessionController, SIGN_INS_AT_ONCE, SignInController } from './session.controller.js';
 
 const ACCOUNT = { username: 'ana', password: 'una clave larga' };
 
@@ -80,6 +80,45 @@ describe('routes of the session', () => {
     expect(response.status).toBe(400);
     expect(await response.text()).not.toContain('una clave larga');
     expect((await signIn({ ...ACCOUNT, password: 'x'.repeat(1_000) })).status).toBe(400);
+  });
+
+  it('does not accept a form, which another site could send', async () => {
+    const response = await fetch(`${app.url}/api/panel/session`, {
+      method: 'POST',
+      body: new URLSearchParams(ACCOUNT),
+    });
+
+    expect(response.status).toBe(415);
+    expect(cookieIn(response)).toBe('');
+  });
+
+  it('refuses a username that Postgres cannot even read', async () => {
+    expect((await signIn({ ...ACCOUNT, username: 'ana\u0000' })).status).toBe(400);
+  });
+
+  it('attends only some at once, so that a flood does not leave the rest of the api waiting', async () => {
+    const answers: (() => void)[] = [];
+    const { access } = app;
+    const real = access.signIn.bind(access);
+    access.signIn = async (request) => {
+      await new Promise<void>((resolve) => answers.push(resolve));
+      return real(request);
+    };
+    const first = Array.from({ length: SIGN_INS_AT_ONCE }, (_, index) =>
+      signIn({ ...ACCOUNT, username: `ana${index.toString()}` }),
+    );
+    while (answers.length < SIGN_INS_AT_ONCE) {
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    }
+
+    expect((await signIn(ACCOUNT)).status).toBe(503);
+
+    for (const answer of answers) {
+      answer();
+    }
+    expect((await Promise.all(first)).map(({ status }) => status)).toEqual(first.map(() => 401));
+    access.signIn = real;
+    expect((await signIn(ACCOUNT)).status).toBe(200);
   });
 
   it('makes whoever keeps failing wait', async () => {

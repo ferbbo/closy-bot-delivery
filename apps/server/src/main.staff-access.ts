@@ -87,7 +87,7 @@ function describeOutcome(result: AccountOutcome): Outcome {
       return failure(`Ningún restaurante tiene el número ${phoneNumberId}`);
     case 'taken':
       return failure(
-        `Ya hay un acceso con el usuario ${username.trim().toLowerCase()}. Elige otro`,
+        `Ya hay un acceso con el usuario ${username.trim().toLowerCase()}. Elige otro, o usa «password» si es la misma persona`,
       );
     case 'unknown_username':
       return failure(`Ese restaurante no tiene un acceso con el usuario ${username}`);

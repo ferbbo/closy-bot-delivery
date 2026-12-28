@@ -18,7 +18,7 @@ import { SessionController, SignInController } from './session.controller.js';
     {
       provide: PanelAccess,
       useFactory: (database: Database, clock: Clock, config: AppConfig, logger: AppLogger) =>
-        new PostgresPanelAccess(database, clock, sessionSecret(config, logger)),
+        new PostgresPanelAccess(database, clock, sessionSecret(config, logger), logger),
       inject: [Database, Clock, APP_CONFIG, AppLogger],
     },
   ],

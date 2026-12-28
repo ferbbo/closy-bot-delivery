@@ -1,3 +1,5 @@
+import { lookup } from 'node:dns/promises';
+
 import { describe, expect, it } from '@jest/globals';
 
 import { hashPassword, isPassword, newPassword } from './passwords.js';
@@ -39,6 +41,22 @@ describe('passwords', () => {
     const [existing, missing, unset] = [await time(hash), await time(null), await time('!')];
     expect(missing).toBeGreaterThan(existing / 3);
     expect(unset).toBeGreaterThan(existing / 3);
+  });
+
+  // Node does both in the same four threads. A webhook that needs a new connection to Postgres would
+  // wait behind every password in the queue, and give up after 5 seconds.
+  it('leaves room to look up the address of Postgres during a flood', async () => {
+    let finished = 0;
+    const flood = Array.from({ length: 40 }, async () => {
+      await isPassword('una clave', null);
+      finished += 1;
+    });
+
+    await lookup('localhost');
+
+    expect(finished).toBeLessThan(10);
+    await Promise.all(flood);
+    expect(finished).toBe(40);
   });
 
   it('makes passwords that nobody guesses, and that can be read aloud', () => {

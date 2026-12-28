@@ -1,8 +1,9 @@
 import { randomUUID } from 'node:crypto';
 
 import type { Clock } from '../../platform/clock/clock.js';
-import { PANEL_SESSION_MS } from '../../platform/config/limits.js';
+import { PANEL_SESSION_MS, SIGN_IN_ATTEMPTS_LIMIT } from '../../platform/config/limits.js';
 import type { Database } from '../../platform/database/database.js';
+import type { AppLogger } from '../../platform/logging/app-logger.js';
 import {
   PanelAccess,
   type SignInOutcome,
@@ -20,6 +21,7 @@ interface Account {
 }
 
 export class PostgresPanelAccess extends PanelAccess {
+  private readonly logger: AppLogger;
   private readonly tokens: SessionTokens;
   private readonly attempts: SignInAttempts;
 
@@ -27,8 +29,10 @@ export class PostgresPanelAccess extends PanelAccess {
     private readonly database: Database,
     private readonly clock: Clock,
     secret: string,
+    logger: AppLogger,
   ) {
     super();
+    this.logger = logger.for(PostgresPanelAccess.name);
     this.tokens = new SessionTokens(secret);
     this.attempts = new SignInAttempts(clock);
   }
@@ -36,7 +40,8 @@ export class PostgresPanelAccess extends PanelAccess {
   async signIn({ username, password, origin }: SignInRequest): Promise<SignInOutcome> {
     const wanted = normalizeUsername(username);
     const key = JSON.stringify([wanted, origin]);
-    if (!this.attempts.begin(key)) {
+    const attempt = this.attempts.begin(key);
+    if (attempt === null) {
       return { outcome: 'too_many_attempts' };
     }
     let account: Account | null;
@@ -49,6 +54,9 @@ export class PostgresPanelAccess extends PanelAccess {
       throw error;
     }
     if (account === null || !isRight) {
+      if (attempt === SIGN_IN_ATTEMPTS_LIMIT) {
+        this.logger.warn('Demasiadas claves equivocadas seguidas: ese usuario debe esperar');
+      }
       return { outcome: 'rejected' };
     }
     this.attempts.succeeded(key);

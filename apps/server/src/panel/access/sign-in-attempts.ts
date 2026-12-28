@@ -15,18 +15,18 @@ export class SignInAttempts {
   constructor(private readonly clock: Clock) {}
 
   /**
-   * False if they have to wait. It counts as wrong from the start: otherwise a hundred at once
+   * Which attempt it is, or null if they have to wait. It counts as wrong from the start: otherwise a hundred at once
    * would all get in before the first one fails.
    */
-  begin(key: string): boolean {
+  begin(key: string): number | null {
     this.forgetOld();
     const count = this.attempts.get(key)?.count ?? 0;
     if (count >= SIGN_IN_ATTEMPTS_LIMIT) {
-      return false;
+      return null;
     }
     this.attempts.delete(key);
     this.attempts.set(key, { count: count + 1, last: this.clock.now().getTime() });
-    return true;
+    return count + 1;
   }
 
   succeeded(key: string): void {

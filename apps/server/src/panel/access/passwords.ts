@@ -10,6 +10,14 @@ const STORED = /^scrypt1\$([\w-]{22})\$([\w-]{43})$/;
 /** Compared when there is no hash, so that the time does not say which accounts exist. */
 const NOBODY = { salt: randomBytes(SALT_BYTES), hash: randomBytes(HASH_BYTES) };
 
+/**
+ * Each one takes one of the four threads of Node, which also look up the address of Postgres. With
+ * all of them busy, the webhook of WhatsApp would wait behind the passwords.
+ */
+const HASHES_AT_ONCE = 2;
+let hashing = 0;
+const waiting: (() => void)[] = [];
+
 /** Without the letters and numbers that are mistaken for others: l, i, o, 0 and 1. */
 const LETTERS = 'abcdefghjkmnpqrstuvwxyz23456789';
 const GROUPS = 4;
@@ -41,7 +49,26 @@ export function newPassword(): string {
   return Array.from({ length: GROUPS }, group).join('-');
 }
 
-function derive(password: string, salt: Buffer): Promise<Buffer> {
+async function derive(password: string, salt: Buffer): Promise<Buffer> {
+  if (hashing >= HASHES_AT_ONCE) {
+    // Whoever ends leaves its place to the first one waiting, so the count does not change.
+    await new Promise<void>((resolve) => waiting.push(resolve));
+  } else {
+    hashing += 1;
+  }
+  try {
+    return await scryptKey(password, salt);
+  } finally {
+    const next = waiting.shift();
+    if (next) {
+      next();
+    } else {
+      hashing -= 1;
+    }
+  }
+}
+
+function scryptKey(password: string, salt: Buffer): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     // The same accent may be written in two ways, depending on the keyboard.
     scrypt(password.normalize('NFKC'), salt, HASH_BYTES, COST, (error, key) => {

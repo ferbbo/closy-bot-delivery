@@ -7,6 +7,7 @@ import { PostgresPanelAccess } from '../../../../src/panel/access/postgres-panel
 import { FakeClock } from '../../../../src/platform/clock/fake-clock.js';
 import { SIGN_IN_ATTEMPTS_LIMIT } from '../../../../src/platform/config/limits.js';
 import { describePanelAccessContract } from '../../../support/contracts/panel-access-contract.js';
+import { recordingLogger } from '../../../support/recording-logger.js';
 import { createRestaurant } from '../../support/fixtures.js';
 import { createTestDatabase, type TestDatabase } from '../../support/test-database.js';
 
@@ -32,7 +33,7 @@ describePanelAccessContract('PostgresPanelAccess', async () => {
   const db = await createTestDatabase();
   const clock = new FakeClock(START);
   return {
-    access: new PostgresPanelAccess(db.database, clock, SECRET),
+    access: new PostgresPanelAccess(db.database, clock, SECRET, recordingLogger().logger),
     clock,
     createRestaurant: async () => (await createRestaurant(db.owner)).restaurantId,
     close: () => db.drop(),
@@ -62,8 +63,8 @@ describe('PostgresPanelAccess', () => {
     await db.drop();
   });
 
-  const accessWith = (secret: string) =>
-    new PostgresPanelAccess(db.database, new FakeClock(START), secret);
+  const accessWith = (secret: string, logger = recordingLogger().logger) =>
+    new PostgresPanelAccess(db.database, new FakeClock(START), secret, logger);
 
   const newAccount = async () => {
     const account = { username: `ana.${randomUUID()}`, password: PASSWORD };
@@ -95,8 +96,9 @@ describe('PostgresPanelAccess', () => {
     expect(await accessWith(SECRET).sessionOf(token)).toBeNull();
   });
 
-  it('counts the attempts that arrive at once, before knowing how each one ends', async () => {
-    const access = accessWith(SECRET);
+  it('counts the attempts that arrive at once, and says once in the logs that it had to stop', async () => {
+    const { logger, records } = recordingLogger();
+    const access = accessWith(SECRET, logger);
     const account = await newAccount();
 
     const results = await Promise.all(
@@ -108,6 +110,8 @@ describe('PostgresPanelAccess', () => {
     const count = (outcome: string) => results.filter((one) => one.outcome === outcome).length;
     expect(count('rejected')).toBe(SIGN_IN_ATTEMPTS_LIMIT);
     expect(count('too_many_attempts')).toBe(SIGN_IN_ATTEMPTS_LIMIT);
+    expect(records.map(({ level }) => level)).toEqual(['warn']);
+    expect(JSON.stringify(records)).not.toContain(account.username);
   });
 
   it('nobody enters an account whose password was never set', async () => {
