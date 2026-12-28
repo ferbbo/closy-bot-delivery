@@ -68,4 +68,6 @@ Sobre `dd26bb6`. Encontró tres defectos que bloquean, corregidos con prueba (RE
 
 También se corrigieron cuatro menores: cancelar sin código con un carrito abierto, «sí, cancelo en efectivo», preguntarle dos veces al decisor en un turno, y perder el resumen por un cambio que no cambia nada.
 
-Quedan anotadas para M4.4: el límite de 2 s solo tiene prueba en `buscar_producto`, aunque todas usan el mismo camino; y si un turno cancela un pedido y además confirma otro o pasa a una persona, el cliente no lee que se canceló.
+En la segunda comprobación, sobre `ff24786`, el primero y el tercero quedaron cerrados. El segundo seguía abierto en dos variantes: «Voy a cancelar tu pedido. ¿Confirmas?» y «Confirmado, gracias» después de un aviso. Se corrigió con una regla más estricta: el código solo confirma un «sí» que responde al resumen o a «¿confirmo tu pedido?», y lo demás va al decisor. El verificador no volvió a mirarlo.
+
+Quedan anotadas para M4.4: si el cliente quita todo en un turno y pide otra cosa en el siguiente, resulta otro pedido, y solo la frase del bot se lo dice; el límite de 2 s solo tiene prueba en `buscar_producto`, aunque todas usan el mismo camino; y si un turno cancela un pedido y además confirma otro o pasa a una persona, el cliente no lee que se canceló.

@@ -128,8 +128,19 @@ describe('readAnswer', () => {
       expect(read(['Bueno, me parece'], AFTER_ANOTHER_ANSWER)).toBe('no');
     });
 
-    it('takes one that says that it confirms', () => {
-      expect(read(['Sí, confirmo'], AFTER_ANOTHER_ANSWER)).toBe('yes');
+    it('leaves for the decider one that says that it confirms, but not what', () => {
+      expect(read(['Sí, confirmo'], AFTER_ANOTHER_ANSWER)).toBe('unclear');
+      expect(read(['Sí, confirmo'], [])).toBe('unclear');
+    });
+
+    it.each([
+      ['Voy a cancelar tu pedido K382. ¿Confirmas?', 'Sí'],
+      ['Tu barrio es Marly, ¿confirmas?', 'Sí'],
+      ['Tu barrio es Marly. ¿Lo confirmas?', 'Sí'],
+      ['Tu pedido K382 quedó confirmado. Total: $13.000.', 'Confirmado, gracias'],
+      ['Sí, tenemos parqueadero.', 'Perfecto, confirmado'],
+    ])('does not decide alone that after «%s», «%s» is a yes', (text, answer) => {
+      expect(read([answer], [...AFTER_SUMMARY, bot(text)])).toBe('unclear');
     });
 
     it('takes a short one if the last answer asked for it again', () => {
@@ -161,7 +172,7 @@ describe('readAnswer', () => {
       expect(read(['Sí, confirmo'], [bot('¿Confirmas que quieres cancelarlo?')])).toBe('unclear');
     });
 
-    it.each(['¿Confirmo tu pedido?', '¿Te lo confirmo así?', '¿Confirmas el pedido?'])(
+    it.each(['¿Confirmo tu pedido?', '¿Entonces confirmamos el pedido?', '¿Confirmas el pedido?'])(
       'a short yes answers «%s»',
       (question) => {
         expect(read(['Sí'], [bot(`Llega pronto. ${question}`)])).toBe('yes');

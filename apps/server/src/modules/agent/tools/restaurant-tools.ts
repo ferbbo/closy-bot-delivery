@@ -467,6 +467,10 @@ class RestaurantToolSession implements ToolSession {
       return refused('one_cancellation_at_a_time');
     }
     this.cancelledOrderId = order.id;
+    if (this.abandonedOrderId === order.id) {
+      // What comes next can only be another order.
+      this.abandonedOrderId = null;
+    }
     if (this.current.editsOrderId === order.id) {
       // Only saved if this turn had changed it: the next one drops it on its own.
       this.current = await emptied(this.services.carts, context, this.current);

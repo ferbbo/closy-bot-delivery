@@ -94,7 +94,11 @@ describeAgentToolsContract('RestaurantTools', async () => {
           changes: session.changes,
         }),
       );
-      return { ...turn, messages: ['Sí, confirmo'] };
+      return {
+        ...turn,
+        history: [{ author: 'bot', text: session.summary ?? '' }],
+        messages: ['Sí, confirmo'],
+      };
     },
     callsToSummary: (turn) => callsToSummary(idsOf(turn)),
     callToChange: (turn) => add(idsOf(turn).fries),
@@ -1138,6 +1142,27 @@ describe('RestaurantTools', () => {
       await confirm();
 
       expect(await listOrders()).toMatchObject([{ code, total: 29_000 }]);
+    });
+
+    it('after cancelling the order, what is added is another one', async () => {
+      const { code } = await placeOrder();
+      const session = await edit(toolCall('modificar_carrito', { change: { action: 'clear' } }));
+      await run(session, 'cancelar_pedido', { orderCode: code });
+
+      expect(await session.run(add(id.fries))).toMatchObject({ ok: true });
+      expect(session.changes.cart).toMatchObject({ editsOrderId: null });
+    });
+
+    it('T-16 «¿confirmas?» about a cancellation does not confirm the cart', async () => {
+      await placeOrder();
+      await showSummary();
+      history = [...history, { author: 'bot', text: 'Voy a cancelar tu pedido. ¿Confirmas?' }];
+
+      expect(await run(await open(['Sí']), 'confirmar_pedido')).toMatchObject({
+        ok: false,
+        ending: null,
+      });
+      expect(await count('orders')).toBe(1);
     });
 
     it('says that a new cart is another order while there is one in progress', async () => {

@@ -66,12 +66,11 @@ export function readAnswer({ messages, history }: Conversation, summary: string)
   const last = lastOfRestaurant(history);
   const asked = whatWasAsked(last?.text ?? '', summary);
   // «Ok, gracias» may answer that there is parking, and not the summary of three messages ago.
-  const wasAsked = asked === 'to_confirm' || asked === 'several_things';
-  if (!wasAsked && !HAS_CONFIRM.test(said)) {
+  if (asked === 'something_else' && !HAS_CONFIRM.test(said)) {
     return 'no';
   }
   const isYes = !/[?¿]/.test(text) && ONLY_YES.test(said.slice(1)) && HAS_YES.test(said);
-  return isYes && (asked === 'to_confirm' || asked === 'nothing') ? 'yes' : 'unclear';
+  return isYes && asked === 'to_confirm' ? 'yes' : 'unclear';
 }
 
 /** What the decider reads: alone, «sí» does not say to what. */
@@ -87,18 +86,21 @@ function lastOfRestaurant(history: AgentTurn['history']): ThreadMessage | undefi
   return history.findLast(({ author }) => author !== 'customer');
 }
 
-/** With two questions, nobody knows which one a yes answers. */
-function whatWasAsked(
-  text: string,
-  summary: string,
-): 'to_confirm' | 'several_things' | 'something_else' | 'nothing' {
-  const own = text.replaceAll(summary, ' ');
-  const questions = own.match(/¿[^¿?]*\?|[^¿?.!\n]+\?/gu) ?? [];
-  const toConfirm = questions.filter((question) => ASKS_TO_CONFIRM.test(plain(question)));
-  if (text.includes(summary) || toConfirm.length > 0) {
-    return toConfirm.length === questions.length ? 'to_confirm' : 'several_things';
+/**
+ * `to_confirm` if the only thing to answer is the summary, or whether to confirm the order. With
+ * another question next to it, or a «¿confirmas?» that does not say what, nobody knows.
+ */
+function whatWasAsked(text: string, summary: string): 'to_confirm' | 'not_sure' | 'something_else' {
+  const questions = (text.replaceAll(summary, ' ').match(/¿[^¿?]*\?|[^¿?.!\n]+\?/gu) ?? []).map(
+    plain,
+  );
+  const toConfirm = questions.filter((question) => ASKS_TO_CONFIRM.test(question));
+  const hasSummary = text.includes(summary);
+  if (!hasSummary && toConfirm.length === 0) {
+    return 'something_else';
   }
-  return questions.length > 0 ? 'something_else' : 'nothing';
+  const isAboutOrder = hasSummary || toConfirm.every((question) => question.includes(' pedido '));
+  return isAboutOrder && toConfirm.length === questions.length ? 'to_confirm' : 'not_sure';
 }
 
 /**
