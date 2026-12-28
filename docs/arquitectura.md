@@ -57,8 +57,8 @@ Los dos procesos salen de la misma imagen; el comando elige cuál arranca (`Dock
 | `catalog` | Menú, disponibilidad, horario, zonas y tarifas | `products`, `modifier_groups`, `modifiers`, `delivery_zones` | — |
 | `cart` | Ítems, dirección, tarifa y total calculado | `carts` | `catalog`, `orders` |
 | `orders` | Única máquina de estados, estado del pago e historial | `orders`, `order_items`, `order_events` | `kitchen`, `outbox` |
-| `kitchen` | Publica y actualiza la comanda detrás de un destino intercambiable | `kitchen_tickets` | — |
-| `escalation` | Motivos, pausa y devolución al bot | `conversations` (modo, motivo, encargado; al cambiar de manos, también el turno pendiente, la reserva y los contadores) | `outbox` |
+| `kitchen` | Publica y actualiza la comanda detrás de un destino intercambiable, y sabe quién la vio | `kitchen_tickets` | — |
+| `escalation` | Motivos, pausa y devolución al bot. Lee las conversaciones para el panel | `conversations` (modo, motivo, encargado; al cambiar de manos, también el turno pendiente, la reserva y los contadores) | `outbox` |
 | `outbox` | Encola y envía con orden y reintentos | `outbox_messages`, `messages` (salientes) | — |
 
 El panel es un adaptador HTTP sobre estos módulos, no un décimo módulo con lógica propia. `restaurants` y `staff_users` pertenecen a la capa compartida de configuración y acceso.
@@ -66,9 +66,11 @@ El panel es un adaptador HTTP sobre estos módulos, no un décimo módulo con l�
 Reglas entre módulos:
 
 - Un módulo llama al servicio exportado de otro. No lee ni escribe sus tablas ni importa sus archivos internos.
-- Hay dos excepciones, y ninguna cambia lo que lee:
+- Hay cuatro excepciones, y ninguna cambia lo que lee:
   - `outbox`: al encolar bloquea la fila de la conversación, para no cruzar el orden, y al enviar lee de ella el teléfono del cliente (D-42).
   - `orders`: lee de `messages` la imagen que se une a un pedido, para saber que es de ese cliente y dónde está. De `conversations` lee de quién es y cuál es más nueva: si un cambio toca varias, las bloquea de la más nueva a la más antigua, con `Outbox.lockConversation`.
+  - `escalation`: lee `customers`, `messages` y `outbox_messages` para mostrar el hilo en el panel (D-145).
+  - El panel: `OrderViews` lee el nombre y el teléfono de `customers` y el nombre de `staff_users`, para decir de quién es cada pedido (D-145).
 - No hay ciclos. Si aparece uno, falta decidir quién es el dueño del dato.
 - Quien orquesta abre la transacción y la pasa; los servicios aceptan la que reciben.
 
@@ -82,7 +84,11 @@ apps/
       main.worker.ts       arranque del proceso worker, con worker.module.ts
       main.load-catalog.ts comando que carga el menú y las zonas de un restaurante
       modules/             un directorio por módulo de la tabla
-      panel/               controladores HTTP, sesión y SSE
+      panel/               adaptador HTTP del panel, sin reglas propias
+        api/               lo que la API y la web se dicen; la web importa estos tipos
+        access/            sesión del encargado, y `StaffGuard`
+        live/              `LiveAlerts`: las alertas, camino a la web
+        order-views/       el pedido como lo muestran las pantallas
       platform/            lo que comparten los módulos, empezando por la configuración
         database/          `Database`: la única puerta a Postgres
         clock/             `Clock`: la única forma de saber la hora; `Deadline`: lo que queda del turno
@@ -95,7 +101,7 @@ apps/
         storage/           `Bucket`: comprobantes y audios, cada restaurante en su carpeta
     prisma/                esquema y migraciones
     test/                  integración y conversaciones
-  panel/                   aplicación web estática
+  panel/                   aplicación web estática: el armazón y una carpeta por pantalla
 docs/
 ```
 
@@ -181,7 +187,7 @@ Los archivos van en el bucket bajo `restaurantes/{id}/`, con enlaces firmados qu
 
 El panel las recibe por SSE. El worker y la API son procesos distintos, así que un evento nacido en el worker debe cruzar a la API: con `LISTEN/NOTIFY` de Postgres como señal, y la base como verdad (D-15). Al reconectarse, el panel vuelve a pedir el estado completo. Una alerta perdida nunca puede esconder un pedido.
 
-Quien cambia algo que el panel debe saber llama a `PanelAlerts.publish` dentro de su transacción: la alerta sale al confirmarse y, si la transacción se deshace, no sale. Solo lleva identificadores, por el canal `panel_alerts`.
+Quien cambia algo que el panel debe saber llama a `PanelAlerts.publish` dentro de su transacción: la alerta sale al confirmarse y, si la transacción se deshace, no sale. Solo lleva identificadores, por el canal `panel_alerts`. En la `api`, `LiveAlerts` las reparte por restaurante. Su primer evento es `resync`, «vuelve a leer todo», y se repite cada vez que se pudo perder alguna (D-142).
 
 ## Límites y tiempos
 
@@ -213,6 +219,9 @@ Son valores iniciales, se nombran en un solo lugar de la configuración y se aju
 | Envíos a Meta en paralelo · mirar el outbox vacío | 8, cada uno de otra conversación · 0,5 s |
 | Reserva de un mensaje mientras se envía | 30 s |
 | Pausa del emisor si Postgres no responde | 5 s |
+| Sesión del panel | 12 h (D-141) |
+| Claves equivocadas seguidas, por usuario y origen | 10; después, esperar 15 min (D-141) |
+| Mensajes de un hilo que se leen a la vez | 50 |
 | Postgres: abrir una conexión · una consulta | 5 s · 5 s |
 | Postgres: esperar una fila o el turno para tomar trabajo | 2 s |
 | Postgres: transacción sin actividad, por un proceso caído | 10 s; luego suelta sus bloqueos |

@@ -15,6 +15,7 @@ describe('panelAlertSchema', () => {
     { kind: 'payment_receipt_received', orderId },
     { kind: 'order_changed', orderId },
     { kind: 'conversation_escalated', conversationId },
+    { kind: 'customer_message_received', conversationId },
     { kind: 'conversation_changed', conversationId },
   ])('lets $kind through', (alert) => {
     expect(panelAlertSchema.parse(alert)).toEqual(alert);

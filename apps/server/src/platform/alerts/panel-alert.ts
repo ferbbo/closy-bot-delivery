@@ -21,6 +21,8 @@ export const panelAlertSchema = z.discriminatedUnion('kind', [
   /** Any other change of an order or its payment, so that every open panel shows the same. */
   z.object({ kind: z.literal('order_changed'), orderId: z.guid() }),
   z.object({ kind: z.literal('conversation_escalated'), conversationId: z.guid() }),
+  /** The customer wrote, whoever attends them: an open thread has something new. */
+  z.object({ kind: z.literal('customer_message_received'), conversationId: z.guid() }),
   /** Somebody took it or gave it back to the bot. */
   z.object({ kind: z.literal('conversation_changed'), conversationId: z.guid() }),
 ]);

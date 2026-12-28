@@ -1,4 +1,4 @@
-/** What the server says, by type. It is the only file of the web that reaches into the server. */
+/** What the server says, by type. Only a file named `api.ts` reaches into the server (D-140). */
 export type { LiveEvent } from '../../server/src/panel/api/live.js';
 export type {
   OrderConflict,

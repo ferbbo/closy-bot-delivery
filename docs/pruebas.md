@@ -22,7 +22,9 @@ Meta, el modelo, el transcriptor, el decisor y el bucket tienen una versión fal
 | Código que usa otro módulo | `FakeCatalog`, `FakeKitchen`, `FakeOutbox`, `FakeEscalation`, `FakeCarts`, `FakeOrders` o `FakePayments`, junto a cada interfaz, con `contextWithoutDatabase` si no hay base |
 | Un turno, el agente o los archivos del cliente | `FakeAgent`, `FakeAgentTools`, `FakeTurnEffects` y `FakeInboundMedia`, junto a cada interfaz, con `agentTurn` |
 | El recorrido completo, del webhook a lo que se le pide a Meta | `Stage` y `Customer`, en `test/conversations/support/` |
-| Las alertas al panel | `FakePanelAlerts`, que guarda lo publicado |
+| Las alertas al panel | `FakePanelAlerts`, que guarda lo publicado; `FakeLiveAlerts`, lo que llega a la web |
+| Las rutas de una pantalla del panel | `startPanelApp`, en `test/support/panel/`: HTTP real con `FakePanelAccess`, que agrega encargados con `add` |
+| Lo que el panel lee de las conversaciones | `FakeConversations`, sobre una `FakeEscalation` |
 | Que una implementación cumple su contrato | La función `describe…Contract` de su servicio, en `test/support/contracts/` |
 | Los registros | `recordingLogger`, o un `LogWriter` con `write`, que recibe cada línea |
 
