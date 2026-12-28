@@ -5,6 +5,8 @@ import { Test } from '@nestjs/testing';
 import { FakeOutbox } from '../../../src/modules/outbox/fake-outbox.js';
 import { Outbox } from '../../../src/modules/outbox/outbox.js';
 import { WebhookModule } from '../../../src/modules/webhook/webhook.module.js';
+import { FakePanelAlerts } from '../../../src/platform/alerts/fake-panel-alerts.js';
+import { PanelAlerts } from '../../../src/platform/alerts/panel-alerts.js';
 import { FakeClock } from '../../../src/platform/clock/fake-clock.js';
 import type { AppConfig } from '../../../src/platform/config/app-config.js';
 import { Database } from '../../../src/platform/database/database.js';
@@ -47,6 +49,7 @@ interface ConversationRow {
 describe('webhook of WhatsApp', () => {
   const clock = new FakeClock(START);
   const outbox = new FakeOutbox();
+  const alerts = new FakePanelAlerts();
   let logs: unknown[] = [];
   let db: TestDatabase;
   let app: NestExpressApplication;
@@ -73,6 +76,8 @@ describe('webhook of WhatsApp', () => {
     })
       .overrideProvider(Outbox)
       .useValue(outbox)
+      .overrideProvider(PanelAlerts)
+      .useValue(alerts)
       .compile();
     const started = module.createNestApplication<NestExpressApplication>({
       ...HTTP_OPTIONS,
@@ -96,6 +101,7 @@ describe('webhook of WhatsApp', () => {
   beforeEach(async () => {
     clock.set(START);
     logs = [];
+    alerts.published.length = 0;
     phoneCount += 1;
     phone = `5730000${phoneCount.toString().padStart(5, '0')}`;
     ({ restaurantId, phoneNumberId } = await createRestaurant(db.owner));
@@ -514,6 +520,37 @@ describe('webhook of WhatsApp', () => {
       } finally {
         outbox.recordDeliveryStatus = original;
       }
+    });
+  });
+
+  describe('alert of the panel', () => {
+    it('F-24 says once that the customer wrote, whoever attends them', async () => {
+      const first = textMessage('Hola');
+      await post(first);
+      await post(first);
+      const { id: conversationId } = await onlyConversation();
+      const alert = { kind: 'customer_message_received', conversationId };
+      expect(alerts.published).toEqual([{ restaurantId, alert }]);
+
+      await change("mode = 'human', turn_pending_since = NULL, turn_ready_at = NULL");
+      await post(textMessage('¿Hay alguien?'));
+
+      expect(alerts.published).toEqual([
+        { restaurantId, alert },
+        { restaurantId, alert },
+      ]);
+    });
+
+    it('is not published apart from its message', async () => {
+      const publish = alerts.publish.bind(alerts);
+      alerts.publish = () => Promise.reject(new Error('Se cae'));
+      try {
+        expect((await post(textMessage('Hola'))).status).toBe(503);
+      } finally {
+        alerts.publish = publish;
+      }
+
+      expect(await rows('messages')).toEqual([]);
     });
   });
 

@@ -5,18 +5,23 @@ import { TURN_GROUPING_LIMIT_MS, TURN_GROUPING_MS } from '../../platform/config/
 import type { RestaurantContext } from '../../platform/database/database.js';
 import type { InboundMessage } from './webhook-payload.js';
 
+export type StoredOutcome =
+  | { outcome: 'stored'; conversationId: string }
+  /** Meta had already sent it: nothing changed. */
+  | { outcome: 'repeated' };
+
 /** The entry queue: the message, and its conversation with a turn pending. */
 @Injectable()
 export class MessageInbox {
   constructor(private readonly clock: Clock) {}
 
   /** Everything goes in the transaction it receives. A repeated message changes nothing. */
-  async store(context: RestaurantContext, message: InboundMessage): Promise<'stored' | 'repeated'> {
+  async store(context: RestaurantContext, message: InboundMessage): Promise<StoredOutcome> {
     const { tx, restaurantId } = context;
     const customerId = await this.registerCustomer(context, message);
     const conversationId = await this.lockOpenConversation(context, customerId, message);
     if (conversationId === undefined) {
-      return 'repeated';
+      return { outcome: 'repeated' };
     }
     const now = this.clock.now();
     // The unique id of Meta decides, also between two deliveries at the same time.
@@ -33,10 +38,10 @@ export class MessageInbox {
       select: { id: true },
     });
     if (!stored) {
-      return 'repeated';
+      return { outcome: 'repeated' };
     }
     await this.markPendingTurn(context, conversationId, now);
-    return 'stored';
+    return { outcome: 'stored', conversationId };
   }
 
   private async registerCustomer(

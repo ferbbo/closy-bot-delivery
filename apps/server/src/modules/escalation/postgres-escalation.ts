@@ -7,11 +7,10 @@ import type { ConversationMode } from '../../platform/database/generated/enums.j
 import { AppLogger } from '../../platform/logging/app-logger.js';
 import { SafeError } from '../../platform/logging/safe-error.js';
 import { Outbox } from '../outbox/outbox.js';
+import { attentionFrom } from './attention.js';
 import {
   type Attention,
   Escalation,
-  type EscalationReason,
-  escalationReasonSchema,
   type EscalationRequest,
   type ReleaseOutcome,
   type StaffRequest,
@@ -56,16 +55,7 @@ export class PostgresEscalation extends Escalation {
       where: { restaurantId, id: conversationId },
       select: { mode: true, escalationReason: true, assignedStaffUserId: true },
     });
-    if (!conversation) {
-      return null;
-    }
-    return conversation.mode === 'bot'
-      ? { mode: 'bot' }
-      : {
-          mode: 'human',
-          reason: readReason(conversation.escalationReason),
-          staffUserId: conversation.assignedStaffUserId,
-        };
+    return conversation && attentionFrom(conversation);
   }
 
   async escalate(
@@ -202,12 +192,4 @@ export class PostgresEscalation extends Escalation {
   private changed(context: RestaurantContext, conversationId: string): Promise<void> {
     return this.alerts.publish(context, { kind: 'conversation_changed', conversationId });
   }
-}
-
-function readReason(stored: string | null): EscalationReason | null {
-  const reason = escalationReasonSchema.nullable().safeParse(stored);
-  if (!reason.success) {
-    throw new SafeError('La conversación tiene un motivo de escalamiento desconocido');
-  }
-  return reason.data;
 }
