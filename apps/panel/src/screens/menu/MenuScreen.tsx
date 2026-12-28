@@ -137,7 +137,7 @@ function Availability({
       setProblem(
         error instanceof ApiError && error.status === 404
           ? 'Ya no está en el menú.'
-          : 'No se pudo cambiar. Intenta otra vez.',
+          : 'El panel no confirmó el cambio. Mira cómo quedó antes de intentar otra vez.',
       );
     } finally {
       await onChange();

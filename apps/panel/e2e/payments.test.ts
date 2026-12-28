@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-import type { Page } from '@playwright/test';
+import type { Page, Route } from '@playwright/test';
 
 import { PanelDestination } from '../../server/src/modules/kitchen/panel-destination.js';
 import { PostgresKitchen } from '../../server/src/modules/kitchen/postgres-kitchen.js';
@@ -140,27 +140,34 @@ test('T-39: who was late learns who marked it, when and with what', async ({
   await lateContext.close();
 });
 
-test('an answer that is lost can be asked for again, and does not mark it twice', async ({
-  page,
-  staff,
-  shop,
-}) => {
-  const order = await shop.createDelivered(staff);
-  await signIn(page, staff);
-  await openReceivables(page);
-  await page.route(`**/api/panel/payments/${order.id}`, async (route) => {
-    await route.fetch();
-    await route.abort();
+const LOST_ANSWERS = [
+  { name: 'that never comes', answer: (route: Route) => route.abort() },
+  // Whatever is between the tablet and the `api`, when it gives up on it.
+  { name: 'that a proxy replaces', answer: (route: Route) => route.fulfill({ status: 502 }) },
+];
+for (const { name, answer } of LOST_ANSWERS) {
+  test(`an answer ${name} can be asked for again, and does not mark it twice`, async ({
+    page,
+    staff,
+    shop,
+  }) => {
+    const order = await shop.createDelivered(staff);
+    await signIn(page, staff);
+    await openReceivables(page);
+    await page.route(`**/api/panel/payments/${order.id}`, async (route) => {
+      await route.fetch();
+      await answer(route);
+    });
+
+    await markPaid(cardOf(page, order), 'Efectivo');
+
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByRole('alert')).toContainText('si ya había quedado pagado, te lo dice');
+    await page.unroute(`**/api/panel/payments/${order.id}`);
+    await dialog.getByRole('button', { name: 'Efectivo' }).click();
+    await expect(dialog).toContainText(`Ya estaba pagado. ${staff.name} lo marcó`);
   });
-
-  await markPaid(cardOf(page, order), 'Efectivo');
-
-  const dialog = page.getByRole('dialog');
-  await expect(dialog.getByRole('alert')).toContainText('El panel no respondió');
-  await page.unroute(`**/api/panel/payments/${order.id}`);
-  await dialog.getByRole('button', { name: 'Efectivo' }).click();
-  await expect(dialog).toContainText(`Ya estaba pagado. ${staff.name} lo marcó`);
-});
+}
 
 test('without any alert, each screen still shows what was just marked', async ({
   page,

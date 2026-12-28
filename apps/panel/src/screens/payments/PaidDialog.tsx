@@ -123,6 +123,7 @@ function problemOf(error: unknown): string {
     case 404:
       return 'Ese pedido no se encontró en este restaurante.';
     default:
-      return 'El panel tuvo un problema y no quedó pagado. Intenta otra vez en un minuto.';
+      // It may have been marked: whatever is in the middle can fail after the API did it.
+      return 'El panel tuvo un problema. Intenta otra vez: si ya había quedado pagado, te lo dice.';
   }
 }

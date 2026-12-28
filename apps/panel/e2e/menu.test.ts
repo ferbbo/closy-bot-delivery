@@ -92,7 +92,7 @@ test('a change that fails says so, and the dish stays as it was', async ({ page,
 
   await fries.getByRole('button', { name: 'Marcar agotado' }).click();
 
-  await expect(fries.getByRole('alert')).toContainText('No se pudo cambiar');
+  await expect(fries.getByRole('alert')).toContainText('Mira cómo quedó');
   await expect(fries.getByRole('button', { name: 'Marcar agotado' })).toBeEnabled();
   expect(await offered()).toContain('Papas a la francesa');
 
