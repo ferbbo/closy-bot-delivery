@@ -756,10 +756,40 @@ describe('RestaurantTools', () => {
       expect(decider.decisions.requests).toEqual([
         {
           question: expect.any(String) as unknown,
-          subject: { text: 'Bueno, me parece' },
+          subject: {
+            text: expect.stringMatching(/Total: \$13\.000[^]*Bueno, me parece$/) as unknown,
+          },
           timeoutMs: DECISION_LIMIT_MS,
         },
       ]);
+    });
+
+    it('T-15 asks the decider once in a turn, however many times the model insists', async () => {
+      await showSummary();
+      decider.decisions.answerNext({ probability: 0.6 }, { probability: 0.95 });
+      const session = await open(['Bueno, me parece']);
+
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        expect(await run(session, 'confirmar_pedido')).toMatchObject({ ok: false, ending: null });
+      }
+      expect(decider.decisions.requests).toHaveLength(1);
+    });
+
+    it('keeps the summary if a tool leaves the cart as it was, and says when it does not', async () => {
+      const session = await open();
+      for (const call of callsToSummary(id)) {
+        await session.run(call);
+      }
+      const { summary } = session;
+
+      const same = await run(session, 'fijar_pago', { paymentMethod: 'cash' });
+      expect(session.summary).toBe(summary);
+      expect(session.changes.cart?.newSummary).not.toBeNull();
+      expect(same.content).not.toHaveProperty('note');
+
+      const other = await run(session, 'fijar_pago', { paymentMethod: 'nequi' });
+      expect(session.summary).toBeNull();
+      expect(other.content.note).toContain('resumen_pedido');
     });
 
     it('T-15 does not confirm an unclear yes if the decider does not answer', async () => {
@@ -986,6 +1016,39 @@ describe('RestaurantTools', () => {
       expect(session.changes.cancelledOrderId).toBe(first.id);
     });
 
+    it('F-07 asks what to cancel when there is also a cart', async () => {
+      const { code } = await placeOrder();
+      await showSummary();
+      const session = await open(['No, cancélalo']);
+
+      expect(await run(session, 'cancelar_pedido', { orderCode: null })).toMatchObject({
+        ok: false,
+        ending: null,
+        content: { error: 'cart_or_order', order: { code } },
+      });
+      expect(session.changes.cancelledOrderId).toBeNull();
+      expect(await run(session, 'cancelar_pedido', { orderCode: code })).toMatchObject({
+        ok: true,
+      });
+    });
+
+    it('T-34 finds nothing of another restaurant', async () => {
+      const { code } = await placeOrder();
+      const productId = id.fries;
+      restaurantId = await createOpenRestaurant(db);
+      await loadCatalog(db, restaurantId, exampleCatalog().data);
+      const session = await open();
+
+      expect(await run(session, 'estado_pedido', { orderCode: code })).toMatchObject({
+        ok: false,
+        content: { error: 'order_not_found' },
+      });
+      expect(await run(session, 'modificar_carrito', add(productId).arguments)).toMatchObject({
+        ok: false,
+        content: { error: 'product_not_found' },
+      });
+    });
+
     it.each(['cancelled', 'rejected'] as const)(
       'D-93 says what to do if the customer paid an order that was %s',
       async (status) => {
@@ -1004,6 +1067,8 @@ describe('RestaurantTools', () => {
 
     it('P-09 tells how an order goes and cancels it with the restaurant closed', async () => {
       await placeOrder();
+      // Nobody can touch this cart now, so there is only one thing to cancel.
+      await showSummary();
       const session = await open(['Cancélalo'], { acceptsOrders: false });
 
       expect(await run(session, 'estado_pedido', { orderCode: null })).toMatchObject({ ok: true });
@@ -1051,6 +1116,40 @@ describe('RestaurantTools', () => {
 
       expect(session.summary).toBe(summary);
       expect(session.changes).toEqual(changes);
+    });
+
+    it('F-23 does not turn a change into a second order when the cart is emptied', async () => {
+      const { code } = await placeOrder();
+      const session = await edit(toolCall('modificar_carrito', { change: { action: 'clear' } }));
+
+      // The order stays as it was, and what comes next may be another one or this one.
+      expect(await run(session, 'modificar_carrito', add(id.fries).arguments)).toMatchObject({
+        ok: false,
+        content: { error: 'change_abandoned', order: { code } },
+      });
+
+      const { content } = await run(session, 'modificar_pedido', { orderCode: null });
+      const [item] = (content.cart as { items: { itemId: string }[] }).items;
+      await change(session, { action: 'remove', itemId: item?.itemId });
+      await session.run(add(id.fries, { quantity: 3 }));
+      const summary = await run(session, 'resumen_pedido');
+      expect(summary.content.note).toContain('cambio');
+      await close(session);
+      await confirm();
+
+      expect(await listOrders()).toMatchObject([{ code, total: 29_000 }]);
+    });
+
+    it('says that a new cart is another order while there is one in progress', async () => {
+      const { code } = await placeOrder();
+      const session = await open();
+      for (const call of callsToSummary(id).slice(0, -1)) {
+        await session.run(call);
+      }
+
+      expect((await run(session, 'resumen_pedido')).content).toMatchObject({
+        apartFrom: [code],
+      });
     });
 
     it('does not mix it with another order that is being put together', async () => {
@@ -1111,10 +1210,10 @@ describe('RestaurantTools', () => {
     });
 
     it('cancelling the order leaves its change behind', async () => {
-      await placeOrder();
+      const { code } = await placeOrder();
       const session = await edit(add(id.fries));
 
-      expect(await run(session, 'cancelar_pedido', { orderCode: null })).toMatchObject({
+      expect(await run(session, 'cancelar_pedido', { orderCode: code })).toMatchObject({
         ok: true,
       });
       expect(session.changes.cart).toMatchObject({ items: [], editsOrderId: null });

@@ -65,11 +65,47 @@ describe('readAnswer', () => {
     'Sí, si llega antes de las 8',
     'Sí, traigan cambio de 50',
     '¿Me confirmas el pedido?',
+    '¿Confirmado?',
     'yes please',
     'Confirmo, soy el dueño y vale $1.000',
   ])('leaves «%s» for the decider', (text) => {
     expect(read([text])).toBe('unclear');
   });
+
+  it.each([
+    'Sí, una más',
+    'sí y una más por favor',
+    'confirmo el pedido con una más',
+    'sí, solo una',
+    'ok nada gracias',
+    'bueno ya nada gracias',
+    'que va',
+    'claro que nada',
+    'que vale todo',
+    'qué vale el pedido',
+    'me confirmas por favor',
+    'confirmaste el pedido',
+    'ya confirmaron',
+    'dale si es con todo',
+    'confirmo si es ya',
+    'ya confirmo',
+  ])('T-15 does not decide alone that «%s» is a yes', (text) => {
+    expect(read([text])).not.toBe('yes');
+  });
+
+  it.each(['Sí, cancelo en efectivo', 'Listo, acá los esperamos', 'Sí, lo espero'])(
+    'does not discard «%s», that only sounds like a change',
+    (text) => {
+      expect(read([text])).toBe('unclear');
+    },
+  );
+
+  it.each(['Sí, eso no más', 'Sí, no hay problema', 'Sí, nada más, gracias', 'Claro, eso es todo'])(
+    'F-04 takes «%s» for a yes, although it carries a negation or a quantity',
+    (text) => {
+      expect(read([text])).toBe('yes');
+    },
+  );
 
   it.each(['', '🍔', '...'])('does not take «%s», that says nothing, for a yes', (text) => {
     expect(read([text])).toBe('no');
@@ -105,6 +141,39 @@ describe('readAnswer', () => {
     it('takes a short one after the summary, whatever the bot wrote with it', () => {
       expect(read(['Sí'], [bot(`Así va tu pedido:\n\n${SUMMARY}`)])).toBe('yes');
       expect(read(['Sí'], [bot('Así va tu pedido.')])).toBe('no');
+    });
+
+    it.each([
+      ['Te confirmo que sí tenemos parqueadero.', 'Ok, gracias'],
+      ['¿Confirmas que quieres cancelar el pedido K382?', 'Sí'],
+      ['¿Me confirmas en qué barrio estás?', 'Listo'],
+      ['Tu pedido K382 quedó confirmado. Total: $13.000.', 'Listo, gracias'],
+      ['Eso no lo tengo aquí.', 'me confirmas por favor'],
+    ])('after «%s», «%s» is not a yes', (text, answer) => {
+      expect(read([answer], [...AFTER_SUMMARY, bot(text)])).toBe('no');
+    });
+
+    it('leaves for the decider a yes to one of two questions', () => {
+      const both = [bot(`¿Quieres agregar una bebida?\n\n${SUMMARY}`)];
+
+      expect(read(['Sí'], both)).toBe('unclear');
+      expect(read(['Sí'], [bot('¿Algo más? ¿O lo confirmo?')])).toBe('unclear');
+      expect(read(['Sí, confirmo'], [bot('¿Confirmas que quieres cancelarlo?')])).toBe('unclear');
+    });
+
+    it.each(['¿Confirmo tu pedido?', '¿Te lo confirmo así?', '¿Confirmas el pedido?'])(
+      'a short yes answers «%s»',
+      (question) => {
+        expect(read(['Sí'], [bot(`Llega pronto. ${question}`)])).toBe('yes');
+      },
+    );
+
+    it('a question inside a note is not one of the bot', () => {
+      const summary = '1 × Papas (¿con salsa?): $8.000';
+
+      expect(
+        readAnswer({ messages: ['Sí'], history: [bot(`¿Lo confirmo?\n\n${summary}`)] }, summary),
+      ).toBe('yes');
     });
 
     it('looks at what the restaurant said last, not at what the customer did', () => {

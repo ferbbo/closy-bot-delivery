@@ -15,7 +15,12 @@ import type { AgentTurn, TurnChanges } from '../agent.js';
 import { AgentTools, type ToolOutcome, type ToolSession } from '../agent-tools.js';
 import { ORDERING_TOOLS, parseToolCall, type ValidToolCall } from '../tool-arguments.js';
 import { readBusinessInfo } from './business-info.js';
-import { CONFIRMATION_QUESTION, CONFIRMATION_THRESHOLD, readAnswer } from './confirmation.js';
+import {
+  answerInContext,
+  CONFIRMATION_QUESTION,
+  CONFIRMATION_THRESHOLD,
+  readAnswer,
+} from './confirmation.js';
 import { TOOL_DEFINITIONS } from './tool-definitions.js';
 import { done, passedToPerson, REASON_OF_BLOCK, refused } from './tool-outcomes.js';
 import {
@@ -86,6 +91,10 @@ class RestaurantToolSession implements ToolSession {
   summary: string | null = null;
   private isCartChanged = false;
   private cancelledOrderId: string | null = null;
+  /** The order whose change this turn dropped, until it is opened again. */
+  private abandonedOrderId: string | null = null;
+  /** What the decider said of this turn: asked again, it could change its mind. */
+  private decision: boolean | null = null;
 
   constructor(
     private readonly turn: AgentTurn,
@@ -201,11 +210,18 @@ class RestaurantToolSession implements ToolSession {
   private async changeCart(context: RestaurantContext, change: CartChange): Promise<ToolOutcome> {
     const { carts } = this.services;
     const before = this.current;
+    if (change.action === 'add' && this.abandonedOrderId !== null) {
+      // It would be a second order, and the customer may only want to replace the dishes (F-23).
+      const order = await this.services.orders.get(context, this.abandonedOrderId);
+      return refused('change_abandoned', { order: order && orderView(order) });
+    }
     const result = await carts.change(context, before, change);
     switch (result.outcome) {
       case 'changed':
-        this.keep(result.cart);
-        return done(await this.cartNow(context));
+        if (change.action === 'clear') {
+          this.abandonedOrderId = before.editsOrderId ?? this.abandonedOrderId;
+        }
+        return this.keep(context, result.cart);
       case 'product_not_found':
       case 'item_not_found':
         return refused(result.outcome);
@@ -251,12 +267,11 @@ class RestaurantToolSession implements ToolSession {
   ): Promise<ToolOutcome> {
     const result = await this.services.carts.setDelivery(context, this.current, address);
     if (result.outcome === 'covered') {
-      this.keep(result.cart);
-      return done(await this.cartNow(context));
+      return this.keep(context, result.cart);
     }
     // The address that it had is no longer the one that the customer wants.
     if (this.current.delivery !== null) {
-      this.keep(result.cart);
+      this.replace(result.cart);
     }
     return refused(result.outcome);
   }
@@ -271,8 +286,7 @@ class RestaurantToolSession implements ToolSession {
         accepted: result.accepted.map((method) => PAYMENT_METHOD_NAMES[method]),
       });
     }
-    this.keep(result.cart);
-    return done(await this.cartNow(context));
+    return this.keep(context, result.cart);
   }
 
   // Of the summary and the confirmation.
@@ -290,8 +304,23 @@ class RestaurantToolSession implements ToolSession {
       subtotal: formatPesos(subtotal),
       deliveryFee: formatPesos(content.deliveryFee),
       total: formatPesos(total),
-      note: 'El sistema agrega el resumen al final de tu mensaje. Pregunta si lo confirma.',
+      ...(await this.whichOrder(context)),
     });
+  }
+
+  /** The summary does not say if it is of another order or of a change, and the customer has to know. */
+  private async whichOrder(context: RestaurantContext): Promise<object> {
+    const note = 'El sistema agrega el resumen al final de tu mensaje. Pregunta si lo confirma.';
+    if (this.current.editsOrderId !== null) {
+      return { note: `${note} Dile que es el cambio de un pedido que ya hizo.` };
+    }
+    const others = (await this.ordersOfCustomer(context)).filter(isInProgress);
+    return others.length === 0
+      ? { note }
+      : {
+          note: `${note} Dile que es un pedido aparte del que ya tiene en curso.`,
+          apartFrom: others.map(({ code }) => code),
+        };
   }
 
   private async confirm(): Promise<ToolOutcome> {
@@ -327,10 +356,15 @@ class RestaurantToolSession implements ToolSession {
     if (answer !== 'unclear') {
       return answer === 'yes';
     }
+    this.decision ??= await this.askDecider();
+    return this.decision;
+  }
+
+  private async askDecider(): Promise<boolean> {
     const { decider, logger } = this.services;
     const decision = await decider.decide({
       question: CONFIRMATION_QUESTION,
-      subject: { text: this.turn.messages.join('\n') },
+      subject: { text: answerInContext(this.turn) },
       timeoutMs: this.turn.deadline.remainingMs(DECISION_LIMIT_MS),
     });
     if (!decision.ok) {
@@ -366,7 +400,7 @@ class RestaurantToolSession implements ToolSession {
       case 'order_blocked':
         // A smaller change of a large one is still possible; the others can never be confirmed.
         if (problem.reason !== 'over_limit') {
-          this.keep(await emptied(this.services.carts, context, this.current));
+          this.replace(await emptied(this.services.carts, context, this.current));
         }
         return passedToPerson(REASON_OF_BLOCK[problem.reason]);
     }
@@ -388,10 +422,8 @@ class RestaurantToolSession implements ToolSession {
     });
     switch (result.outcome) {
       case 'editing':
-        if (result.cart !== this.current) {
-          this.keep(result.cart);
-        }
-        return done(await this.cartNow(context));
+        this.abandonedOrderId = null;
+        return this.keep(context, result.cart);
       case 'order_blocked':
         return passedToPerson(REASON_OF_BLOCK[result.reason]);
       case 'not_found':
@@ -423,6 +455,10 @@ class RestaurantToolSession implements ToolSession {
     const order = await this.findOrder(context, orderCode);
     if ('ok' in order) {
       return order;
+    }
+    if (orderCode === null && this.current.items.length > 0 && this.turn.acceptsOrders) {
+      // «No, cancélalo» may be about the cart, and a cancelled order does not come back.
+      return refused('cart_or_order', { order: orderView(order) });
     }
     if (order.cancellationBlock !== null) {
       return passedToPerson(REASON_OF_BLOCK[order.cancellationBlock]);
@@ -469,8 +505,24 @@ class RestaurantToolSession implements ToolSession {
     );
   }
 
+  /** The cart as a tool left it, for the model to go on from it. */
+  private async keep(context: RestaurantContext, cart: Cart): Promise<ToolOutcome> {
+    const hadSummary = this.summary !== null;
+    if (!hasSameContent(cart, this.current)) {
+      this.replace(cart);
+    }
+    const view = await this.services.carts.view(context, this.current);
+    return done({
+      cart: cartView(view, this.current.editsOrderId !== null),
+      ...(hadSummary &&
+        this.summary === null && {
+          note: 'El resumen de antes ya no sirve: usa resumen_pedido otra vez.',
+        }),
+    });
+  }
+
   /** Another cart to save. The summary of this turn, if any, is of the one before (T-17). */
-  private keep(cart: Cart): void {
+  private replace(cart: Cart): void {
     this.current = cart;
     this.isCartChanged = true;
     this.dropSummary();
@@ -479,11 +531,6 @@ class RestaurantToolSession implements ToolSession {
   private dropSummary(): void {
     this.current = { ...this.current, newSummary: null };
     this.summary = null;
-  }
-
-  private async cartNow(context: RestaurantContext): Promise<object> {
-    const view = await this.services.carts.view(context, this.current);
-    return { cart: cartView(view, this.current.editsOrderId !== null) };
   }
 }
 
@@ -503,6 +550,12 @@ async function withinLimit<T>(work: Promise<T>): Promise<T> {
   } finally {
     clearTimeout(timer);
   }
+}
+
+function hasSameContent(one: Cart, other: Cart): boolean {
+  const contentOf = ({ id, items, delivery, paymentMethod, editsOrderId }: Cart) =>
+    JSON.stringify([id, items, delivery, paymentMethod, editsOrderId]);
+  return contentOf(one) === contentOf(other);
 }
 
 async function emptied(carts: Carts, context: RestaurantContext, cart: Cart): Promise<Cart> {

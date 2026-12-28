@@ -41,6 +41,10 @@ const HINTS = {
   order_is_over: 'Ese pedido ya terminó: no se puede cambiar ni cancelar.',
   one_cancellation_at_a_time:
     'En este mensaje ya se cancela otro pedido. Pídele que te confirme en el siguiente si también cancelas este.',
+  cart_or_order:
+    'También tiene un carrito sin confirmar. Pregúntale si quiere dejar ese carrito o cancelar este pedido, que ya está confirmado. Para el carrito usa modificar_carrito con clear; para el pedido, cancelar_pedido con su código.',
+  change_abandoned:
+    'Al vaciar el carrito dejaste sin cambios este pedido, y agregar platos ahora haría otro. Si el cliente quiere reemplazar los platos de este, usa modificar_pedido y quítalos uno por uno con remove. Si quiere otro pedido aparte, pídele que te lo confirme en el siguiente mensaje.',
   cart_in_use:
     'El cliente está armando otro pedido. Primero debe confirmarlo, o vaciar el carrito con clear.',
   needs_a_person: 'Sigue una persona del restaurante.',

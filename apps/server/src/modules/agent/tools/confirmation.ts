@@ -1,9 +1,9 @@
-import type { AgentTurn } from '../agent.js';
+import type { AgentTurn, ThreadMessage } from '../agent.js';
 
 /**
  * Whether the answer of the customer confirms the order as it is (F-04). Only `yes` is enough on
- * its own. With `unclear` somebody else has to look at it, and `no` is final: when in doubt, there
- * is no order.
+ * its own. With `unclear` the decider looks at it, and `no` is final: when in doubt, there is no
+ * order.
  */
 export type Answer = 'yes' | 'no' | 'unclear';
 
@@ -11,75 +11,109 @@ export type Answer = 'yes' | 'no' | 'unclear';
 export const CONFIRMATION_THRESHOLD = 0.9;
 
 export const CONFIRMATION_QUESTION =
-  'Un restaurante le mostró a un cliente el resumen de su pedido con el total, y le preguntó si lo confirma. El texto es lo que respondió el cliente. ¿Acepta el pedido tal como está, sin pedir ningún cambio ni poner una condición?';
+  'El texto trae lo último que un restaurante le escribió a un cliente y lo que respondió el cliente, que ya leyó el resumen de su pedido con el total. ¿El cliente confirma el pedido tal como está, sin pedir ningún cambio, sin poner una condición y sin estar respondiendo a otra cosa?';
 
-const words = (list: string) => new Set(list.split(' '));
+type Conversation = Pick<AgentTurn, 'messages' | 'history'>;
 
-/** As `wordsOf` leaves them: without accents, and without the letters repeated at the end. */
-const YES = words(
-  'si sip sisas dale listo lista ok okay okey claro perfecto correcto exacto bueno vale va hagale hagamosle afirmativo adelante',
+const anyOf = (...phrases: string[]) => `(?:${phrases.join('|')})`;
+
+/** The person says that they confirm, and not that somebody else does. */
+const CONFIRM = anyOf('confirmo', 'confirmado', 'confirmar', 'confirm(?:a|e)(?:lo|la)?');
+
+/** All of them as `plain` leaves the text. */
+const YES = anyOf(
+  ...['si', 'sip', 'sisas', 'dale', 'listo', 'ok', 'okay', 'okey', 'perfecto', 'correcto'],
+  ...['claro(?: que si)?', 'exacto', 'bueno', 'vale', 'va', 'hagale', 'hagamosle', 'adelante'],
+  ...['afirmativo', 'de una(?: vez)?', '(?:asi )?esta (?:bien|perfecto)', '(?:asi|eso) es'],
+  `(?:lo )?${CONFIRM}(?: (?:el|mi) pedido| pedido)?`,
 );
 
-/** They change nothing when they go with a yes. */
-const NEUTRAL = words(
-  'a al asi con de el ese eso esta es la lo me mi muchas mucho por que todo toda una un y ya nada mas solo gracias favor bien pedido senor senora senorita amigo amiga parce pues hola buenas noches tardes',
+/** They change nothing next to a yes. Whole phrases: «una más» is not «nada más». */
+const NEUTRAL = anyOf(
+  ...['(?:muchas |mil )?gracias', 'por favor', 'porfa(?:vor)?', 'muy amable', 'pues', 'todo'],
+  ...['senor(?:a|ita)?', 'amig[oa]', 'parce', 'hola', 'buen[oa]s (?:dias|tardes|noches)'],
+  ...['nada mas', '(?:eso )?no mas', 'solo eso', 'eso es todo', 'no hay problema'],
+  'sin (?:ningun )?problemas?',
 );
+
+const ONLY_YES = new RegExp(`^(?:(?:${NEUTRAL}|${YES})(?: |$))+$`);
+const NEUTRAL_PHRASES = new RegExp(`(?<= )${NEUTRAL}(?= )`, 'g');
+const HAS_YES = new RegExp(`(?<= )${YES}(?= )`);
+const HAS_CONFIRM = new RegExp(`(?<= )${CONFIRM}(?= )`);
 
 /** Whoever says one of these wants something else, or not yet. */
-const NOT_YET =
-  /^(?:no|sin|pero|mejor|aunque|excepto|menos|tampoco|todavia|aun|tambien|ademas|vez|esper\w*|(?:quit|agreg|anad|cancel|modific|corrig|corrij|elimin|remuev|reemplaz)\w+|cambi(?!o$)\w*|pon|pon[gl]\w+|ponme\w*)$/;
+const NOT_YET = new RegExp(
+  `(?<= )${anyOf(
+    ...['no', 'sin', 'pero', 'mejor', 'aunque', 'excepto', 'menos', 'tampoco', 'todavia', 'aun'],
+    ...['tambien', 'ademas', 'en vez', 'solo si', 'espera(?:me|te)?', 'espere(?:me|n)?'],
+    // «Cancelo en efectivo» is how one pays, and «cambio de 50» what they need back.
+    ...['cancel(?!o )\\w+', 'cambi(?!o )\\w+', 'pon', 'pon(?:le|me|ga|gan)\\w*'],
+    '(?:quit|agreg|anad|modific|corrig|corrij|elimin|remuev|reemplaz)\\w+',
+  )}(?= )`,
+);
 
-/** Their words mean something else apart. */
-const SAME_AS_YES = /\b(?:de una(?: vez)?|sin (?:ning[uú]n )?problemas?)\b/giu;
-
-const THUMBS_UP = /[👍👌✅🆗]/gu;
-const THUMBS_DOWN = /[👎❌🚫]/gu;
+/** «¿Te lo confirmo así?», and not «¿confirmas que quieres cancelarlo?». */
+const ASKS_TO_CONFIRM =
+  /^ (?:(?:entonces|listo|bien|y|o|te|me|lo|la|ya|quieres|deseas|que) )*confirm(?:o|a|as|amos|ar|e|es|emos)(?:lo|la)?(?: (?:el|tu|su|este|pedido|asi|ya|todo|entonces))* $/;
 
 /** `summary` is the one that would be confirmed: the customer read it in an earlier turn. */
-export function readAnswer(
-  { messages, history }: Pick<AgentTurn, 'messages' | 'history'>,
-  summary: string,
-): Answer {
+export function readAnswer({ messages, history }: Conversation, summary: string): Answer {
   const text = messages.join('\n');
-  const said = wordsOf(text.replace(SAME_AS_YES, ' dale '));
-  if (said.length === 0 || said.some((word) => NOT_YET.test(word)) || saysOnlyIf(said)) {
+  const said = plain(text);
+  if (said.trim() === '' || NOT_YET.test(said.replace(NEUTRAL_PHRASES, ''))) {
     return 'no';
   }
-  const isExplicit = said.some(isConfirm);
+  const last = lastOfRestaurant(history);
+  const asked = whatWasAsked(last?.text ?? '', summary);
   // «Ok, gracias» may answer that there is parking, and not the summary of three messages ago.
-  if (!isExplicit && !wasAsked(history, summary)) {
+  const wasAsked = asked === 'to_confirm' || asked === 'several_things';
+  if (!wasAsked && !HAS_CONFIRM.test(said)) {
     return 'no';
   }
-  const isOnlyYes =
-    !/[?¿]/.test(text) &&
-    said.some((word) => YES.has(word) || isConfirm(word)) &&
-    said.every((word) => YES.has(word) || NEUTRAL.has(word) || isConfirm(word));
-  return isOnlyYes ? 'yes' : 'unclear';
+  const isYes = !/[?¿]/.test(text) && ONLY_YES.test(said.slice(1)) && HAS_YES.test(said);
+  return isYes && (asked === 'to_confirm' || asked === 'nothing') ? 'yes' : 'unclear';
 }
 
-/** If the last thing that the customer read was the summary, or the question again. */
-function wasAsked(history: AgentTurn['history'], summary: string): boolean {
-  const last = history.findLast(({ author }) => author !== 'customer');
-  return last !== undefined && (last.text.includes(summary) || /confirm/i.test(last.text));
+/** What the decider reads: alone, «sí» does not say to what. */
+export function answerInContext({ messages, history }: Conversation): string {
+  const last = lastOfRestaurant(history);
+  return [
+    `Restaurante: ${last?.text ?? '(nada)'}`,
+    `Respuesta del cliente: ${messages.join('\n')}`,
+  ].join('\n\n');
 }
 
-function isConfirm(word: string): boolean {
-  return word.startsWith('confirm');
+function lastOfRestaurant(history: AgentTurn['history']): ThreadMessage | undefined {
+  return history.findLast(({ author }) => author !== 'customer');
 }
 
-/** «Solo si…» is a condition, and «sí, solo eso» is not. */
-function saysOnlyIf(said: string[]): boolean {
-  return said.some((word, index) => word === 'solo' && said[index + 1] === 'si');
+/** With two questions, nobody knows which one a yes answers. */
+function whatWasAsked(
+  text: string,
+  summary: string,
+): 'to_confirm' | 'several_things' | 'something_else' | 'nothing' {
+  const own = text.replaceAll(summary, ' ');
+  const questions = own.match(/¿[^¿?]*\?|[^¿?.!\n]+\?/gu) ?? [];
+  const toConfirm = questions.filter((question) => ASKS_TO_CONFIRM.test(plain(question)));
+  if (text.includes(summary) || toConfirm.length > 0) {
+    return toConfirm.length === questions.length ? 'to_confirm' : 'several_things';
+  }
+  return questions.length > 0 ? 'something_else' : 'nothing';
 }
 
-function wordsOf(text: string): string[] {
-  return text
-    .replace(THUMBS_UP, ' ok ')
-    .replace(THUMBS_DOWN, ' no ')
+/**
+ * Lower case, without accents, and only words, with one space around each one. Without the letters
+ * that are repeated at the end of a word either: «siii».
+ */
+function plain(text: string): string {
+  const words = text
+    .replace(/[👍👌✅🆗]/gu, ' ok ')
+    .replace(/[👎❌🚫]/gu, ' no ')
     .normalize('NFD')
     .replace(/\p{Diacritic}/gu, '')
     .toLowerCase()
     .split(/[^\p{L}\p{N}]+/u)
     .map((word) => word.replace(/(\p{L})\1+$/u, '$1'))
     .filter((word) => word !== '');
+  return ` ${words.join(' ')} `;
 }

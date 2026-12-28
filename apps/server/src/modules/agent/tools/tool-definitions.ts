@@ -10,7 +10,7 @@ const DESCRIPTIONS: Record<ToolName, string> = {
   consultar_negocio:
     'Horario y si está abierto ahora, zonas de domicilio con su tarifa, medios de pago, políticas y preguntas frecuentes. Lo que no aparece aquí no se sabe.',
   modificar_carrito:
-    'Cambia el carrito. add agrega un plato con el productId que dio otra herramienta; modifierIds lleva las opciones elegidas y notes, lo que pidió el cliente sobre ese plato, como «sin cebolla». update cambia un plato que ya está, por su itemId: modifierIds reemplaza todas sus opciones, así que incluye las que se quedan. remove quita un plato. clear vacía el carrito.',
+    'Cambia el carrito. add agrega un plato con el productId que dio otra herramienta; modifierIds lleva las opciones elegidas y notes, lo que pidió el cliente sobre ese plato, como «sin cebolla». update cambia un plato que ya está, por su itemId: modifierIds reemplaza todas sus opciones, así que incluye las que se quedan. remove quita un plato. clear abandona el carrito: si era el cambio de un pedido, ese pedido queda como estaba. Para reemplazar los platos de un pedido usa remove, no clear.',
   fijar_entrega:
     'Guarda la dirección y consulta su tarifa. address lleva la calle y el número, y lo que ayude a llegar; si el cliente no los dio, pregúntalos antes. neighborhood es el barrio que dijo el cliente, o null si no lo dijo: no lo supongas.',
   fijar_pago:
@@ -24,7 +24,7 @@ const DESCRIPTIONS: Record<ToolName, string> = {
   estado_pedido:
     'Dice cómo van los pedidos del cliente: estado, platos, total y pago. orderCode es el código que dijo el cliente, o null si no dijo ninguno.',
   cancelar_pedido:
-    'Cancela un pedido ya confirmado, solo si el cliente lo pide con claridad. Para dejar de armar uno sin confirmar usa modificar_carrito con clear. orderCode es el código que dijo el cliente, o null si no dijo ninguno.',
+    'Cancela un pedido ya confirmado, solo si el cliente lo pide con claridad. Para dejar de armar uno sin confirmar, o no cambiar uno, usa modificar_carrito con clear. orderCode es el código que dijo el cliente, o null si no dijo ninguno.',
   pedir_humano:
     'Pasa la conversación a una persona del restaurante, que le responde al cliente. customer_request: el cliente pide hablar con alguien. sensitive_topic: insultos, reclamos o devoluciones de dinero, y también si dice que ya pagó un pedido cancelado o rechazado, aunque no pida la devolución. out_of_coverage: su dirección está fuera de las zonas y quiere hablar con el restaurante.',
 };

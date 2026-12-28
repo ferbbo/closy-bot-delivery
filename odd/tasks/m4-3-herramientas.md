@@ -57,3 +57,15 @@ Para M4.4:
 - El umbral de 0,9 y la pregunta al decisor no se han probado con el modelo real.
 - La marca `<cliente>` se escribe en dos sitios: `loop/model-agent.ts` y `tools/tool-views.ts`. Conviene juntarlas.
 - Un «sí» corto necesita que `history` traiga el último mensaje del bot completo, con el resumen dentro.
+
+### L4 · Verificador independiente, por el punto 2
+
+Sobre `dd26bb6`. Encontró tres defectos que bloquean, corregidos con prueba (RED: 35 fallan):
+
+- Contaban como «sí» frases como «sí, una más», «ok nada gracias», «que vale todo» o «me confirmas por favor», y el pedido se creaba.
+- Un «ok, gracias» confirmaba si el último mensaje del bot traía la palabra «confirmo» o «confirmado», aunque hablara de otra cosa.
+- Vaciar el carrito mientras cambiaba un pedido, y llenarlo en el mismo turno, dejaba dos pedidos.
+
+También se corrigieron cuatro menores: cancelar sin código con un carrito abierto, «sí, cancelo en efectivo», preguntarle dos veces al decisor en un turno, y perder el resumen por un cambio que no cambia nada.
+
+Quedan anotadas para M4.4: el límite de 2 s solo tiene prueba en `buscar_producto`, aunque todas usan el mismo camino; y si un turno cancela un pedido y además confirma otro o pasa a una persona, el cliente no lee que se canceló.
