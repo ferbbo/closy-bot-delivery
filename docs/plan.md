@@ -294,8 +294,8 @@ Cada pantalla incluye sus rutas en la API y sus pruebas en navegador.
 
 **M9.4 · Cobros y agotados**
 
-- [ ] Marcar pagado y vista «Por cobrar»
-- [ ] Marcar agotados
+- [x] Marcar pagado y vista «Por cobrar»
+- [x] Marcar agotados
 
 **Cubre** F-12, F-28. **Pruebas** T-40.
 

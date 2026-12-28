@@ -26,6 +26,8 @@ interface Shop {
   /** By that person, step by step. */
   deliver: (order: Order, staff: Staff) => Promise<void>;
   createDelivered: (staff: Staff) => Promise<Order>;
+  /** By its customer. */
+  cancel: (order: Order) => Promise<void>;
   /** How it is stored. */
   stateOf: (order: Order) => Promise<{ status: string; payment: string; paidWith: string | null }>;
 }
@@ -160,6 +162,31 @@ test('an answer that is lost can be asked for again, and does not mark it twice'
   await expect(dialog).toContainText(`Ya estaba pagado. ${staff.name} lo marcó`);
 });
 
+test('without any alert, each screen still shows what was just marked', async ({
+  page,
+  staff,
+  shop,
+}) => {
+  const delivered = await shop.createDelivered(staff);
+  const cancelled = await shop.create();
+  await shop.cancel(cancelled);
+  await page.route('**/api/panel/live', (route) => route.abort());
+  await signIn(page, staff);
+
+  await openReceivables(page);
+  await markPaid(cardOf(page, delivered), 'Efectivo');
+  await expect(page.getByText('Todo lo entregado está pagado')).toBeVisible();
+
+  await page.goto(`/#/pedidos/${cancelled.id}`);
+  const payment = page.getByRole('region', { name: 'Pago' });
+  await payment.getByRole('button', { name: 'Marcar pagado' }).click();
+  await expect(page.getByRole('dialog')).toContainText(
+    'El pedido está cancelado: si pagó, el restaurante le devuelve el dinero',
+  );
+  await page.getByRole('dialog').getByRole('button', { name: 'Nequi' }).click();
+  await expect(payment).toContainText(`${staff.name} lo marcó pagado con Nequi`);
+});
+
 test('its dialog does not stay on top of another screen', async ({ page, staff, shop }) => {
   const order = await shop.createDelivered(staff);
   await signIn(page, staff);
@@ -224,6 +251,13 @@ async function shopOf(db: TestDatabase, restaurantId: string): Promise<Shop> {
       const order = await create();
       await deliver(order, staff);
       return order;
+    },
+    cancel: async ({ id: orderId, customerId }) => {
+      const by = { kind: 'customer', customerId } as const;
+      const { outcome } = await inRestaurant((context) =>
+        orders.transition(context, { orderId, by, to: 'cancelled' }),
+      );
+      expect(outcome).toBe('changed');
     },
     stateOf: ({ id }) =>
       inRestaurant(async ({ tx }) => {
