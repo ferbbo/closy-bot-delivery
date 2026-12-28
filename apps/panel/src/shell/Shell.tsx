@@ -1,6 +1,8 @@
+import { cn } from 'cn';
 import { useEffect, useState } from 'react';
 
 import type { StaffView } from '../api.js';
+import { Button } from '../components/ui/button.js';
 import { type Panel, PanelContext } from '../panel-context.js';
 import { type Screen, SCREENS } from '../screens.js';
 import { createPanelApi, signOut } from './http.js';
@@ -39,7 +41,7 @@ export function Shell({ staff, onSignedOut }: ShellProps) {
   return (
     panel && (
       <PanelContext value={panel}>
-        <div className="shell">
+        <div className="flex min-h-dvh flex-col">
           <Header
             panel={panel}
             onLeft={() => {
@@ -47,7 +49,7 @@ export function Shell({ staff, onSignedOut }: ShellProps) {
             }}
           />
           {isLost && (
-            <p className="lost" role="alert">
+            <p className="bg-call px-5 py-3 font-semibold" role="alert">
               El panel no está recibiendo lo nuevo: no aparece ni suena. Vuelve solo; si tarda,
               revisa el internet de esta tableta.
             </p>
@@ -78,14 +80,14 @@ function Header({ panel, onLeft }: { panel: Panel; onLeft: () => void }) {
   };
 
   return (
-    <header className="header">
-      <p className="restaurant">{staff.restaurantName}</p>
-      <p className="who">{staff.name}</p>
-      <button type="button" disabled={isLeaving} onClick={() => void leave()}>
+    <header className="flex flex-wrap items-center gap-x-5 gap-y-1 border-b bg-card px-5 py-2">
+      <p className="mr-auto text-xl font-bold">{staff.restaurantName}</p>
+      <p className="text-muted-foreground">{staff.name}</p>
+      <Button type="button" variant="outline" disabled={isLeaving} onClick={() => void leave()}>
         Salir
-      </button>
+      </Button>
       {hasFailed && (
-        <p className="problem" role="alert">
+        <p className="basis-full font-semibold text-destructive" role="alert">
           No se pudo salir. Revisa el internet e intenta otra vez.
         </p>
       )}
@@ -102,19 +104,29 @@ function Screens() {
   const current = screens.find(({ path }) => path === route.path) ?? SCREENS[0];
 
   return (
-    <>
-      <nav className="menu" aria-label="Pantallas">
+    // At the side, as wide as a thumb needs. With little width, on top: the work keeps all of it.
+    <div className="grid flex-1 grid-cols-[13rem_minmax(0,1fr)] max-[52rem]:grid-cols-[minmax(0,1fr)] max-[52rem]:grid-rows-[auto_1fr]">
+      <nav
+        className="flex flex-col py-3 max-[52rem]:flex-row max-[52rem]:overflow-x-auto max-[52rem]:border-b max-[52rem]:py-0"
+        aria-label="Pantallas"
+      >
         {screens.map(({ path, label }) => (
           <a
             key={path}
             href={`#/${path}`}
+            className={cn(
+              'flex min-h-15 items-center px-5 focus-visible:-outline-offset-3',
+              'max-[52rem]:flex-[1_0_auto] max-[52rem]:justify-center max-[52rem]:px-3.5',
+              'max-[30rem]:px-2 max-[30rem]:text-sm',
+              path === current.path && 'bg-primary font-bold text-primary-foreground',
+            )}
             aria-current={path === current.path ? 'page' : undefined}
           >
             {label}
           </a>
         ))}
       </nav>
-      <main>
+      <main className="p-5 max-[52rem]:p-4">
         {screens.map(({ path, Component }) => {
           const isCurrent = path === current.path;
           return (
@@ -126,6 +138,6 @@ function Screens() {
           );
         })}
       </main>
-    </>
+    </div>
   );
 }

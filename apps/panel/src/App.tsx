@@ -54,7 +54,7 @@ export function App() {
   switch (access.status) {
     case 'checking':
       return access.hasFailed ? (
-        <main className="notice">
+        <main className="grid max-w-prose justify-items-start gap-4 p-8">
           <p role="alert">
             El panel no responde. Sigue intentando solo; si tarda, revisa el internet de esta
             tableta.

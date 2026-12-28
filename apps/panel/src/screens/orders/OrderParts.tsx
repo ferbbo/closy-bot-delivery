@@ -1,4 +1,8 @@
+import type { ReactNode } from 'react';
+
 import { formatPesos, type OrderStatus, type OrderView } from '../../api.js';
+import { Alert } from '../../components/ui/alert.js';
+import { Button } from '../../components/ui/button.js';
 import type { OrderCard } from './api.js';
 import { formatTime } from './format.js';
 import type { Advance, OrderActions } from './use-order-actions.js';
@@ -15,15 +19,22 @@ const isAdvance = (status: OrderStatus): status is Advance => status in ADVANCE_
 /** What the kitchen prepares. The text of the customer is always shown as text (T-31). */
 export function Items({ order, withPrices = false }: { order: OrderView; withPrices?: boolean }) {
   return (
-    <ul className="order-items">
+    <ul className="grid gap-2">
       {order.items.map(({ name, quantity, modifiers, notes, total }, index) => (
         <li key={index}>
-          <p className="order-item">
-            <span className="order-quantity">{quantity}</span> {name}
-            {withPrices && <span className="order-price">{formatPesos(total)}</span>}
+          <p className="flex gap-2 text-xl leading-tight font-bold">
+            <span className="min-w-6">{quantity}</span> {name}
+            {withPrices && (
+              <span className="ml-auto text-base font-normal">{formatPesos(total)}</span>
+            )}
           </p>
-          {modifiers.length > 0 && <p className="order-extra">{modifiers.join(', ')}</p>}
-          {notes !== '' && <p className="order-notes">{notes}</p>}
+          {modifiers.length > 0 && <p className="pl-8">{modifiers.join(', ')}</p>}
+          {notes !== '' && (
+            // What goes wrong when nobody reads it.
+            <p className="pl-8 underline decoration-call decoration-4 underline-offset-4">
+              {notes}
+            </p>
+          )}
         </li>
       ))}
     </ul>
@@ -38,19 +49,20 @@ export function TicketCall({ card, actions }: { card: OrderCard; actions: OrderA
   }
   const { lastSeen, version } = ticket;
   return (
-    <div className="order-call">
+    <div className="flex flex-wrap items-center justify-between gap-2 bg-call px-4 py-2 font-bold text-call-foreground">
       <p>
         {lastSeen
           ? `Cambió después de que ${lastSeen.byName} la vio, a las ${formatTime(lastSeen.at)}`
           : 'Comanda nueva'}
       </p>
-      <button
+      <Button
         type="button"
+        variant="call"
         disabled={actions.isSending}
         onClick={() => void actions.markSeen(order.id, version)}
       >
         Ya la vi
-      </button>
+      </Button>
     </div>
   );
 }
@@ -58,28 +70,34 @@ export function TicketCall({ card, actions }: { card: OrderCard; actions: OrderA
 /** The next step of the order, if there is one. The API says which (docs/contratos/lote-4.md). */
 export function Advances({ card, actions }: { card: OrderCard; actions: OrderActions }) {
   return card.order.staffMoves.filter(isAdvance).map((to) => (
-    <button
+    <Button
       key={to}
       type="button"
-      className="primary"
+      className="flex-auto"
       disabled={actions.isSending}
       onClick={() => void actions.advance(card, to)}
     >
       {ADVANCE_LABELS[to]}
-    </button>
+    </Button>
   ));
 }
 
 export function Problem({ actions: { problem, forgetProblem } }: { actions: OrderActions }) {
+  return problem !== null && <Notice onKnown={forgetProblem}>{problem}</Notice>;
+}
+
+/** Something that somebody has to know, until they say that they do. */
+export function Notice({ children, onKnown }: { children: ReactNode; onKnown: () => void }) {
   return (
-    problem !== null && (
-      <div className="order-problem" role="alert">
-        <p>{problem}</p>
-        <button type="button" onClick={forgetProblem}>
-          Entendido
-        </button>
-      </div>
-    )
+    <Alert
+      variant="destructive"
+      className="flex flex-wrap items-center justify-between font-semibold"
+    >
+      <p>{children}</p>
+      <Button type="button" variant="outline" onClick={onKnown}>
+        Entendido
+      </Button>
+    </Alert>
   );
 }
 

@@ -1,8 +1,13 @@
+import { cn } from 'cn';
+
 import { formatPesos, type OrderStatus } from '../../api.js';
+import { Badge } from '../../components/ui/badge.js';
+import { Button } from '../../components/ui/button.js';
+import { Card, CardContent, CardFooter, CardHeader } from '../../components/ui/card.js';
 import { ORDER_STATUS_LABELS } from '../../labels.js';
 import { orderHref } from '../../links.js';
 import type { OrderCard } from './api.js';
-import { formatTime, paymentOf } from './format.js';
+import { formatTime, paymentStateOf, promisedPaymentOf } from './format.js';
 import { Advances, HOLD_LABELS, Items, TicketCall } from './OrderParts.js';
 import type { OrderActions } from './use-order-actions.js';
 
@@ -19,20 +24,25 @@ export function Board({ cards, actions }: { cards: OrderCard[]; actions: OrderAc
       {waiting.length > 0 && (
         <Column status="pending_approval" cards={waiting} actions={actions} isWide />
       )}
-      <div className="board">
+      <div className="grid items-start gap-4 lg:grid-cols-3">
         {COLUMNS.map((status) => (
           <Column key={status} status={status} cards={inStatus(status)} actions={actions} />
         ))}
       </div>
       {ended.length > 0 && (
-        <details className="ended">
-          <summary>Terminados hace poco ({ended.length})</summary>
-          <ul>
+        <details>
+          <summary className="flex min-h-12 cursor-pointer items-center font-semibold text-primary">
+            Terminados hace poco ({ended.length})
+          </summary>
+          <ul className="grid gap-px wrap-anywhere">
             {ended.map(({ order }) => (
               <li key={order.id}>
-                <a href={orderHref(order.id)}>
+                <a
+                  className="flex min-h-12 flex-wrap items-center gap-x-3 bg-card px-4 py-1"
+                  href={orderHref(order.id)}
+                >
                   <strong>{order.code}</strong> {order.customer.name}
-                  <span>
+                  <span className="ml-auto">
                     {ORDER_STATUS_LABELS[order.status]} · {formatTime(order.lastChange.at)}
                   </span>
                 </a>
@@ -55,50 +65,61 @@ interface ColumnProps {
 function Column({ status, cards, actions, isWide = false }: ColumnProps) {
   const label = ORDER_STATUS_LABELS[status];
   return (
-    <section className={isWide ? 'column wide' : 'column'} aria-label={label}>
-      <h2>
+    <section className="grid min-w-0 gap-3" aria-label={label}>
+      <h2 className="flex justify-between border-b-3 border-foreground pb-1 text-xl font-bold">
         {label} <span>{cards.length}</span>
       </h2>
-      {cards.length === 0 && <p className="column-empty">Ninguno</p>}
-      <div className="column-orders">
+      {cards.length === 0 && <p className="text-muted-foreground">Ninguno</p>}
+      <div
+        className={cn(
+          'grid items-start gap-3',
+          isWide && 'grid-cols-[repeat(auto-fill,minmax(min(100%,19rem),1fr))]',
+        )}
+      >
         {cards.map((card) => (
-          <Card key={card.order.id} card={card} actions={actions} />
+          <OrderTicket key={card.order.id} card={card} actions={actions} />
         ))}
       </div>
     </section>
   );
 }
 
-function Card({ card, actions }: { card: OrderCard; actions: OrderActions }) {
+function OrderTicket({ card, actions }: { card: OrderCard; actions: OrderActions }) {
   const { order, ticket } = card;
   return (
-    <article
-      className={ticket?.isCalling ? 'order calling' : 'order'}
+    <Card
+      role="article"
       aria-label={`Pedido ${order.code}`}
+      className={cn('wrap-anywhere', ticket?.isCalling && 'border-t-call')}
     >
-      <header>
-        <h3>{order.code}</h3>
-        <p>
+      <CardHeader className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0">
+        <h3 className="text-3xl leading-tight font-bold">{order.code}</h3>
+        <p className="text-muted-foreground">
           {formatTime(order.createdAt)}
           {order.customer.name !== null && ` · ${order.customer.name}`}
         </p>
-      </header>
+      </CardHeader>
       <TicketCall card={card} actions={actions} />
-      {order.hold && <p className="order-hold">{HOLD_LABELS[order.hold]}</p>}
-      <Items order={order} />
-      <p className="order-address">{order.address}</p>
-      <p className="order-total">
-        <strong>{formatPesos(order.total)}</strong>
-        <span className={order.payment.status === 'receipt_received' ? 'to-check' : undefined}>
-          {paymentOf(order)}
-        </span>
-      </p>
-      <footer>
+      <CardContent className="grid gap-2.5">
+        {order.hold && <p className="font-bold">{HOLD_LABELS[order.hold]}</p>}
+        <Items order={order} />
+        <p className="border-t border-dashed border-muted-foreground pt-2">{order.address}</p>
+        <p className="flex flex-wrap items-baseline justify-between gap-x-3">
+          <strong className="text-xl">{formatPesos(order.total)}</strong>
+          {order.payment.status !== 'paid' && <span>{promisedPaymentOf(order)}</span>}
+        </p>
+        {order.payment.status !== 'pending' && (
+          <Badge variant={order.payment.status === 'paid' ? 'secondary' : 'call'}>
+            {paymentStateOf(order.payment)}
+          </Badge>
+        )}
+      </CardContent>
+      <CardFooter className="flex-wrap gap-2">
         <Advances card={card} actions={actions} />
-        <a className="button" href={orderHref(order.id)}>
-          Ver pedido
-        </a>
-      </footer>
-    </article>
+        <Button asChild variant="outline" className="flex-auto">
+          <a href={orderHref(order.id)}>Ver pedido</a>
+        </Button>
+      </CardFooter>
+    </Card>
   );
 }

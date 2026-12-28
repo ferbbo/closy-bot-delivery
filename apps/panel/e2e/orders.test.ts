@@ -239,8 +239,22 @@ test('D-77: rejecting needs a reason, and the customer reads it', async ({ page,
   await signIn(page, staff);
   await ticketOf(page, order).getByRole('link', { name: 'Ver pedido' }).click();
 
+  await page.getByRole('button', { name: 'Cancelar el pedido' }).click();
+  await page.getByRole('button', { name: 'Dejarlo como está' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByText('Confirmado desde')).toBeVisible();
+
+  // A very low screen: the dialog scrolls instead of leaving its title or its buttons outside.
+  await page.setViewportSize({ width: 740, height: 260 });
   await page.getByRole('button', { name: 'Rechazar el pedido' }).click();
   await expect(page.getByRole('button', { name: 'Rechazar el pedido' })).toBeDisabled();
+  // Once it stops growing into its place.
+  await expect
+    .poll(async () => {
+      const box = await page.getByRole('dialog').boundingBox();
+      return box !== null && box.y >= 0 && box.y + box.height <= 260;
+    })
+    .toBe(true);
   await page.getByLabel('El cliente lo lee en WhatsApp').fill('Se acabó el pan');
   await page.getByRole('button', { name: 'Rechazar el pedido' }).click();
 
@@ -278,7 +292,9 @@ test('F-25: the receipt is next to the order, and may be moved to another one', 
   await page.getByRole('button', { name: `Pasar al ${first.code}` }).click();
 
   await expect(image).toHaveCount(0);
-  await expect(page.getByRole('region', { name: 'Pago' })).toContainText('Paga con: Nequi');
+  await expect(page.getByRole('region', { name: 'Pago' })).toContainText(
+    'Paga con: Nequi. Sin pagar',
+  );
   await page.getByRole('link', { name: 'Volver a los pedidos' }).click();
   await expect(ticketOf(page, first)).toContainText('Comprobante recibido');
 });
@@ -318,6 +334,30 @@ test('an order of long ago opens from its link, and one that does not exist says
 
   await page.goto(`/#/pedidos/${randomUUID()}`);
   await expect(page.getByText('Ese pedido no existe')).toBeVisible();
+});
+
+test('a paid order says only how it was paid, even if they promised something else', async ({
+  page,
+  db,
+  restaurant,
+  staff,
+  bot,
+}) => {
+  const order = await bot.create({ paymentMethod: 'cash' });
+  await db.owner.query(
+    `UPDATE orders SET payment_status = 'paid', paid_with = 'nequi', paid_at = now(),
+       paid_by_staff_user_id = (SELECT id FROM staff_users WHERE restaurant_id = $1 LIMIT 1)
+     WHERE id = $2`,
+    [restaurant.restaurantId, order.id],
+  );
+  await signIn(page, staff);
+
+  await expect(ticketOf(page, order)).toContainText('Pagado con: Nequi');
+  await expect(ticketOf(page, order)).not.toContainText('Efectivo');
+  await ticketOf(page, order).getByRole('link', { name: 'Ver pedido' }).click();
+  const payment = page.getByRole('region', { name: 'Pago' });
+  await expect(payment).toContainText('Pagado con: Nequi');
+  await expect(payment).not.toContainText('Efectivo');
 });
 
 const IMAGE = '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="500"><rect/></svg>';

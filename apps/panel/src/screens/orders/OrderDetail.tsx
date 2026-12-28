@@ -1,10 +1,25 @@
+import { cn } from 'cn';
 import { type SubmitEvent, useState } from 'react';
 
 import { formatPesos, type OrderView } from '../../api.js';
+import { Button } from '../../components/ui/button.js';
+import { Card, CardContent, CardFooter } from '../../components/ui/card.js';
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '../../components/ui/dialog.js';
+import { Label } from '../../components/ui/label.js';
+import { Textarea } from '../../components/ui/textarea.js';
 import { conversationHref, PATHS } from '../../links.js';
 import { MarkPaid } from '../payments/MarkPaid.js';
 import type { OrderCard } from './api.js';
-import { formatMoment, lastChangeOf, paymentOf } from './format.js';
+import { formatMoment, lastChangeOf, paymentStateOf, promisedPaymentOf } from './format.js';
 import { Advances, HOLD_LABELS, Items, Problem, TicketCall } from './OrderParts.js';
 import { Receipt } from './Receipt.js';
 import { useLiveRead } from './use-live-read.js';
@@ -22,14 +37,14 @@ export function OrderDetail({ orderId, onChange }: OrderDetailProps) {
   const actions = useOrderActions(() => Promise.all([reload(), onChange()]));
 
   return (
-    <div className="order-detail">
-      <a className="button" href={`#/${PATHS.orders}`}>
-        Volver a los pedidos
-      </a>
+    <div className="grid gap-4">
+      <Button asChild variant="outline" className="justify-self-start">
+        <a href={`#/${PATHS.orders}`}>Volver a los pedidos</a>
+      </Button>
       <Problem actions={actions} />
       {problem === 'not_found' && <p>Ese pedido no existe en este restaurante.</p>}
       {problem === 'no_answer' && (
-        <p className="problem" role="alert">
+        <p className="font-semibold text-destructive" role="alert">
           No se pudo leer el pedido. Sigue intentando solo.
         </p>
       )}
@@ -39,135 +54,159 @@ export function OrderDetail({ orderId, onChange }: OrderDetailProps) {
 }
 
 function Order({ card, actions }: { card: OrderCard; actions: OrderActions }) {
-  const { order } = card;
+  const { order, ticket } = card;
   const { customer, payment } = order;
   return (
     <>
       <header>
-        <h2>Pedido {order.code}</h2>
+        <h2 className="text-2xl font-bold">Pedido {order.code}</h2>
         <p>{lastChangeOf(order)}</p>
       </header>
-      <div className="order-sheets">
-        <section className="order" aria-label="Comanda">
+      <div className="grid items-start gap-4 wrap-anywhere lg:grid-cols-2">
+        <Card
+          role="region"
+          aria-label="Comanda"
+          className={cn(ticket?.isCalling && 'border-t-call pt-0')}
+        >
           <TicketCall card={card} actions={actions} />
-          {order.hold && <p className="order-hold">{HOLD_LABELS[order.hold]}</p>}
-          <Items order={order} withPrices />
-          <dl className="order-sums">
-            <dt>Subtotal</dt>
-            <dd>{formatPesos(order.subtotal)}</dd>
-            <dt>Domicilio</dt>
-            <dd>{formatPesos(order.deliveryFee)}</dd>
-            <dt>Total</dt>
-            <dd>
-              <strong>{formatPesos(order.total)}</strong>
-            </dd>
-          </dl>
-          <footer>
-            <Advances card={card} actions={actions} />
-          </footer>
-          <Stops order={order} actions={actions} />
-        </section>
-        <div className="order-side">
-          <section className="order" aria-label="Cliente">
-            <h3>{customer.name ?? 'Cliente sin nombre'}</h3>
-            <p className="order-address">{order.address}</p>
-            <p>Pidió el {formatMoment(order.createdAt)}</p>
-            <footer>
-              <a className="button" href={`tel:+${customer.phone}`}>
-                Llamar al +{customer.phone}
-              </a>
-              <a className="button" href={conversationHref(order.conversationId)}>
-                Abrir el chat
-              </a>
-            </footer>
-          </section>
-          <section className="order" aria-label="Pago">
-            <h3>Pago</h3>
-            <p>{paymentOf(order)}</p>
-            <MarkPaid order={order} />
-            {payment.receiptMessageId !== null && (
-              <Receipt
-                key={payment.receiptMessageId}
-                orderId={order.id}
-                messageId={payment.receiptMessageId}
-                actions={actions}
-              />
-            )}
-          </section>
+          <CardContent className="grid gap-2.5">
+            {order.hold && <p className="font-bold">{HOLD_LABELS[order.hold]}</p>}
+            <Items order={order} withPrices />
+            <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 border-t border-dashed border-muted-foreground pt-2 [&_dd]:text-right">
+              <dt>Subtotal</dt>
+              <dd>{formatPesos(order.subtotal)}</dd>
+              <dt>Domicilio</dt>
+              <dd>{formatPesos(order.deliveryFee)}</dd>
+              <dt className="font-bold">Total</dt>
+              <dd className="font-bold">{formatPesos(order.total)}</dd>
+            </dl>
+          </CardContent>
+          {order.staffMoves.length > 0 && (
+            <CardFooter className="flex-wrap gap-2">
+              <Advances card={card} actions={actions} />
+              {STOPS.filter((to) => order.staffMoves.includes(to)).map((to) => (
+                <StopDialog key={to} to={to} order={order} actions={actions} />
+              ))}
+            </CardFooter>
+          )}
+        </Card>
+        <div className="grid gap-4">
+          <Card role="region" aria-label="Cliente">
+            <CardContent className="grid gap-2.5">
+              <h3 className="text-xl font-bold">{customer.name ?? 'Cliente sin nombre'}</h3>
+              <p>{order.address}</p>
+              <p>Pidió el {formatMoment(order.createdAt)}</p>
+            </CardContent>
+            <CardFooter className="flex-wrap gap-2">
+              <Button asChild variant="outline" className="flex-auto">
+                <a href={`tel:+${customer.phone}`}>Llamar al +{customer.phone}</a>
+              </Button>
+              <Button asChild variant="outline" className="flex-auto">
+                <a href={conversationHref(order.conversationId)}>Abrir el chat</a>
+              </Button>
+            </CardFooter>
+          </Card>
+          <Card role="region" aria-label="Pago">
+            <CardContent className="grid gap-2.5">
+              <h3 className="text-xl font-bold">Pago</h3>
+              <p>
+                {payment.status !== 'paid' && `${promisedPaymentOf(order)}. `}
+                {paymentStateOf(payment)}
+              </p>
+              <MarkPaid order={order} />
+              {payment.receiptMessageId !== null && (
+                <Receipt
+                  key={payment.receiptMessageId}
+                  orderId={order.id}
+                  messageId={payment.receiptMessageId}
+                  actions={actions}
+                />
+              )}
+            </CardContent>
+          </Card>
         </div>
       </div>
     </>
   );
 }
 
+const STOPS = ['rejected', 'cancelled'] as const satisfies Stop[];
+
 const STOP_LABELS: Record<Stop, string> = {
   rejected: 'Rechazar el pedido',
   cancelled: 'Cancelar el pedido',
 };
 
-/** Ending an order early cannot be undone: it takes two steps, and a reason. */
-function Stops({ order, actions }: { order: OrderView; actions: OrderActions }) {
-  const [chosen, setChosen] = useState<Stop | null>(null);
-  const [reason, setReason] = useState('');
-  const stops = (['rejected', 'cancelled'] as const).filter((to) => order.staffMoves.includes(to));
+interface StopDialogProps {
+  to: Stop;
+  order: OrderView;
+  actions: OrderActions;
+}
 
-  if (chosen === null || !stops.includes(chosen)) {
-    return (
-      <footer>
-        {stops.map((to) => (
-          <button
-            key={to}
-            type="button"
-            className="stop"
-            disabled={actions.isSending}
-            onClick={() => {
-              setChosen(to);
-            }}
-          >
-            {STOP_LABELS[to]}
-          </button>
-        ))}
-      </footer>
-    );
-  }
+/** Ending an order early cannot be undone: it takes two steps, and a reason. */
+function StopDialog({ to, order, actions }: StopDialogProps) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [reason, setReason] = useState('');
 
   const stop = async (event: SubmitEvent) => {
     event.preventDefault();
-    if (await actions.stop(order, chosen, reason)) {
-      setChosen(null);
+    if (await actions.stop(order, to, reason)) {
+      setIsOpen(false);
     }
   };
   return (
-    <form className="order-stop" onSubmit={(event) => void stop(event)}>
-      <label>
-        Motivo. El cliente lo lee en WhatsApp.
-        <textarea
-          rows={2}
-          maxLength={200}
-          required
-          autoFocus
-          value={reason}
-          onChange={({ target }) => {
-            setReason(target.value);
-          }}
-        />
-      </label>
-      {order.payment.status === 'paid' && (
-        <p>Este pedido ya está pagado: la devolución la hace el restaurante.</p>
-      )}
-      <footer>
-        <button type="submit" className="stop" disabled={actions.isSending || reason.trim() === ''}>
-          {STOP_LABELS[chosen]}
-        </button>
-        <button
+    <Dialog open={isOpen} onOpenChange={setIsOpen}>
+      <DialogTrigger asChild>
+        <Button
           type="button"
-          onClick={() => {
-            setChosen(null);
-          }}
+          variant="outline"
+          className="flex-auto border-destructive text-destructive"
+          disabled={actions.isSending}
         >
-          Dejarlo como está
-        </button>
-      </footer>
-    </form>
+          {STOP_LABELS[to]}
+        </Button>
+      </DialogTrigger>
+      <DialogContent>
+        <form className="grid gap-4" onSubmit={(event) => void stop(event)}>
+          <DialogHeader>
+            <DialogTitle>
+              {STOP_LABELS[to]} {order.code}
+            </DialogTitle>
+            <DialogDescription>
+              No se puede deshacer.
+              {order.payment.status === 'paid' &&
+                ' Ya está pagado: la devolución la hace el restaurante.'}
+            </DialogDescription>
+          </DialogHeader>
+          <Problem actions={actions} />
+          <div className="grid gap-1.5">
+            <Label htmlFor={`reason-${to}`}>Motivo. El cliente lo lee en WhatsApp.</Label>
+            <Textarea
+              id={`reason-${to}`}
+              maxLength={200}
+              required
+              value={reason}
+              onChange={({ target }) => {
+                setReason(target.value);
+              }}
+            />
+          </div>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button type="button" variant="outline">
+                Dejarlo como está
+              </Button>
+            </DialogClose>
+            <Button
+              type="submit"
+              variant="destructive"
+              disabled={actions.isSending || reason.trim() === ''}
+            >
+              {STOP_LABELS[to]}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }
