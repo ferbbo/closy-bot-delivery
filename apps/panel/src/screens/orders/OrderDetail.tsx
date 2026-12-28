@@ -110,7 +110,8 @@ function Order({ card, actions }: { card: OrderCard; actions: OrderActions }) {
             <CardContent className="grid gap-2.5">
               <h3 className="text-xl font-bold">Pago</h3>
               <p>
-                {promisedPaymentOf(order)}. {paymentStateOf(payment)}
+                {payment.status !== 'paid' && `${promisedPaymentOf(order)}. `}
+                {paymentStateOf(payment)}
               </p>
               <MarkPaid order={order} />
               {payment.receiptMessageId !== null && (

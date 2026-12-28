@@ -106,7 +106,7 @@ function OrderTicket({ card, actions }: { card: OrderCard; actions: OrderActions
         <p className="border-t border-dashed border-muted-foreground pt-2">{order.address}</p>
         <p className="flex flex-wrap items-baseline justify-between gap-x-3">
           <strong className="text-xl">{formatPesos(order.total)}</strong>
-          <span>{promisedPaymentOf(order)}</span>
+          {order.payment.status !== 'paid' && <span>{promisedPaymentOf(order)}</span>}
         </p>
         {order.payment.status !== 'pending' && (
           <Badge variant={order.payment.status === 'paid' ? 'secondary' : 'call'}>

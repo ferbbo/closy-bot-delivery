@@ -336,6 +336,30 @@ test('an order of long ago opens from its link, and one that does not exist says
   await expect(page.getByText('Ese pedido no existe')).toBeVisible();
 });
 
+test('a paid order says only how it was paid, even if they promised something else', async ({
+  page,
+  db,
+  restaurant,
+  staff,
+  bot,
+}) => {
+  const order = await bot.create({ paymentMethod: 'cash' });
+  await db.owner.query(
+    `UPDATE orders SET payment_status = 'paid', paid_with = 'nequi', paid_at = now(),
+       paid_by_staff_user_id = (SELECT id FROM staff_users WHERE restaurant_id = $1 LIMIT 1)
+     WHERE id = $2`,
+    [restaurant.restaurantId, order.id],
+  );
+  await signIn(page, staff);
+
+  await expect(ticketOf(page, order)).toContainText('Pagado con: Nequi');
+  await expect(ticketOf(page, order)).not.toContainText('Efectivo');
+  await ticketOf(page, order).getByRole('link', { name: 'Ver pedido' }).click();
+  const payment = page.getByRole('region', { name: 'Pago' });
+  await expect(payment).toContainText('Pagado con: Nequi');
+  await expect(payment).not.toContainText('Efectivo');
+});
+
 const IMAGE = '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="500"><rect/></svg>';
 
 const ticketOf = (page: Page, { code }: Order) =>
