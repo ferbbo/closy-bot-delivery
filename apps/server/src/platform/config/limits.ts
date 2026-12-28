@@ -104,3 +104,15 @@ export const MEDIA_TRANSFER_LIMIT_MS = 10_000;
 
 /** The largest file that WhatsApp admits for a voice note. An image is smaller. */
 export const MEDIA_SIZE_LIMIT_BYTES = 16 * 1024 * 1024;
+
+/** Time a session of the panel lasts: a long shift. Then the person signs in again. */
+export const PANEL_SESSION_MS = 12 * 60 * 60 * 1_000;
+
+/** Wrong passwords in a row for a username from the same place, before making it wait… */
+export const SIGN_IN_ATTEMPTS_LIMIT = 10;
+
+/** …this long after the last one. */
+export const SIGN_IN_PAUSE_MS = 15 * 60 * 1_000;
+
+/** Messages of a thread that the panel reads at once, from the newest. */
+export const THREAD_PAGE_SIZE = 50;
