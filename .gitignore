@@ -28,3 +28,6 @@ CLAUDE.local.md
 
 # Cliente de Prisma: se genera desde prisma/schema.prisma
 apps/server/src/platform/database/generated/
+
+# Lo que deja una prueba en navegador que falla
+test-results/

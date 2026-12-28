@@ -7,16 +7,21 @@ WORKDIR /repo
 RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/server/package.json apps/server/
-RUN pnpm install --frozen-lockfile --filter @closy/server
+COPY apps/panel/package.json apps/panel/
+RUN pnpm install --frozen-lockfile --filter @closy/server --filter @closy/panel
 COPY tsconfig.base.json ./
-COPY apps/server apps/server
+# La web importa lo que la API le dice, en apps/server/src/panel/api (D-140).
+COPY apps apps
 RUN pnpm --filter @closy/server build \
-  && pnpm --filter @closy/server deploy --prod --legacy /app
+  && pnpm --filter @closy/panel build \
+  && pnpm --filter @closy/server deploy --prod --legacy /app/server
 
 FROM node:24-slim
 ENV NODE_ENV=production
-WORKDIR /app
-COPY --from=build /app ./
+# Las mismas carpetas del repositorio: la api busca la web en ../panel/dist.
+WORKDIR /app/server
+COPY --from=build /app/server ./
+COPY --from=build /repo/apps/panel/dist /app/panel/dist
 USER node
 EXPOSE 3000
 CMD ["node", "dist/main.api.js"]

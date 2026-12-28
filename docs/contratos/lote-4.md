@@ -2,7 +2,7 @@
 
 Lo que M9.1 le entrega a las tres pantallas, y lo que M9.2, M9.3 y M9.4 acuerdan entre ellas. Está congelado: si no te alcanza, sigue la regla del ajuste de contrato de [plan.md](../plan.md).
 
-**Antes de empezar M9.1,** mira D-148 en [decisiones.md](../decisiones.md): la herramienta de las pruebas en navegador es una dependencia nueva y la acepta ferbbo. Si sigue en «Propuestas», busca su respuesta en el pull request de C4. Se puede construir todo lo demás, pero sin esas pruebas ninguna funcionalidad del lote se cierra.
+**Las pruebas en navegador** usan `@playwright/test`, ya aceptado (D-148 en [decisiones.md](../decisiones.md)). M9.1 deja la base, en `apps/panel/e2e/support/`, y su paso en la CI; cada pantalla agrega su archivo en `apps/panel/e2e/`. Sin ellas ninguna funcionalidad del lote se cierra.
 
 ## Qué ofrece cada pieza
 
@@ -40,7 +40,7 @@ En la web, con rutas relativas a `apps/panel/src/`:
 | M9.3 | `src/panel/conversations/`, `src/modules/escalation/`, `src/modules/webhook/`, `test/integration/panel/conversations/`, `escalation/` y `webhook/` | `src/screens/conversations/` | D-160 a D-164 |
 | M9.4 | `src/panel/payments/`, `src/modules/catalog/`, `test/integration/panel/payments/` | `src/screens/payments/`, `src/screens/menu/` | D-165 a D-169 |
 
-M9.1 va sola, así que también toca lo de la raíz: `package.json`, `Dockerfile`, la CI y el README. Después de ella nadie más lo edita. Las pruebas en navegador van en un archivo por pantalla.
+M9.1 va sola, así que también toca lo de la raíz: `package.json`, `Dockerfile`, la CI y el README. Después de ella nadie más lo edita. Las pruebas en navegador van en un archivo por pantalla, y su base no se edita.
 
 **Nadie edita** los contratos ni sus versiones falsas, `src/panel/api/`, `src/panel/http/`, `src/panel/order-views/`, `src/panel/staff-names/`, `panel.module.ts`, `api.module.ts`, `src/platform/` (salvo `process/`, de M9.1), `test/support/`, `test/integration/support/`, ni los archivos sueltos de `apps/panel/src/`. Los tipos de una ruta que solo usa una pantalla van en `api.ts`, en su carpeta del servidor, y la pantalla los trae con otro `api.ts` en la suya (D-140).
 

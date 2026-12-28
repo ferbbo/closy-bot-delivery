@@ -275,8 +275,8 @@ Cada pantalla incluye sus rutas en la API y sus pruebas en navegador.
 
 **M9.1 · Acceso y armazón**
 
-- [ ] Acceso por encargado, creado por script
-- [ ] Alertas en vivo que se recuperan al reconectar
+- [x] Acceso por encargado, creado por script
+- [x] Alertas en vivo que se recuperan al reconectar
 
 **Cubre** F-13. **Pruebas** T-30.
 

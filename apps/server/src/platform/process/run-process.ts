@@ -12,6 +12,7 @@ import { NestLogger } from '../logging/nest-logger.js';
 import { PlatformModule } from '../platform.module.js';
 import { configureHttp, HTTP_OPTIONS } from './http-app.js';
 import type { ProcessName } from './process-name.js';
+import { serveWeb } from './web-files.js';
 
 const STOP_SIGNALS = ['SIGTERM', 'SIGINT'] as const;
 
@@ -22,7 +23,14 @@ const STOP_SIGNALS = ['SIGTERM', 'SIGINT'] as const;
 export async function runProcess(
   name: ProcessName,
   rootModule: Type,
-  { shutdownLimitMs = SHUTDOWN_LIMIT_MS }: { shutdownLimitMs?: number } = {},
+  {
+    shutdownLimitMs = SHUTDOWN_LIMIT_MS,
+    webDirectory,
+  }: {
+    shutdownLimitMs?: number;
+    /** Where the compiled web of the panel is, for the process that serves it. */
+    webDirectory?: string;
+  } = {},
 ): Promise<void> {
   const result = parseAppConfig(process.env);
   if (!result.ok) {
@@ -62,6 +70,9 @@ export async function runProcess(
     { ...HTTP_OPTIONS, logger: new NestLogger(writer) },
   );
   configureHttp(app);
+  if (webDirectory !== undefined && !serveWeb(app, webDirectory)) {
+    logger.warn('Falta la web del panel compilada: solo responden las rutas de la API');
+  }
   app.enableShutdownHooks([...STOP_SIGNALS], { useProcessExit: true });
   for (const signal of STOP_SIGNALS) {
     process.once(signal, () => {

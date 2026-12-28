@@ -1,0 +1,105 @@
+import { type SubmitEvent, useState } from 'react';
+
+import type { StaffView } from '../api.js';
+import { ApiError } from '../panel-context.js';
+import { callApi } from './http.js';
+
+interface SignInProps {
+  /** Whether they were working when their session ended. */
+  hasExpired: boolean;
+  onSignedIn: (staff: StaffView) => void;
+}
+
+export function SignIn({ hasExpired, onSignedIn }: SignInProps) {
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [isPasswordSeen, setIsPasswordSeen] = useState(false);
+  const [isSending, setIsSending] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  const signIn = async (event: SubmitEvent) => {
+    event.preventDefault();
+    setIsSending(true);
+    setProblem(null);
+    try {
+      onSignedIn((await callApi('POST', 'session', { username, password })) as StaffView);
+    } catch (error) {
+      setProblem(problemOf(error));
+      setIsSending(false);
+    }
+  };
+
+  return (
+    <main className="sign-in">
+      <form className="ticket" onSubmit={(event) => void signIn(event)}>
+        <h1>Entra al panel</h1>
+        {hasExpired && problem === null && <p>Tu sesión terminó. Entra otra vez para seguir.</p>}
+        <label>
+          Usuario
+          <input
+            name="username"
+            autoComplete="username"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            maxLength={100}
+            required
+            value={username}
+            onChange={({ target }) => {
+              setUsername(target.value);
+            }}
+          />
+        </label>
+        <label>
+          Clave
+          <input
+            name="password"
+            type={isPasswordSeen ? 'text' : 'password'}
+            autoComplete="current-password"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            maxLength={200}
+            required
+            value={password}
+            onChange={({ target }) => {
+              setPassword(target.value);
+            }}
+          />
+        </label>
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={isPasswordSeen}
+            onChange={({ target }) => {
+              setIsPasswordSeen(target.checked);
+            }}
+          />
+          Ver la clave
+        </label>
+        {problem !== null && (
+          <p className="problem" role="alert">
+            {problem}
+          </p>
+        )}
+        <button type="submit" className="primary" disabled={isSending}>
+          {isSending ? 'Entrando…' : 'Entrar'}
+        </button>
+      </form>
+    </main>
+  );
+}
+
+function problemOf(error: unknown): string {
+  switch (error instanceof ApiError ? error.status : undefined) {
+    case 400:
+    case 401:
+      return 'Ese usuario y esa clave no coinciden. Revísalos e intenta otra vez.';
+    case 429:
+      return 'Fueron demasiados intentos. Espera 15 minutos antes de volver a probar.';
+    case null:
+      return 'El panel no responde. Revisa el internet de esta tableta e intenta otra vez.';
+    default:
+      return 'El panel tuvo un problema. Intenta otra vez en un minuto.';
+  }
+}

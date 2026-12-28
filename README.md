@@ -49,6 +49,13 @@ pnpm test:integration
 
 `pnpm test:conversations` corre las conversaciones de prueba del agente contra ese mismo Postgres, con un modelo simulado. `pnpm test:conversations:real` usa los modelos configurados en `.env`, y cuesta.
 
+`pnpm test:panel` prueba el panel en un navegador, contra ese mismo Postgres. La primera vez, descarga Chromium:
+
+```bash
+pnpm --filter @closy/panel exec playwright install chromium
+pnpm test:panel
+```
+
 El usuario debe poder crear bases y roles. Las pruebas no tocan la base indicada: crean al lado una plantilla migrada, `closy_test_template`, y una copia por archivo, que borran al terminar.
 
 ### Cargar el menú de un restaurante
@@ -95,6 +102,20 @@ pnpm catalog:load demo-00000001 menu.json
 - **Un barrio va en una sola zona.** Si estuviera en dos, el bot no sabría qué tarifa cobrar. Escribe también sus nombres cortos: «Candelaria» no se reconoce si solo está «La Candelaria».
 
 El comando usa `DATABASE_URL`. El horario no va en el archivo.
+
+### Dar acceso al panel
+
+Cada encargado entra con su propio usuario: así queda quién hizo cada cambio. El usuario es único entre todos los restaurantes.
+
+```bash
+pnpm staff:access create demo-00000001 ana.perez "Ana Pérez"
+pnpm staff:access password demo-00000001 ana.perez     # otra clave: termina sus sesiones
+pnpm staff:access deactivate demo-00000001 ana.perez   # deja de entrar enseguida
+```
+
+La clave la genera el comando y solo la muestra esa vez. `password` también vuelve a dejar entrar a quien estaba desactivado. Los restaurantes de ejemplo ya traen un usuario sin clave: `encargado.hamburguesas` en `demo-00000001` y `encargado.pizzeria` en `demo-00000002`; dásela con `password`.
+
+El comando usa `DATABASE_MIGRATION_URL`, porque la aplicación no puede escribir los accesos. En producción, `SESSION_SECRET` firma las sesiones: usa uno largo y al azar, como el de `openssl rand -base64 32`. Cambiarlo cierra todas.
 
 La imagen se compila con `docker build -t closy-delivery .` y sirve para los dos procesos. `scripts/check-image.sh closy-delivery` comprueba que ambos arrancan y se apagan bien.
 

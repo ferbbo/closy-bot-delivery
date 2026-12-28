@@ -47,6 +47,8 @@ jobs:
       - run: pnpm build
       - run: pnpm test:integration
       - run: pnpm test:conversations
+      - run: pnpm --filter @closy/panel exec playwright install --with-deps --only-shell chromium
+      - run: pnpm test:panel
 
   image:
     runs-on: ubuntu-latest
