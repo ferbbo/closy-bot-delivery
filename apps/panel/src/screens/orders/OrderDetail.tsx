@@ -20,7 +20,7 @@ import { ORDER_STATUS_LABELS } from '../../labels.js';
 import { conversationHref, PATHS } from '../../links.js';
 import { MarkPaid } from '../payments/MarkPaid.js';
 import type { OrderCard } from './api.js';
-import { hasEnded } from './board.js';
+import { hasEnded } from './queue.js';
 import { formatMoment, lastChangeOf, promisedPaymentOf } from './format.js';
 import {
   Advances,
@@ -216,7 +216,7 @@ const STOP_LABELS: Record<Stop, string> = {
   cancelled: 'Cancelar el pedido',
 };
 
-/** In the bar, next to the code of the order. */
+/** In the bar, where they share the row with everything else that can be done. */
 const STOP_SHORT_LABELS: Record<Stop, string> = { rejected: 'Rechazar', cancelled: 'Cancelar' };
 
 interface StopDialogProps {

@@ -64,8 +64,8 @@ export function ConversationsScreen({ id }: ScreenProps) {
 
 /**
  * Below and to the left, because the one of the orders is above and their main button is to the
- * right. On a phone that button is as wide as the screen, so it goes over it: only what scrolls is
- * ever behind.
+ * right. On a phone that button is as wide as the screen, so it goes over it, as high as the bar of
+ * an order (`ActionBar`): only what scrolls is ever behind.
  */
 function FloatingCall({ unattended }: { unattended: number }) {
   return createPortal(

@@ -88,7 +88,7 @@
 }
 
 @theme {
-  /* From here on there is room for a list next to what is open. A tablet of 1024 px has none. */
+  /* From here on a chat fits next to its list. The orders need less, and use `lg`. */
   --breakpoint-split: 64.0625rem;
   /* From here on the menu of screens goes at the side, and each screen scrolls by itself. */
   --breakpoint-rail: 52rem;

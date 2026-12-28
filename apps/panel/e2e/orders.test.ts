@@ -343,6 +343,10 @@ test('an order of long ago opens from its link, and one that does not exist says
 
   await page.goto(`/#/pedidos/${randomUUID()}`);
   await expect(page.getByText('Ese pedido no existe')).toBeVisible();
+
+  // Nor does it stay next to the list.
+  await page.getByRole('link', { name: 'Pedidos' }).click();
+  await expect(page.getByText('Ese pedido no existe')).toHaveCount(0);
 });
 
 test('a paid order says only how it was paid, even if they promised something else', async ({

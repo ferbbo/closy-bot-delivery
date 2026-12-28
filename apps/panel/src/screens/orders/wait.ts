@@ -9,7 +9,7 @@ export const SLOW_MINUTES = 15;
 export const LATE_MINUTES = 25;
 
 /** Past this, the minutes say nothing: it is an order of another moment. */
-const HOURS_FROM_MINUTES = 120;
+const SHOW_HOURS_FROM_MINUTES = 120;
 
 export type Pace = 'calm' | 'slow' | 'late';
 
@@ -38,7 +38,7 @@ export function useWaits(readAt: number): (card: OrderCard) => Wait {
 function waitOf(ms: number): Wait {
   const minutes = Math.max(0, Math.floor(ms / MINUTE_MS));
   const pace = minutes >= LATE_MINUTES ? 'late' : minutes >= SLOW_MINUTES ? 'slow' : 'calm';
-  return minutes >= HOURS_FROM_MINUTES
+  return minutes >= SHOW_HOURS_FROM_MINUTES
     ? { amount: Math.floor(minutes / 60), unit: 'h', pace }
     : { amount: minutes, unit: 'min', pace };
 }

@@ -270,6 +270,7 @@ test('one that waits is announced on every screen until somebody takes it', asyn
   await expect(call).toHaveCount(0);
   await page.getByRole('link', { name: 'Pedidos' }).click();
   await expect(call).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Conversaciones', exact: true })).toContainText('1');
 
   await openChat(page, maria);
   await page.getByRole('button', { name: 'Tomar la conversación' }).click();

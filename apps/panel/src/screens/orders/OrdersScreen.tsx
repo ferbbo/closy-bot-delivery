@@ -9,7 +9,7 @@ import { orderHref, PATHS } from '../../links.js';
 import type { ScreenProps } from '../../screens.js';
 import { useRoute } from '../../shell/use-route.js';
 import type { OrderCard } from './api.js';
-import { type Filter, GOING_ON, goingOn, hasEnded, isShown } from './board.js';
+import { type Filter, GOING_ON, goingOn, hasEnded, isShown } from './queue.js';
 import { formatTime } from './format.js';
 import { Kitchen } from './Kitchen.js';
 import { OrderDetail } from './OrderDetail.js';
@@ -22,7 +22,7 @@ import { useWaits } from './wait.js';
 
 const OTHER_SCREENS: string[] = Object.values(PATHS).filter((path) => path !== PATHS.orders);
 
-/** With this room, the list and an order fit side by side. It is `lg` in the classes. */
+/** With this room, the list and an order fit side by side: the `lg` of the classes, here. */
 const WIDE = window.matchMedia('(min-width: 64rem)');
 
 /** It stays open behind the other screens, because it is the one that sounds (D-151). */
@@ -43,7 +43,7 @@ export function OrdersScreen({ id }: ScreenProps) {
   const shown = active.filter((card) => isShown(card, filter));
   // A link to an order opens it, also from the kitchen.
   const isKitchen = view === 'kitchen' && id === null;
-  const openId = useOpenId(id, active[0]?.order.id ?? null);
+  const openId = useOpenId(id, cards, active[0]?.order.id ?? null);
 
   return (
     <>
@@ -60,6 +60,7 @@ export function OrdersScreen({ id }: ScreenProps) {
           isKitchen={isKitchen}
           onView={(next) => {
             setView(next);
+            // The link of an order always opens the list: without leaving it, the kitchen never would.
             window.location.hash = `#/${PATHS.orders}`;
           }}
         />
@@ -123,9 +124,15 @@ export function OrdersScreen({ id }: ScreenProps) {
  * The order next to the list: the one of the link, or the last one that was open. At first, the
  * one that waits the most. It never changes by itself, or a tap could land on another order.
  */
-function useOpenId(id: string | null, first: string | null): string | null {
+function useOpenId(
+  id: string | null,
+  cards: OrderCard[] | null,
+  first: string | null,
+): string | null {
   const [open, setOpen] = useState<string | null>(null);
-  const next = id ?? open ?? first;
+  // One of long ago, or that does not exist, was only there because of its link.
+  const isListed = cards === null || cards.some(({ order }) => order.id === open);
+  const next = id ?? (isListed ? open : null) ?? first;
   if (next !== open) {
     setOpen(next);
   }
@@ -179,6 +186,7 @@ function Filters({
       aria-label="Filtrar por estado"
     >
       {FILTERS.map(({ filter, label }) => {
+        // Not with `isShown`: what calls is on every list, but it only counts in its own.
         const count = active.filter(
           ({ order }) => filter === 'all' || order.status === filter,
         ).length;
