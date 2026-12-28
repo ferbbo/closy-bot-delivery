@@ -14,6 +14,8 @@ import {
   type ThreadMessage,
   type ThreadPage,
 } from './conversations.js';
+import type { Attention } from './escalation.js';
+import { escalationReasonSchema } from './escalation-reason.js';
 
 /** Enough to open a file from the panel, which asks for a new link each time (D-97). */
 const FILE_LINK_SECONDS = 300;
@@ -147,12 +149,24 @@ export class PostgresConversations extends Conversations {
     return rows.map((row) => ({
       id: row.id,
       customer: { id: row.customerId, name: row.customerName, phone: row.customerPhone },
-      attention: attentionFrom(row),
+      attention: this.attentionOf(context, row),
       isOpen: row.isOpen,
       lastCustomerMessageAt: row.lastCustomerMessageAt,
       lastMessage: messageOf.get(row.lastMessageId ?? '') ?? null,
       isUnreachable: row.isUnreachable,
     }));
+  }
+
+  /** Without its reason somebody still attends it; failing would hide all the others. */
+  private attentionOf({ restaurantId }: RestaurantContext, row: SummaryRow): Attention {
+    if (escalationReasonSchema.nullable().safeParse(row.escalationReason).success) {
+      return attentionFrom(row);
+    }
+    this.logger.error('Una conversación tiene un motivo de escalamiento desconocido', {
+      restaurant_id: restaurantId,
+      conversation_id: row.id,
+    });
+    return attentionFrom({ ...row, escalationReason: null });
   }
 
   /** From the newest. */

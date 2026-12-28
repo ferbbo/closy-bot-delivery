@@ -77,6 +77,7 @@ describe('PostgresConversations', () => {
   });
 
   beforeEach(async () => {
+    records.length = 0;
     ({ restaurantId } = await createRestaurant(db.owner));
     ({ conversationId } = await inRestaurant((context) => createConversation(context, PHONE)));
   });
@@ -95,6 +96,20 @@ describe('PostgresConversations', () => {
       .compile();
 
     expect(module.get(Conversations)).toBeInstanceOf(PostgresConversations);
+  });
+
+  it('one with a reason it does not know does not hide the others', async () => {
+    await db.owner.query(
+      `UPDATE conversations SET mode = 'human', escalation_reason = 'texto raro' WHERE id = $1`,
+      [conversationId],
+    );
+
+    expect(await inRestaurant((context) => conversations.listForPanel(context))).toMatchObject([
+      { id: conversationId, attention: { mode: 'human', reason: null, staffUserId: null } },
+    ]);
+    expect(records).toMatchObject([
+      { level: 'error', message: 'Una conversación tiene un motivo de escalamiento desconocido' },
+    ]);
   });
 
   it('D-97 gives a link that lasts five minutes', async () => {
