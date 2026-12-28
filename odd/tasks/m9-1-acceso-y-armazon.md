@@ -23,7 +23,7 @@ Ruta: todas en línea, sin motivo para delegar. Verificador independiente al fin
 - [x] **T2** (S2, S4, S6): `PostgresLiveAlerts` y la ruta SSE; prueba que recorre las rutas del panel. Commit `a2bfc36`.
 - [x] **T3** (S6): la API sirve la web compilada, y la imagen la incluye. Commit `0e7beb2`.
 - [x] **T4** (S1, S2, S4, S6): armazón web: entrar, menú, `PanelContext` y reconexión. Commit «feat(panel): entrada y armazón de la web».
-- [ ] **T5** (S5): pruebas en navegador con `@playwright/test` y su paso en la CI. Espera a D-148.
+- [x] **T5** (S5): pruebas en navegador con `@playwright/test` y su paso en la CI. Commit «test(panel): el acceso y las alertas, en un navegador».
 - [ ] **T6**: documentos y cierre.
 
 ## Log
@@ -69,3 +69,7 @@ Ruta: todas en línea, sin motivo para delegar. Verificador independiente al fin
 
   **Siguiente paso, T5:** traer `main`; agregar `@playwright/test` en la raíz; crear la base de las pruebas en `apps/panel/` (una `api` compilada con la web, una base propia y encargados creados con `StaffAccounts`), con un archivo por pantalla; convertir en pruebas los recorridos de L6, incluida T-30 en el navegador; agregar el paso a la CI y el comando a `AGENTS.md`, `README.md` y `docs/pruebas.md`. Después T6: marcar las casillas del plan, actualizar «Estado del repositorio» en `AGENTS.md` y cerrar.
 - **L12.** Carril A continúa, 2026-12-28 11:33 UTC. ferbbo respondió «si» a D-148 en el PR #25, el 2026-12-28 a las 11:32 UTC: `@playwright/test` queda aceptado y T5 se desbloquea.
+- **L13.** T5, con la base en `apps/panel/e2e/support/`. Diez pruebas: los recorridos de L6, `App.tsx` y T-30 en el navegador. Las pantallas aún no escuchan, así que T-30 escucha con el mismo `live.ts`, dentro de la página y contra la `api`.
+  - El código ya existía, así que el RED se observó rompiéndolo a propósito, en una copia. Las seis roturas hicieron fallar su prueba: no repartir el `resync`, no reemplazar la conexión muda, no avisar, no reintentar al abrir, montar solo la pantalla que se ve y no notar el fin de la sesión.
+  - Playwright queda fijo en la 1.63.0, la del Chromium de este entorno.
+  - El cambio de D-148 es el mismo commit del PR #24, que queda sin nada propio.

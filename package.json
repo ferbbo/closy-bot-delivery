@@ -23,6 +23,7 @@
     "test:integration": "pnpm build:server && pnpm --filter @closy/server test:integration",
     "test:conversations": "pnpm generate && pnpm --filter @closy/server test:conversations",
     "test:conversations:real": "CONVERSATIONS_MODEL=real pnpm test:conversations",
+    "test:panel": "pnpm build && pnpm --filter @closy/panel test:browser",
     "db:migrate": "pnpm --filter @closy/server db:migrate",
     "db:seed": "pnpm build:server && node --env-file-if-exists=.env apps/server/dist/main.seed.js",
     "catalog:load": "pnpm build:server && node --env-file-if-exists=.env apps/server/dist/main.load-catalog.js",

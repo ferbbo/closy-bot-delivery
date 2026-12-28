@@ -9,7 +9,7 @@ Qué se demuestra antes de dar un módulo por terminado. Cada `T-xx` nombra un c
 | Unitarias | Precios, transiciones, guardas, zonas, horario | Sin base ni red, con reloj fijo |
 | Integración | Restricciones, reservas, transacciones, outbox | Contra un Postgres real. Nunca se simula la base: ahí viven las garantías. Cada archivo pide la suya con `createTestDatabase()`, ya migrada y vacía |
 | Conversaciones | El agente de punta a punta | Con modelo falso en cada cambio; con el modelo real antes de cada despliegue |
-| Panel | Los recorridos del encargado | En navegador, contra la API local |
+| Panel | Los recorridos del encargado | En Chromium, contra la `api` compilada y un Postgres real. Un archivo por pantalla, en `apps/panel/e2e/` |
 
 Meta, el modelo, el transcriptor, el decisor y el bucket tienen una versión falsa que también sabe fallar: tiempo agotado, 429, 5xx y respuesta inválida.
 
@@ -24,6 +24,7 @@ Meta, el modelo, el transcriptor, el decisor y el bucket tienen una versión fal
 | El recorrido completo, del webhook a lo que se le pide a Meta | `Stage` y `Customer`, en `test/conversations/support/` |
 | Las alertas al panel | `FakePanelAlerts`, que guarda lo publicado; `FakeLiveAlerts`, lo que llega a la web |
 | Las rutas de una pantalla del panel | `startPanelApp`, en `test/support/panel/`: HTTP real con `FakePanelAccess`, que agrega encargados con `add` |
+| Una pantalla en el navegador | `test` y `signIn`, en `apps/panel/e2e/support/panel-test.ts`. Cada prueba recibe un `restaurant` nuevo, un encargado en `staff` y la `api`, que se puede apagar y volver a encender; `db` prepara los datos |
 | Lo que el panel lee de las conversaciones | `FakeConversations`, sobre una `FakeEscalation` |
 | Que una implementación cumple su contrato | La función `describe…Contract` de su servicio, en `test/support/contracts/` |
 | Los registros | `recordingLogger`, o un `LogWriter` con `write`, que recibe cada línea |

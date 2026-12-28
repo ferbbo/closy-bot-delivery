@@ -49,6 +49,13 @@ pnpm test:integration
 
 `pnpm test:conversations` corre las conversaciones de prueba del agente contra ese mismo Postgres, con un modelo simulado. `pnpm test:conversations:real` usa los modelos configurados en `.env`, y cuesta.
 
+`pnpm test:panel` prueba el panel en un navegador, contra ese mismo Postgres. La primera vez, descarga Chromium:
+
+```bash
+pnpm --filter @closy/panel exec playwright install chromium
+pnpm test:panel
+```
+
 El usuario debe poder crear bases y roles. Las pruebas no tocan la base indicada: crean al lado una plantilla migrada, `closy_test_template`, y una copia por archivo, que borran al terminar.
 
 ### Cargar el menú de un restaurante
