@@ -4,7 +4,11 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from '@jest/glo
 
 import { PanelDestination } from '../../../../src/modules/kitchen/panel-destination.js';
 import { PostgresKitchen } from '../../../../src/modules/kitchen/postgres-kitchen.js';
-import type { Order, OrderContent } from '../../../../src/modules/orders/orders.js';
+import type {
+  Order,
+  OrderContent,
+  TransitionRequest,
+} from '../../../../src/modules/orders/orders.js';
 import { Payments } from '../../../../src/modules/orders/payments.js';
 import { PostgresOrders } from '../../../../src/modules/orders/postgres-orders.js';
 import { PostgresPayments } from '../../../../src/modules/orders/postgres-payments.js';
@@ -17,7 +21,6 @@ import { StaffNames } from '../../../../src/panel/staff-names/staff-names.js';
 import { FakePanelAlerts } from '../../../../src/platform/alerts/fake-panel-alerts.js';
 import { FakeClock } from '../../../../src/platform/clock/fake-clock.js';
 import type { RestaurantContext } from '../../../../src/platform/database/database.js';
-import type { OrderStatus } from '../../../../src/platform/database/generated/enums.js';
 import { newTurn } from '../../../support/contracts/orders-harness.js';
 import { type PanelApp, startPanelApp } from '../../../support/panel/panel-app.js';
 import { createDraft, createMenu, loggerTo, storedEvents } from '../../orders/order-fixtures.js';
@@ -71,17 +74,18 @@ describe('routes of the payments', () => {
     db.database.withRestaurant(restaurantId, work);
 
   /** An order that went through those statuses after being created. */
-  const create = async (...statuses: Exclude<OrderStatus, 'rejected'>[]): Promise<Order> => {
+  const create = async (...statuses: TransitionRequest['to'][]): Promise<Order> => {
     clock.advance(1_000);
     const draft = await createDraft(db, restaurantId, content);
     const takenBy = { kind: 'bot', turn: newTurn() } as const;
     let { order } = await inRestaurant((context) => orders.create(context, { ...draft, takenBy }));
     for (const to of statuses) {
       const by = { kind: 'staff', staffUserId: ana.staffUserId } as const;
-      const reason = to === 'cancelled' ? { reason: 'Se acabó el pan' } : {};
-      const result = await inRestaurant((context) =>
-        orders.transition(context, { orderId: order.id, by, to, ...reason }),
-      );
+      const request: TransitionRequest =
+        to === 'cancelled' || to === 'rejected'
+          ? { orderId: order.id, by, to, reason: 'Se acabó el pan' }
+          : { orderId: order.id, by, to };
+      const result = await inRestaurant((context) => orders.transition(context, request));
       if (result.outcome !== 'changed') {
         throw new Error(`El pedido no pasó a ${to}`);
       }
