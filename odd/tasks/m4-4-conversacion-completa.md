@@ -3,6 +3,28 @@
 Objetivo: que el agente real atienda el turno, y demostrar el flujo del webhook a la respuesta en el outbox, con pedido y comanda.
 Rama `claude/m4-4-conversacion-completa` · Entrega `single-pr` · Pruebas: `pnpm test`, `pnpm test:integration` y `pnpm test:conversations`
 
+## Specs
+
+Contrato interno, copiado literalmente de `docs/plan.md`, `docs/producto.md`, `docs/pruebas.md` y el contrato del lote 3:
+
+- **S1.** «El agente real dentro del turno, en lugar de la versión falsa». Del contrato: «Reemplaza las versiones falsas en `agent.module.ts` y borra las que ocupan el lugar en producción».
+- **S2.** «Serie de conversaciones con los casos de ataque, los bordes y el escalamiento, incluida la devolución de D-93». «Los casos son las dos tablas de agente-conversacional.md, ataques y bordes, más las situaciones de escalamiento de producto.md. Cada uno declara el estado inicial, los mensajes y lo que se verifica». «Se verifica el efecto: herramientas llamadas, carrito, pedido, modo de la conversación y cantidad de mensajes». «No se compara el texto literal de la respuesta». «Con modelo falso en cada cambio; con el modelo real antes de cada despliegue».
+- **S3.** «Recorrido completo: del webhook a la respuesta en el outbox, con pedido y comanda».
+- **S4.** F-01: «Ningún precio ni producto sale del modelo: todos vienen de una consulta a la base de datos».
+- **S5.** F-08: «El bot pasa la conversación al encargado y deja de responder». T-26: «Con una persona al mando el bot no responde; al devolverla, retoma con el carrito intacto».
+- **S6.** F-18: «Un reintento de Meta no genera dos respuestas ni dos pedidos, aunque el worker se caiga a mitad del turno». T-01: «El mismo webhook entregado dos veces, también en paralelo, deja un mensaje y una respuesta».
+
+Archivos: `agent.module.ts`, `test/conversations/`, `package.json` y lo que haga falta para juntarlas. Decisiones: D-130 a D-132.
+
+## Tasks
+
+Ruta: en línea, sin motivo para delegar la escritura. Riesgo: punto 5 (un paso nuevo en la CI), que pide un verificador independiente al final.
+
+- [x] **T1** (S1): el agente real en `AgentModule`, y las marcas del cliente en un solo archivo.
+- [x] **T2** (S2, S4, S5): serie de conversaciones, con guion y con los modelos de `.env`.
+- [x] **T3** (S3, S5, S6): recorrido completo, T-01 y T-26, en `test/integration/whole-path.test.ts`.
+- [x] **T4**: comandos, CI, documentos, decisiones y casillas.
+
 ## Log
 
 ### L1 · La funcionalidad en el plan

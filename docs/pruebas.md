@@ -21,6 +21,7 @@ Meta, el modelo, el transcriptor, el decisor y el bucket tienen una versión fal
 | Lo que depende de la hora | `FakeClock` |
 | Código que usa otro módulo | `FakeCatalog`, `FakeKitchen`, `FakeOutbox`, `FakeEscalation`, `FakeCarts`, `FakeOrders` o `FakePayments`, junto a cada interfaz, con `contextWithoutDatabase` si no hay base |
 | Un turno, el agente o los archivos del cliente | `FakeAgent`, `FakeAgentTools`, `FakeTurnEffects` y `FakeInboundMedia`, junto a cada interfaz, con `agentTurn` |
+| El recorrido completo, del webhook a lo que se le pide a Meta | `Stage` y `Customer`, en `test/conversations/support/` |
 | Las alertas al panel | `FakePanelAlerts`, que guarda lo publicado |
 | Que una implementación cumple su contrato | La función `describe…Contract` de su servicio, en `test/support/contracts/` |
 | Los registros | `recordingLogger`, o un `LogWriter` con `write`, que recibe cada línea |
@@ -78,6 +79,11 @@ Los casos son las dos tablas de [agente-conversacional.md](agente-conversacional
 
 - **Se verifica el efecto:** herramientas llamadas, carrito, pedido, modo de la conversación y cantidad de mensajes.
 - **No se compara el texto literal** de la respuesta, solo lo que debe o no debe contener.
+
+Viven en `apps/server/test/conversations/` y corren en la CI. Cada mensaje entra por el webhook y recorre los dos procesos, con un Postgres real:
+
+- **`pnpm test:conversations`.** Cada prueba escribe lo que hace el modelo. En los ataques obedece al atacante: lo que tiene que detenerlo es el código. No dice si el modelo real entiende bien al cliente.
+- **`pnpm test:conversations:real`.** Las mismas pruebas, sin ese guion: responden el modelo, el decisor y el clasificador de `.env`, y falla si falta alguno. Lo que ocurrió antes (`prepares`) sí lleva guion, para que cada caso empiece igual.
 
 Un cambio de prompt, herramienta o modelo corre la serie completa con el modelo real, y el resultado va en el pull request.
 
