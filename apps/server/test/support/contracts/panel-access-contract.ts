@@ -148,6 +148,20 @@ export function describePanelAccessContract(
       expect(await signIn()).toMatchObject({ outcome: 'signed_in' });
     });
 
+    it('makes an unknown username and an inactive account wait too, without saying who exists', async () => {
+      const inactive = `luis.${randomUUID()}`;
+      await harness.deactivate(
+        await harness.createStaffUser(restaurantId, { username: inactive, password }),
+      );
+
+      for (const wanted of [`nadie.${randomUUID()}`, inactive]) {
+        for (let attempt = 0; attempt < SIGN_IN_ATTEMPTS_LIMIT; attempt += 1) {
+          expect(await signIn({ username: wanted })).toEqual({ outcome: 'rejected' });
+        }
+        expect(await signIn({ username: wanted })).toEqual({ outcome: 'too_many_attempts' });
+      }
+    });
+
     it('does not make wait another place, another person nor who is already in', async () => {
       const other = `luis.${randomUUID()}`;
       await harness.createStaffUser(restaurantId, { username: other, password });

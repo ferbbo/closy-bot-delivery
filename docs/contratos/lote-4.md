@@ -15,6 +15,7 @@ El detalle de cada operación está en su archivo, que es la fuente. Las rutas s
 | `Conversations`: la lista, el hilo y sus archivos | `modules/escalation/conversations.ts` | M9.3 | M9.3 |
 | `PanelController`, `CurrentStaff` y `ValidPipe`: una ruta con sesión y datos validados | `panel/http/` y `panel/access/staff-guard.ts` | Ya está | Las cuatro |
 | `OrderViews`: el pedido como lo muestran las pantallas | `panel/order-views/order-views.ts` | Ya está | M9.2 y M9.4 |
+| `StaffNames`: el nombre de cada `staffUserId` que devuelven los módulos | `panel/staff-names/staff-names.ts` | Ya está | M9.2 y M9.3 |
 | `Orders.listForPanel`: lo que está en curso y lo que cambió hace poco | `modules/orders/orders.ts` | Ya está | M9.2 |
 | `Kitchen.statesOf` y `Kitchen.markSeen`: qué comanda no ha visto nadie | `modules/kitchen/kitchen.ts` | Ya está | M9.2 |
 | `Payments`, `Catalog`, `Escalation` y `Outbox` | Lotes 1 y 2 | Ya está | M9.2, M9.3 y M9.4 |
@@ -41,7 +42,7 @@ En la web, con rutas relativas a `apps/panel/src/`:
 
 M9.1 va sola, así que también toca lo de la raíz: `package.json`, `Dockerfile`, la CI y el README. Después de ella nadie más lo edita. Las pruebas en navegador van en un archivo por pantalla.
 
-**Nadie edita** los contratos ni sus versiones falsas, `src/panel/api/`, `src/panel/http/`, `src/panel/order-views/`, `panel.module.ts`, `api.module.ts`, `src/platform/` (salvo `process/`, de M9.1), `test/support/`, `test/integration/support/`, ni los archivos sueltos de `apps/panel/src/`. Los tipos de una ruta que solo usa una pantalla van en `api.ts`, en su carpeta del servidor, y la pantalla los trae con otro `api.ts` en la suya (D-140).
+**Nadie edita** los contratos ni sus versiones falsas, `src/panel/api/`, `src/panel/http/`, `src/panel/order-views/`, `src/panel/staff-names/`, `panel.module.ts`, `api.module.ts`, `src/platform/` (salvo `process/`, de M9.1), `test/support/`, `test/integration/support/`, ni los archivos sueltos de `apps/panel/src/`. Los tipos de una ruta que solo usa una pantalla van en `api.ts`, en su carpeta del servidor, y la pantalla los trae con otro `api.ts` en la suya (D-140).
 
 - **Ninguna agrega una variable de entorno:** `SESSION_SECRET` ya existe. `pg` pasa a ser dependencia de producción en M9.1, para escuchar las alertas (D-29).
 - **Ninguna necesita una migración.** `closy_app` lee `staff_users`, pero no escribe en ella: el script de accesos usa `DATABASE_MIGRATION_URL`.
@@ -78,18 +79,20 @@ Una alerta es solo prisa por leer. `useLive` entrega `resync` al empezar y cada 
 | `conversation_escalated`, `outbox_message_failed` | M9.3 | Sí |
 | `customer_message_received`, `conversation_changed` | M9.3 | No |
 
-El sonido de la comanda sale de `isPending` en `Kitchen.statesOf`, no de la alerta: así también suena si la alerta se perdió.
+El sonido de la comanda sale de `isPending` en `Kitchen.statesOf`, no de la alerta: así también suena si la alerta se perdió. Solo cuentan los pedidos que no han terminado: la comanda de uno cancelado puede quedar sin ver para siempre.
+
+**Ninguna alerta avisa que un mensaje nuestro salió, se entregó o lo escribió otra tableta.** El hilo abierto debe leerse de nuevo cada pocos segundos.
 
 ## Cómo se demuestra
 
 `PanelAccess`, `LiveAlerts` y `Conversations` tienen su serie en `test/support/contracts/`: `describePanelAccessContract`, `describeLiveAlertsContract` y `describeConversationsContract`. La versión falsa ya la pasa; la real la corre contra Postgres. Las de `LiveAlerts` y `Conversations` se comprobaron además contra Postgres antes de congelarlas.
 
-Las rutas se prueban con `startPanelApp`, en `test/support/panel/`: HTTP real, encargados de `FakePanelAccess` y los servicios que le des, falsos o con un `database` de verdad.
+Las rutas se prueban con `startPanelApp`, en `test/support/panel/`: HTTP real, encargados de `FakePanelAccess` y los servicios que le des, falsos o con un `database` de verdad. Para la ruta SSE, que no termina, da `url` y `cookieOf`.
 
 ## Para cada una
 
 - **M9.1.**
-  - *Sesión.* La cookie es `SESSION_COOKIE`, con `HttpOnly`, `SameSite=Strict` y, en producción, `Secure`. La sesión puede ser un texto firmado con `SESSION_SECRET`, sin tabla: debe llevar algo que cambie con la clave. Salir solo borra la cookie.
+  - *Sesión.* La cookie es `SESSION_COOKIE`, con `HttpOnly`, `SameSite=Strict` y, en producción, `Secure`. El guard no la decodifica: el texto va en base64url y puntos. La sesión puede ser un texto firmado con `SESSION_SECRET`, sin tabla: debe llevar algo que cambie con la clave. Salir solo borra la cookie.
   - *Claves.* `scrypt`, de `node:crypto`. Un usuario que no existe debe tardar lo mismo que una clave equivocada. El script genera la clave y la muestra una sola vez.
   - *Origen.* Detrás de Railway la IP llega en una cabecera, y quien llama puede inventar otra: hay que leer la que pone el proxy.
   - *Accesos.* `AccessModule` es global porque el guard pide `PanelAccess` desde el módulo de cada pantalla. Una prueba debe recorrer las rutas de `/api/panel/` y comprobar que todas, menos entrar, dan 401 sin sesión.

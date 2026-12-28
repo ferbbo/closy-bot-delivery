@@ -4,28 +4,32 @@ import { type Order, itemTotalOf, type OrderPayment } from '../../modules/orders
 import type { RestaurantContext } from '../../platform/database/database.js';
 import { SafeError } from '../../platform/logging/safe-error.js';
 import type { OrderView, PaymentView } from '../api/orders.js';
+import { StaffNames } from '../staff-names/staff-names.js';
 
 /**
  * Turns the orders of the modules into what the screens show: it adds the names of the customer
- * and of the staff. It is the only place of the panel that reads `customers` and `staff_users`.
+ * and of the staff. It is the only place of the panel that reads `customers`.
  */
 @Injectable()
 export class OrderViews {
+  constructor(private readonly staffNames: StaffNames) {}
+
   /** In the same order. All of them must be of the restaurant of the context. */
-  async of({ tx, restaurantId }: RestaurantContext, orders: Order[]): Promise<OrderView[]> {
+  async of(context: RestaurantContext, orders: Order[]): Promise<OrderView[]> {
+    const { tx, restaurantId } = context;
     const customers = await tx.customer.findMany({
       where: { restaurantId, id: { in: orders.map(({ customerId }) => customerId) } },
       select: { id: true, name: true, phone: true },
     });
-    const staff = await tx.staffUser.findMany({
-      where: { restaurantId, id: { in: orders.flatMap(staffIdsOf) } },
-      select: { id: true, name: true },
-    });
-    const customerOf = lookup(customers);
-    const staffOf = lookup(staff);
+    const customerOf = new Map(customers.map((customer) => [customer.id, customer]));
+    const staffName = await this.staffNames.of(context, orders.flatMap(staffIdsOf));
     return orders.map((order) => {
-      const { name, phone } = customerOf(order.customerId);
-      return viewOf(order, { name, phone }, (staffUserId) => staffOf(staffUserId).name);
+      const customer = customerOf.get(order.customerId);
+      if (!customer) {
+        throw new SafeError('Un pedido nombra a un cliente que no es de su restaurante');
+      }
+      const { name, phone } = customer;
+      return viewOf(order, { name, phone }, staffName);
     });
   }
 
@@ -100,15 +104,4 @@ function staffIdsOf({ lastTransition: { by }, payment }: Order): string[] {
     ...(by.kind === 'staff' ? [by.staffUserId] : []),
     ...(payment.status === 'paid' ? [payment.paidByStaffUserId] : []),
   ];
-}
-
-function lookup<T extends { id: string }>(rows: T[]): (id: string) => T {
-  const byId = new Map(rows.map((row) => [row.id, row]));
-  return (id) => {
-    const row = byId.get(id);
-    if (!row) {
-      throw new SafeError('Un pedido nombra a alguien que no es de su restaurante');
-    }
-    return row;
-  };
 }

@@ -14,7 +14,10 @@ export interface SignInRequest {
 }
 
 export type SignInOutcome =
-  /** The token goes in the cookie of the session, and nowhere else. */
+  /**
+   * The token goes in the cookie of the session, and nowhere else. Only with letters, digits, `-`,
+   * `_` and `.`: the guard reads it as it comes, without decoding it.
+   */
   | { outcome: 'signed_in'; token: string; session: StaffSession }
   /** The same for a wrong password, an unknown username and an inactive account. */
   | { outcome: 'rejected' }

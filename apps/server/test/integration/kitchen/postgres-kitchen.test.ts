@@ -263,6 +263,21 @@ describe('PostgresKitchen', () => {
     expect(await arrivedAlerts()).toEqual([]);
   });
 
+  it('does not take as seen a change that was still being written', async () => {
+    await publish();
+    let seen: Promise<unknown> | undefined;
+    await inRestaurant(async (context) => {
+      await kitchen.update(context, ticket);
+      seen = inRestaurant((other) =>
+        kitchen.markSeen(other, { orderId: ticket.orderId, version: publishedAt, staffUserId }),
+      );
+      await untilSomeoneWaits();
+    });
+
+    expect(await seen).toEqual({ outcome: 'outdated' });
+    expect(await storedTickets(db, ticket.orderId)).toMatchObject([{ seenBy: null, seenAt: null }]);
+  });
+
   describe('with another destination', () => {
     class OtherDestination extends TicketDestination {
       readonly kind = 'pos';

@@ -70,7 +70,7 @@ Reglas entre módulos:
   - `outbox`: al encolar bloquea la fila de la conversación, para no cruzar el orden, y al enviar lee de ella el teléfono del cliente (D-42).
   - `orders`: lee de `messages` la imagen que se une a un pedido, para saber que es de ese cliente y dónde está. De `conversations` lee de quién es y cuál es más nueva: si un cambio toca varias, las bloquea de la más nueva a la más antigua, con `Outbox.lockConversation`.
   - `escalation`: lee `customers`, `messages` y `outbox_messages` para mostrar el hilo en el panel (D-145).
-  - El panel: `OrderViews` lee el nombre y el teléfono de `customers` y el nombre de `staff_users`, para decir de quién es cada pedido (D-145).
+  - El panel: `OrderViews` lee el nombre y el teléfono de `customers`, y `StaffNames`, el nombre de `staff_users`, para decir de quién es cada cosa (D-145).
 - No hay ciclos. Si aparece uno, falta decidir quién es el dueño del dato.
 - Quien orquesta abre la transacción y la pasa; los servicios aceptan la que reciben.
 
@@ -89,6 +89,7 @@ apps/
         access/            sesión del encargado, y `StaffGuard`
         live/              `LiveAlerts`: las alertas, camino a la web
         order-views/       el pedido como lo muestran las pantallas
+        staff-names/       el nombre de cada encargado
       platform/            lo que comparten los módulos, empezando por la configuración
         database/          `Database`: la única puerta a Postgres
         clock/             `Clock`: la única forma de saber la hora; `Deadline`: lo que queda del turno

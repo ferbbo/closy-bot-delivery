@@ -13,6 +13,10 @@ import { contextWithoutDatabase } from '../restaurant-context.js';
 
 export interface PanelApp {
   access: FakePanelAccess;
+  /** For what `request` cannot do, such as reading an answer that never ends. */
+  url: string;
+  /** The header of a new session of that person. */
+  cookieOf: (staff: StaffSession) => string;
   /** Asks for `/api/panel/<path>` as that person, with those cookies or as nobody. */
   request: (
     path: string,
@@ -52,10 +56,14 @@ export async function startPanelApp({
   configureHttp(app);
   await app.listen(0, '127.0.0.1');
   const url = await app.getUrl();
+  const cookieOf = ({ staffUserId }: StaffSession) =>
+    `${SESSION_COOKIE}=${access.open(staffUserId)}`;
   return {
     access,
+    url,
+    cookieOf,
     request: async (path, { as, cookie, method = 'GET', body } = {}) => {
-      const sent = as ? `${SESSION_COOKIE}=${access.open(as.staffUserId)}` : cookie;
+      const sent = as ? cookieOf(as) : cookie;
       const response = await fetch(`${url}/${PANEL_API}/${path}`, {
         method,
         headers: {

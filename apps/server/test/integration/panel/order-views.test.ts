@@ -3,6 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from '@jest/glo
 import type { Order } from '../../../src/modules/orders/orders.js';
 import { FakePayments } from '../../../src/modules/orders/fake-payments.js';
 import { OrderViews } from '../../../src/panel/order-views/order-views.js';
+import { StaffNames } from '../../../src/panel/staff-names/staff-names.js';
 import type { RestaurantContext } from '../../../src/platform/database/database.js';
 import { fakeOrdersHarness } from '../../support/contracts/fake-orders-harness.js';
 import { newTurn } from '../../support/contracts/orders-harness.js';
@@ -11,7 +12,7 @@ import { createTestDatabase, type TestDatabase } from '../support/test-database.
 
 /** The orders are fake; the people they name are in Postgres. */
 describe('OrderViews', () => {
-  const views = new OrderViews();
+  const views = new OrderViews(new StaffNames());
   const { orders, clock, createDraft } = fakeOrdersHarness();
   const payments = new FakePayments(orders);
   let db: TestDatabase;
@@ -132,6 +133,17 @@ describe('OrderViews', () => {
 
     await expect(
       db.database.withRestaurant(otherId, (context) => views.ofOne(context, order)),
-    ).rejects.toThrow('alguien que no es de su restaurante');
+    ).rejects.toThrow('un cliente que no es de su restaurante');
+  });
+
+  it('gives the names of the staff on their own, and only of this restaurant', async () => {
+    const { staffUserId: stranger } = await createRestaurant(db.owner);
+
+    const nameOf = await inRestaurant((context) =>
+      new StaffNames().of(context, [ana, luis, stranger]),
+    );
+
+    expect([nameOf(luis), nameOf(ana)]).toEqual(['Luis', 'Ana']);
+    expect(() => nameOf(stranger)).toThrow('alguien que no es de su restaurante');
   });
 });
