@@ -109,7 +109,7 @@ describe('OrderViews', () => {
         receiptMessageId: null,
         paidWith: 'nequi',
         paidAt: clock.now().toISOString(),
-        paidBy: 'Luis',
+        paidByName: 'Luis',
       },
     });
   });

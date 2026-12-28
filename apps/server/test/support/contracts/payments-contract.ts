@@ -428,6 +428,24 @@ export function describePaymentsContract(
         expect(await receivables()).toEqual([second.id]);
       });
 
+      it('brings a delivered order back to the panel when its payment changes', async () => {
+        const { id } = await steps.create(draft);
+        await steps.moveThrough(id, staffUserId, [...PATH_TO_DELIVERED]);
+        harness.clock.advance(60_000);
+        const changedSince = harness.clock.now();
+        const listed = async () =>
+          (
+            await harness.inRestaurant(restaurantId, (context) =>
+              harness.orders.listForPanel(context, { changedSince }),
+            )
+          ).map((order) => order.id);
+        expect(await listed()).toEqual([]);
+
+        await markPaid(id);
+
+        expect(await listed()).toEqual([id]);
+      });
+
       it('T-36 gives a link to the receipt only to its restaurant', async () => {
         const { id } = await steps.create(draft);
         expect(await receiptUrl(id)).toBeNull();

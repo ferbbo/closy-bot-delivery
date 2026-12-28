@@ -94,7 +94,7 @@ function paymentViewOf(
         receiptMessageId: payment.receiptMessageId,
         paidWith: payment.paidWith,
         paidAt: payment.paidAt.toISOString(),
-        paidBy: staffName(payment.paidByStaffUserId),
+        paidByName: staffName(payment.paidByStaffUserId),
       };
   }
 }

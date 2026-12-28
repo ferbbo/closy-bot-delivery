@@ -44,7 +44,7 @@ export class FakePanelAccess extends PanelAccess {
       restaurantName: 'Restaurante de prueba',
       ...session,
     };
-    this.accounts.push({ session: added, username, password, active: true });
+    this.accounts.push({ session: added, username: normalized(username), password, active: true });
     return { ...added };
   }
 
@@ -65,7 +65,7 @@ export class FakePanelAccess extends PanelAccess {
   }
 
   signIn({ username, password, origin }: SignInRequest): Promise<SignInOutcome> {
-    const wanted = username.trim().toLowerCase();
+    const wanted = normalized(username);
     const key = JSON.stringify([wanted, origin]);
     const now = this.clock.now();
     const failed = this.failures.get(key);
@@ -100,4 +100,8 @@ export class FakePanelAccess extends PanelAccess {
     }
     return account;
   }
+}
+
+function normalized(username: string): string {
+  return username.trim().toLowerCase();
 }

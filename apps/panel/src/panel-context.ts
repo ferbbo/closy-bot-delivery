@@ -22,7 +22,7 @@ export class ApiError extends Error {
     /** The JSON of the answer, such as an `OrderConflict` with a 409. */
     readonly body: unknown,
   ) {
-    super(`La API respondió ${status === null ? 'nada' : status.toString()}`);
+    super(status === null ? 'La API no respondió' : `La API respondió ${status.toString()}`);
     this.name = 'ApiError';
   }
 }

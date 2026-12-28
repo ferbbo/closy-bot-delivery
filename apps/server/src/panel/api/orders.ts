@@ -47,7 +47,7 @@ export type PaymentView =
       receiptMessageId: string | null;
       paidWith: PaymentMethod;
       paidAt: string;
-      paidBy: string;
+      paidByName: string;
     };
 
 /** Body of a 409: somebody did it before. It brings the order as it is now, and who did it (T-20). */

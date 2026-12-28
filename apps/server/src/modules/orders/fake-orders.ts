@@ -65,6 +65,8 @@ const STAFF_MOVES: Record<OrderStatus, OrderStatus[]> = {
   rejected: [],
 };
 
+const ENDED: OrderStatus[] = ['delivered', 'cancelled', 'rejected'];
+
 /** The ones of the columns of `restaurants`. */
 const DEFAULTS: FakeOrderSettings = { approvalThreshold: 300_000, prepayment: 'never' };
 
@@ -238,7 +240,7 @@ export class FakeOrders extends Orders {
     const wanted = this.stored.filter(
       (order) =>
         order.restaurantId === restaurantId &&
-        (STAFF_MOVES[order.status].length > 0 ||
+        (!ENDED.includes(order.status) ||
           (this.changedAt.get(order.id) ?? order.createdAt) >= changedSince),
     );
     return Promise.resolve(wanted.map((order) => this.view(order)));
