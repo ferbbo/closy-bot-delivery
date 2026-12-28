@@ -288,7 +288,7 @@ Cada pantalla incluye sus rutas en la API y sus pruebas en navegador.
 
 **M9.3 · Conversaciones**
 
-- [ ] Conversaciones escaladas y chat: tomar, escribir y devolver
+- [x] Conversaciones escaladas y chat: tomar, escribir y devolver
 
 **Cubre** F-11, F-24. **Pruebas** T-31, T-38.
 

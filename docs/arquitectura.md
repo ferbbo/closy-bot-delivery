@@ -113,7 +113,7 @@ docs/
 
 1. **Llega el webhook.** Se valida la firma de Meta sobre el cuerpo crudo, antes de leer el mensaje.
 2. **Se guarda en `messages`,** único por id de Meta. Un reenvío no entra dos veces.
-3. **Se marca la conversación** con turno pendiente, procesable 3 segundos después del último mensaje y nunca más de 10 después del primero. Con una persona al mando el mensaje se guarda, pero no deja turno (D-50).
+3. **Se marca la conversación** con turno pendiente, procesable 3 segundos después del último mensaje y nunca más de 10 después del primero. Con una persona al mando el mensaje se guarda, pero no deja turno (D-50). En los dos casos sale la alerta `customer_message_received`.
 4. **Un worker la reserva 60 segundos.** Toma la más antigua que esté libre, con `FOR UPDATE SKIP LOCKED`, y deja de estar pendiente (D-111).
 5. **Corre el turno:** aplica guardas, transcribe y llama al agente. Sin transacción abierta. Primero va lo que no cuesta: quién atiende, topes y horario. Solo un comprobante se descarga antes.
 6. **Cierra de una vez:** carrito, pedido y respuesta al outbox en una sola transacción.
@@ -203,6 +203,7 @@ Cada conexión se vigila en sus dos tramos, porque puede morir sin avisar (D-153
 - **Una pantalla que falla** no deja en blanco las demás.
 - **Los colores, tamaños y controles comunes** están en `src/shell/styles.css`; cada pantalla trae su propio archivo.
 - **La pantalla de pedidos** vuelve a leer su lista con cada alerta de un pedido, de a una lectura por vez. Suena por cómo están los pedidos, no por la alerta (D-157).
+- **La pantalla de conversaciones** muestra las que necesitan a una persona, y suena igual (D-162). El chat abierto se lee otra vez cada 5 s, porque ninguna alerta dice que un mensaje nuestro salió (D-163).
 
 ## Límites y tiempos
 
@@ -241,6 +242,8 @@ Son valores iniciales, se nombran en un solo lugar de la configuración y se aju
 | Alertas: señal de vida para la web · darla por caída | 15 s · 40 s |
 | Pedidos terminados que siguen en la lista · repetir el sonido de una comanda | 3 h (D-155) · 4 s (D-157) |
 | Mensajes de un hilo que se leen a la vez | 50 |
+| Volver a leer el chat abierto · la lista de conversaciones | 5 s · 15 s (D-163) |
+| Enlace a un archivo del bucket | 5 min (D-97) |
 | Postgres: abrir una conexión · una consulta | 5 s · 5 s |
 | Postgres: esperar una fila o el turno para tomar trabajo | 2 s |
 | Postgres: transacción sin actividad, por un proceso caído | 10 s; luego suelta sus bloqueos |
