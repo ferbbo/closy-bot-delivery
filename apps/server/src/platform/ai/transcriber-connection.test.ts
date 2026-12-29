@@ -1,7 +1,9 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { recordingLogger } from '../../../test/support/recording-logger.js';
+import { FakeClock } from '../clock/fake-clock.js';
 import type { AppConfig } from '../config/app-config.js';
+import { CallTally } from './call-tally.js';
 import { FakeTranscriber } from './fake-ai.js';
 import { connectTranscriber } from './transcriber-connection.js';
 import { TranscriberWithBackup } from './transcriber-providers.js';
@@ -21,9 +23,13 @@ describe('connectTranscriber', () => {
     (missing) => {
       const { logger, records } = recordingLogger();
 
-      expect(connectTranscriber({ ...CONFIGURED, [missing]: undefined }, logger)).toBeInstanceOf(
-        FakeTranscriber,
-      );
+      expect(
+        connectTranscriber(
+          { ...CONFIGURED, [missing]: undefined },
+          logger,
+          new CallTally(new FakeClock('2026-12-29T00:00:00Z')),
+        ),
+      ).toBeInstanceOf(FakeTranscriber);
       expect(records).toMatchObject([{ level: 'warn' }]);
     },
   );
@@ -31,7 +37,9 @@ describe('connectTranscriber', () => {
   it('has a backup when everything is configured', () => {
     const { logger, records } = recordingLogger();
 
-    expect(connectTranscriber(CONFIGURED, logger)).toBeInstanceOf(TranscriberWithBackup);
+    expect(
+      connectTranscriber(CONFIGURED, logger, new CallTally(new FakeClock('2026-12-29T00:00:00Z'))),
+    ).toBeInstanceOf(TranscriberWithBackup);
     expect(records).toEqual([]);
   });
 });

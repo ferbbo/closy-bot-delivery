@@ -27,6 +27,8 @@ const secretVariables = (secret: z.ZodString) => ({
   BUCKET_SECRET_ACCESS_KEY: secret,
   SESSION_SECRET: secret,
   CREDENTIALS_ENCRYPTION_KEY: secret,
+  // Whoever has this address can write in the chat.
+  ALERTS_WEBHOOK_URL: httpUrl,
 });
 
 const serviceVariables = {

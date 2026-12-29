@@ -17,6 +17,23 @@ export interface RestaurantContext {
   readonly tx: Prisma.TransactionClient;
 }
 
+/** With the names of `Signal`. Null: there is too little data to tell. */
+export interface DatabaseSignals {
+  /** Seconds since the customer who has waited the longest began to wait. */
+  oldest_pending_turn: number | null;
+  /** Seconds that 95 of every 100 answers took at most, from the last message of the customer. */
+  slow_turns: number | null;
+  failed_messages: number;
+  /** From 0 to 1. */
+  database_connections: number;
+}
+
+/** How much each one grew: 0.3 is 30 % more. */
+export interface WeeklySignals {
+  tokens_per_order: number | null;
+  messages_per_order: number | null;
+}
+
 type Work<T> = (context: RestaurantContext) => Promise<T>;
 type ClaimedWork<T> = (context: RestaurantContext, id: string) => Promise<T>;
 
@@ -146,6 +163,28 @@ export class Database implements OnModuleInit, OnApplicationShutdown {
         FROM lock_next_outbox_message(${now.toISOString()}::timestamptz)`,
       work,
     );
+  }
+
+  /** What has to be watched and only Postgres knows, of all the restaurants together: numbers. */
+  async readSignals(now: Date): Promise<DatabaseSignals> {
+    const [row] = await this.client.$queryRaw<DatabaseSignals[]>`
+      SELECT oldest_pending_turn, slow_turns, failed_messages, database_connections
+      FROM current_signals(${now.toISOString()}::timestamptz)`;
+    if (!row) {
+      throw new SafeError('Postgres no devolvió las señales');
+    }
+    return row;
+  }
+
+  /** The same, for what compares the last seven days with the seven before. */
+  async readWeeklySignals(now: Date): Promise<WeeklySignals> {
+    const [row] = await this.client.$queryRaw<WeeklySignals[]>`
+      SELECT tokens_per_order, messages_per_order
+      FROM weekly_signals(${now.toISOString()}::timestamptz)`;
+    if (!row) {
+      throw new SafeError('Postgres no devolvió las señales de la semana');
+    }
+    return row;
   }
 
   private claim<T>(

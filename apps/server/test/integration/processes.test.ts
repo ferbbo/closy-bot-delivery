@@ -26,6 +26,7 @@ const PRODUCTION_SECRETS = {
   BUCKET_SECRET_ACCESS_KEY: 'bucket-key-value',
   SESSION_SECRET: 'session-secret-value',
   CREDENTIALS_ENCRYPTION_KEY: 'encryption-key-value',
+  ALERTS_WEBHOOK_URL: 'https://chat.example.com/hooks/alerts-value',
 };
 
 const PRODUCTION_SERVICES = {

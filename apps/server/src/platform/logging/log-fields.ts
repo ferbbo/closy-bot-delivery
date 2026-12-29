@@ -23,6 +23,9 @@ const FIELD_KINDS = {
   model: 'code',
   /** One of our tools: the model may invent another name, so check it first. */
   tool: 'code',
+  /** One of the signals that the system watches, and what it measured. */
+  signal: 'code',
+  value: 'number',
   port: 'number',
   attempt: 'number',
   count: 'number',
