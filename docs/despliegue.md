@@ -1,0 +1,152 @@
+# Despliegue
+
+Cómo poner el sistema en Railway, cómo publicar cada cambio, cuánto puede gastar y cómo recuperarse. Lo hace una persona: ninguna tarea programada despliega. Los pasos siguen la [documentación de Railway](https://docs.railway.com) del 29 de diciembre de 2026 y **todavía no se han corrido contra un proyecto real**: corrígelos aquí la primera vez que los uses.
+
+## Qué hay y dónde
+
+| Pieza | Dónde se define |
+| --- | --- |
+| Proyecto `closy-delivery`: `api`, `worker`, `postgres` y el bucket `files` | `.railway/railway.ts` |
+| La imagen, la misma para los dos procesos | `Dockerfile` |
+| Las variables que exige cada proceso | `.env.example` y `platform/config/app-config.ts` |
+| Los secretos | Railway, como variables compartidas de cada entorno. Nunca en el repositorio |
+
+| Entorno | Qué sigue | Cuándo se despliega |
+| --- | --- | --- |
+| `staging` | La rama `main` | Solo, cuando su CI pasa |
+| `production` | La rama `production` | Cuando una persona la mueve a un commit que ya funcionó en `staging` |
+
+Cada entorno tiene su base, su bucket, sus secretos y su número de WhatsApp. Un dato real nunca se copia a `staging`.
+
+## Antes de empezar
+
+- [ ] Plan **Pro** de Railway. Los monitores de CPU, memoria y disco lo exigen.
+- [ ] La CLI de Railway y `psql` en tu equipo.
+- [ ] El paquete que lee la configuración, **sin** guardarlo en el proyecto (D-177): `pnpm add -w -D railway@3.26.0` antes de usarla y `git checkout package.json pnpm-lock.yaml` al terminar.
+- [ ] Un chat para los avisos de operación, con un webhook entrante de Slack. El de Discord también sirve, con `/slack` al final de la dirección.
+
+## La primera vez, en cada entorno
+
+Empieza por `staging`. Repite todo para `production` cuando `staging` funcione.
+
+1. **Crea el proyecto y el entorno** en Railway, y conéctalos: `railway login` y `railway link`. El entorno se llama exactamente `staging` o `production`.
+2. **Crea la rama `production`,** solo para ese entorno: `git push origin <commit>:refs/heads/production`.
+3. **Escribe las variables compartidas** en *Project Settings → Shared Variables*, y séllalas:
+
+   | Variable | De dónde sale |
+   | --- | --- |
+   | `CLOSY_APP_PASSWORD`, `SESSION_SECRET`, `CREDENTIALS_ENCRYPTION_KEY` | `openssl rand -hex 32`, una distinta para cada una |
+   | `WHATSAPP_APP_SECRET`, `WHATSAPP_API_VERSION` | La app en Meta |
+   | `WHATSAPP_WEBHOOK_VERIFY_TOKEN` | `openssl rand -hex 32`. Es la que se escribe en Meta al dar de alta el webhook |
+   | `GROQ_API_KEY`, `OPENROUTER_API_KEY` | Cada proveedor |
+   | `AGENT_MODEL`, `AGENT_FALLBACK_MODEL`, `TRANSCRIBER_MODEL`, `INJECTION_GUARD_MODEL`, `DECIDER_MODEL` | Los de [agente-conversacional.md](agente-conversacional.md), con el nombre que les da cada proveedor |
+   | `ALERTS_WEBHOOK_URL` | El chat de los avisos |
+
+   Guarda una copia de `CREDENTIALS_ENCRYPTION_KEY` fuera de Railway: sin ella no se abren los tokens de Meta (D-68).
+4. **Revisa y aplica:** `railway config plan`, y si solo agrega lo de la primera tabla, `railway config apply`.
+5. **Dale su clave al rol de la aplicación.** El primer despliegue crea las tablas y el rol `closy_app`, pero falla al arrancar porque el rol aún no puede entrar. Es lo esperado. Con `railway connect postgres`:
+
+   ```sql
+   \password closy_app
+   ALTER ROLE closy_app LOGIN;
+   ```
+
+   La clave es la de `CLOSY_APP_PASSWORD`. Después, *Redeploy* en `api` y en `worker`.
+6. **Dale un dominio a `api`** en *Settings → Networking*. El `worker` y `postgres` no llevan dominio público.
+7. **Activa la recuperación:** `railway postgres pitr enable --service postgres`. Solo cubre desde ese momento.
+8. **Pon el límite de gasto** y los **avisos de Railway**, que están más abajo.
+9. **Comprueba** la lista de «Después de cada despliegue».
+
+El alta del restaurante en Meta la trae M10.3.
+
+## Publicar un cambio
+
+1. El pull request se fusiona en `main` y `staging` se actualiza solo.
+2. Prueba un pedido completo en `staging`, con el número de prueba de Meta. Si cambió un prompt, una herramienta o un modelo, corre antes `pnpm test:conversations:real`; si cambiaron turnos, colas o límites, `pnpm test:load`.
+3. Lleva ese mismo commit a producción, fuera de la hora pico: `git push origin <commit>:production`. Si git lo rechaza porque no es un avance directo, detente: alguien publicó otra cosa.
+4. Si cambió `.railway/railway.ts`, corre `railway config plan` y `apply` en el entorno. Railway no lee ese archivo al desplegar.
+
+En cada despliegue, antes de arrancar, Railway aplica las migraciones desde la imagen nueva. Si fallan, el despliegue se detiene y sigue la versión anterior. Los dos servicios corren ese paso y el segundo no encuentra nada que hacer. Mientras se despliega conviven la versión vieja y la nueva: por eso toda migración es compatible con el código anterior.
+
+### Después de cada despliegue
+
+- [ ] `https://<dominio>/health` responde `{"status":"ok","process":"api"}` y los dos servicios están activos.
+- [ ] El panel abre, deja entrar y dice que está conectado.
+- [ ] Un mensaje de prueba recibe respuesta.
+- [ ] Los registros no repiten ningún error.
+
+### Volver atrás
+
+En el servicio, *Deployments → ⋮ → Rollback*, en `api` y en `worker`. Vuelve la imagen y las variables, **no la base**: una migración no se deshace, y no hace falta porque es compatible con el código anterior. Mueve después la rama `production` con un commit que revierta el cambio, o el siguiente despliegue lo traerá otra vez.
+
+## Límite de gasto
+
+Está en la página [*Usage* del espacio de trabajo](https://railway.com/workspace/usage) y vale para **todo** el espacio, no por proyecto.
+
+| Límite | Qué hace | Valor inicial |
+| --- | --- | --- |
+| *Custom email alert* | Avisa por correo. No apaga nada | 40 USD |
+| *Hard limit* | **Apaga todo, también la base**, hasta subirlo o empezar otro mes | 100 USD |
+
+Los dos valores son una suposición: ajústalos con la primera factura, y deja el segundo en unas tres veces lo que gastes. Railway avisa además al 75 % y al 90 % del límite. Con el sistema apagado, Meta guarda los mensajes y los reintenta hasta por 7 días.
+
+El gasto en modelos y en mensajes va aparte: pon también un tope en Groq y en OpenRouter. Meta cobra cada mensaje del bot.
+
+## Avisos
+
+Dos caminos, para que uno cubra al otro:
+
+| Quién avisa | De qué | Por dónde |
+| --- | --- | --- |
+| El `worker` | Las señales de «Qué se vigila», en [arquitectura.md](arquitectura.md), y Postgres sin responder | `ALERTS_WEBHOOK_URL` |
+| Railway | Un despliegue que falla, un proceso caído y los recursos | *Project Settings → Webhooks* y los monitores |
+
+El `worker` no puede avisar de su propia caída: **sin los de Railway, un `worker` muerto pasa en silencio.** En *Project Settings → Webhooks* pon la dirección del chat, la de Discord esta vez sin `/slack`, y elige los eventos de despliegue fallido y proceso caído. En *Observability* agrega monitores de memoria al 80 % y de disco de `postgres` al 80 %.
+
+| Aviso | Qué mirar primero |
+| --- | --- |
+| Un cliente lleva mucho esperando turno | Si el `worker` está activo. Después, los modelos y el tope de turnos: `UPDATE system_settings SET max_concurrent_turns = …` |
+| Las respuestas tardan | El registro «Un modelo no respondió» y su proveedor |
+| Falla el modelo o el transcriptor | La página de estado de Groq y de OpenRouter, el saldo y los topes. El respaldo ya está atendiendo |
+| Mensajes que no le llegaron al cliente | El panel, que dice a quién llamar. En los registros, el código de Meta |
+| Tokens o mensajes por pedido | Qué cambió esa semana en los prompts o en los modelos |
+| Conexiones a Postgres | Cuántas réplicas hay de cada servicio |
+| Postgres no responde | El servicio `postgres`: disco, memoria y si se reinició |
+
+## Recuperación
+
+El objetivo es volver a cualquier momento de las últimas cuatro semanas. Lo da la recuperación de Railway a un punto en el tiempo, que guarda unas 4 semanas. Las copias diarias y semanales del volumen quedan como respaldo. **El bucket no tiene copias:** un archivo borrado no vuelve.
+
+### Si la base se daña o se borra algo
+
+1. **Detén `api` y `worker`** (*Deployments → ⋮ → Remove*). Meta reintenta lo que llegue mientras tanto.
+2. **Restaura en una base nueva,** a un momento justo anterior al daño. La original no se toca:
+
+   ```bash
+   railway postgres pitr restore --service postgres --new-service-name postgres-restaurada --at 2026-12-31T17:55:00Z
+   ```
+
+3. **Revisa los datos** con `railway connect postgres-restaurada`: los últimos pedidos y que `closy_app` exista.
+4. **No repitas mensajes.** La base vuelve a un momento en el que había mensajes por enviar que quizá ya salieron. Míralos, y marca como fallidos los que no deban salir otra vez:
+
+   ```sql
+   SELECT id, created_at, status FROM outbox_messages WHERE status = 'pending' ORDER BY created_at;
+   UPDATE outbox_messages SET status = 'failed', last_error = 'restored' WHERE status = 'pending';
+   ```
+
+5. **Cambia una por otra.** Renombra `postgres` a `postgres-dañada` y `postgres-restaurada` a `postgres`: `api` y `worker` la nombran así. Corre `railway config plan`: si propone borrar una base, detente. Antes de seguir, mira en las variables de `api` que `DATABASE_URL` apunte a la nueva.
+6. **Despliega** `api` y `worker`, y haz la lista de «Después de cada despliegue».
+7. **Activa otra vez la recuperación** en la base nueva: no la hereda. Conserva la dañada hasta estar seguro.
+8. **Llama a los clientes** con pedidos posteriores al momento elegido: esos pedidos y sus mensajes ya no están, y Meta no los reenvía porque los dio por entregados.
+
+### Ensayo
+
+Una recuperación que nadie ha probado no cuenta. Antes de abrir producción, y después cada tres meses, haz los pasos 2 y 3 en `staging`, anota cuánto tardó y borra la base restaurada.
+
+| Fecha | Entorno | Cuánto tardó | Quién |
+| --- | --- | --- | --- |
+| | | | |
+
+### Si se filtra un secreto
+
+Cámbialo en su origen, escríbelo en las variables compartidas y despliega de nuevo los dos servicios. `SESSION_SECRET` cierra todas las sesiones. `CREDENTIALS_ENCRYPTION_KEY` obliga a sellar otra vez el token de cada restaurante (D-68). `CLOSY_APP_PASSWORD` se cambia también en la base, con `\password closy_app`.

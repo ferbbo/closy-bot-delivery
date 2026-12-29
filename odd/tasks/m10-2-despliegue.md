@@ -20,9 +20,9 @@ La fila no nombra `F-xx` ni `T-xx`. Toca SQL, así que la integración también 
 Ruta: todas en línea, sin motivo para delegar.
 
 - [x] **T1** (S4): las cabeceras, y las pruebas en navegador que fallan si algo queda bloqueado. Commit `1912f2c`.
-- [ ] **T2** (S5): la imagen puede aplicar las migraciones.
-- [ ] **T3** (S2): las señales, medidas en el `worker`, y su aviso.
-- [ ] **T4** (S1): la configuración de Railway.
+- [x] **T2** (S5): la imagen puede aplicar las migraciones. Commits `2c94e1f` y `819b803`.
+- [x] **T3** (S2): las señales, medidas en el `worker`, y su aviso. Commits `8ba4e06` y `819b803`.
+- [x] **T4** (S1): la configuración de Railway. Commit `ea22147`.
 - [ ] **T5** (S3): la guía, los documentos y el cierre.
 
 ## Log
@@ -46,3 +46,10 @@ Ruta: todas en línea, sin motivo para delegar.
 - **L4.** La imagen de M0.1 no trae las migraciones: el comando previo al despliegue no podía funcionar. Por eso T2.
 - **L5.** T1: las 54 pruebas en navegador pasan con la CSP. Por mutación: sin estilos en línea o sin el audio del bucket fallan 10 de 38. Radix escribe un `<style>` mientras hay un diálogo abierto (D-170), por eso los estilos en línea se permiten; el código, no.
 - **L6.** RDD de `main` (`a227aca`) a `1912f2c`, riesgo alto (seguridad): riesgo y fiabilidad, aprobada y confirmada (`review-6d1849383e49aa60`). Tres observaciones, ninguna bloquea y ninguna se aplica: los estilos en línea (L5), que un bucket direccionado por IP comparta origen (solo en pruebas, D-115) y que otro navegador escriba distinto el bloqueo (solo se prueba en Chromium, D-148, y `security.test.ts` falla si deja de detectarse).
+- **L7.** T2: la imagen aplica las migraciones sobre un Postgres 16 vacío, y dos a la vez también. `scripts/check-image.sh` lo repite en la CI y arranca los dos procesos sobre esa base. Prisma avisa que no encuentra OpenSSL en la imagen: su motor lo trae adentro, y funciona.
+- **L8.** T3: Railway solo avisa por CPU, memoria, red y disco, así que las seis señales las mide el `worker` (D-175) y las manda por un webhook (D-176). Se agregó una que no estaba: Postgres sin responder, porque sin él las demás no se pueden medir.
+- **L9.** RDD de `1912f2c` a `8ba4e06` (T2 y T3), riesgo alto (guion de shell); `8ba4e06` solo da medio. Riesgo, resiliencia y fiabilidad, aprobada y confirmada (`review-8a22b1e0318f26f5`). Diez observaciones, ninguna bloquea:
+  - Corregidas en `819b803`, con pruebas que fallaban antes: el apagado esperaba todos los avisos, una comparación por semanas fallida se tomaba por Postgres caído, su aviso se repetía a la hora, las lecturas no tenían límite de tiempo, el control de la imagen pasaba sin migraciones, el texto de los mensajes fallidos y una prueba que no demostraba su título.
+  - No aplica: que `prisma` llegue a la imagen. Ya llegaba, porque su cliente lo pide.
+  - El bucle de señales, sin prueba propia: lo recorre la prueba de carga (L11).
+- **L10.** T4: `.railway/railway.ts` se evaluó con el paquete `railway` 3.26.0 fuera del repositorio, para los dos entornos: sin errores del grafo ni de tipos. No se ha comparado con un proyecto real: `railway config plan` necesita una cuenta.

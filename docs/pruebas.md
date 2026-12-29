@@ -16,7 +16,7 @@ Meta, el modelo, el transcriptor, el decisor y el bucket tienen una versión fal
 
 | Para probar… | Usa |
 | --- | --- |
-| Código que llama a un servicio externo | `FakeLanguageModel`, `FakeTranscriber`, `FakeDecider`, `FakeInjectionGuard`, `FakeWhatsAppClient` o `FakeBucket`, junto a cada interfaz. `answerNext` y `failNext` preparan lo que sigue; `requests` guarda lo recibido |
+| Código que llama a un servicio externo | `FakeLanguageModel`, `FakeTranscriber`, `FakeDecider`, `FakeInjectionGuard`, `FakeWhatsAppClient`, `FakeBucket` o `FakeOpsChannel`, junto a cada interfaz. `answerNext` y `failNext` preparan lo que sigue; `requests` guarda lo recibido |
 | El cliente real de Meta | `FakeGraphApi`, un servidor local con los mismos fallos, en `test/support/meta/` |
 | El webhook | `inboundMessage`, `deliveryStatus` y `signWebhook`, en la misma carpeta |
 | Lo que depende de la hora | `FakeClock` |
@@ -25,7 +25,7 @@ Meta, el modelo, el transcriptor, el decisor y el bucket tienen una versión fal
 | El recorrido completo, del webhook a lo que se le pide a Meta | `Stage` y `Customer`, en `test/conversations/support/` |
 | Las alertas al panel | `FakePanelAlerts`, que guarda lo publicado; `FakeLiveAlerts`, lo que llega a la web |
 | Las rutas de una pantalla del panel | `startPanelApp`, en `test/support/panel/`: HTTP real con `FakePanelAccess`, que agrega encargados con `add` |
-| Una pantalla en el navegador | `test` y `signIn`, en `apps/panel/e2e/support/panel-test.ts`. Cada prueba recibe un `restaurant` nuevo, un encargado en `staff` y la `api`, que se puede apagar y volver a encender; `db` prepara los datos, con las funciones de `test/integration/support/fixtures.ts`. Un servicio con `@Inject` en su constructor no se puede importar ahí: Playwright no entiende ese decorador. La `api` usa el bucket falso, vacío: una imagen se simula con `page.route` |
+| Una pantalla en el navegador | `test` y `signIn`, en `apps/panel/e2e/support/panel-test.ts`. Cada prueba recibe un `restaurant` nuevo, un encargado en `staff` y la `api`, que se puede apagar y volver a encender; `db` prepara los datos, con las funciones de `test/integration/support/fixtures.ts`. Un servicio con `@Inject` en su constructor no se puede importar ahí: Playwright no entiende ese decorador. La `api` usa el bucket falso, vacío: una imagen se simula con `page.route`. Toda prueba falla si la CSP bloqueó algo; una que lo busca a propósito vacía `blocked` |
 | Lo que el panel lee de las conversaciones | `FakeConversations`, sobre una `FakeEscalation`. En Postgres, `storeMessage`, en `test/integration/escalation/thread-fixtures.ts`, guarda un mensaje con su fila del outbox |
 | Que una implementación cumple su contrato | La función `describe…Contract` de su servicio, en `test/support/contracts/` |
 | Los registros | `recordingLogger`, o un `LogWriter` con `write`, que recibe cada línea |
