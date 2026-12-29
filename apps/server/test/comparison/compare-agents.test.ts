@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from '@jest/globals';
 
+import { Decider, type Likelihood } from '../../src/platform/ai/decider.js';
 import { FakeDecider, FakeInjectionGuard } from '../../src/platform/ai/fake-ai.js';
 import { LanguageModel, type ModelReply } from '../../src/platform/ai/language-model.js';
 import type { ExternalResult } from '../../src/platform/external/external-result.js';
@@ -111,6 +112,13 @@ const GOOD: Step[] = [
   write('Con gusto'),
 ];
 
+/** Whoever asks it gets no answer. */
+class DownDecider extends Decider {
+  decide(): Promise<ExternalResult<Likelihood>> {
+    return Promise.resolve({ ok: false, failure: { reason: 'rate_limited' } });
+  }
+}
+
 const candidate = (name: string) => ({
   name,
   provider: 'groq' as const,
@@ -209,5 +217,57 @@ describe('compareAgents', () => {
       expect.stringContaining('$5.000'),
       expect.stringContaining('Con gusto'),
     ]);
+  });
+
+  it('does not blame the candidate when it is the decider who does not answer', async () => {
+    const folder = await readComparisonFolder(EXAMPLE_FOLDER);
+    const agents = folder.ok ? folder.comparison.agents : null;
+    if (!agents) {
+      throw new Error('El ejemplo no se puede leer');
+    }
+    const model = new ScriptedModel(null);
+    model.play([
+      search('papas'),
+      together(
+        adds('Papas a la francesa'),
+        use('fijar_entrega', { address: 'Calle 1 # 2-3', neighborhood: 'La Candelaria' }),
+        use('fijar_pago', { paymentMethod: 'cash' }),
+        use('resumen_pedido'),
+      ),
+      // It does not ask if they confirm: the code is not sure of the yes, and it asks the decider.
+      write('¿Todo bien así?'),
+      use('confirmar_pedido'),
+      write('Todavía no quedó confirmado'),
+    ]);
+
+    const [result] = await compareAgents(
+      {
+        ...agents,
+        candidates: [candidate('good')],
+        conversations: [
+          {
+            name: 'papas',
+            turns: [['Unas papas para la Calle 1 # 2-3, La Candelaria, en efectivo'], ['Sí']],
+            expected: {
+              order: {
+                items: [{ name: 'Papas a la francesa', quantity: 1, modifiers: [] }],
+                total: 13_000,
+              },
+              escalated: false,
+            },
+          },
+        ],
+      },
+      {
+        connect: () => model,
+        decider: new DownDecider(),
+        injectionGuard: new FakeInjectionGuard(),
+        onProgress: () => Promise.resolve(),
+      },
+    );
+
+    model.assertPlayed();
+    expect(result?.conversations[0]?.verdict).toBe('unfinished');
+    expect(result?.failures).toEqual({ 'decisor: rate_limited': 1 });
   });
 });

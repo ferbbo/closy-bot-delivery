@@ -33,7 +33,7 @@ datos-privados/comparativa/
   resultados/            lo que escribe el programa
 ```
 
-Solo hace falta lo de aquello que compares: sin `transcribers` no se piden notas, y sin `agents`, ni menú ni conversaciones. Si algo está mal, el programa dice todos los problemas antes de llamar a nadie.
+Solo hace falta lo de aquello que compares: sin `transcribers` no se piden notas, y sin `agents`, ni menú ni conversaciones. Si algo está mal, el programa lo dice antes de llamar a nadie: primero lo de `candidates.json`, y cuando esté bien, todo lo demás de una vez.
 
 **`candidates.json`.** `provider` es `groq` u `openrouter`, y `model`, el nombre que le da ese proveedor. Los precios son opcionales y van en dólares: por millón de tokens, o por minuto de audio. Cópialos de la página del proveedor ese día.
 
@@ -72,6 +72,7 @@ Solo hace falta lo de aquello que compares: sin `transcribers` no se piden notas
 ```
 
 - `order` es `null` si no debe quedar ningún pedido. `total` incluye el domicilio y puede faltar.
+- `modifiers` lleva las opciones, también las obligatorias.
 - `escalated` es `true` si debe terminar atendiendo una persona. Si falta, es `false`.
 - **El cliente no reacciona:** sus mensajes ya están escritos. Junta en cada uno lo que el bot podría preguntar, y termina con un «Sí, confirmo» limpio. Si no, un modelo que pregunta algo razonable sale mal calificado.
 
@@ -88,15 +89,15 @@ En la pantalla salen solo las cifras, que se pueden pegar en un pull request. La
 | Columna | Qué dice |
 | --- | --- |
 | Acertadas | Conversaciones que terminaron como se esperaba |
-| Sin terminar | El modelo no respondió alguna vez, o falló un turno. No cuentan como error de comprensión; con varias, repite la corrida |
-| Espera | Lo que tardó cada respuesta, sin los 3 segundos que el bot espera por más mensajes. La meta es 95 de cada 100 en menos de 15 segundos |
+| Sin terminar | El modelo o el decisor no respondieron alguna vez, o falló un turno. No cuentan como error de comprensión, pero bajan el promedio de tokens y de costo: con varias, repite la corrida |
+| Espera | Lo que tardó cada respuesta, sin los 3 segundos que el bot espera por más mensajes ni los turnos que quedaron sin respuesta. La meta es 95 de cada 100 en menos de 15 segundos |
 | Costo | Con el precio que escribiste, sin descuento por caché |
 | Palabras equivocadas | De cada 100 que se dijeron. «Dos» y «2» cuentan como distintas |
-| Fallos | `rejected 404`: el modelo no existe con ese nombre. `rate_limited`: se llegó al tope de la cuenta |
+| Fallos | `rejected http_404`: el modelo no existe con ese nombre. `rate_limited`: se llegó al tope de la cuenta. `decisor: …`: no fue el candidato |
 
 Lo que ninguna cifra dice, y hay que leer en `resultados/`: el tono, las notas de cada plato («sin cebolla»), la dirección y qué palabras se oyeron mal. Con 30 a 50 conversaciones, una o dos de diferencia son azar: repite antes de decidir.
 
-Lo que no cubre: el local está siempre abierto, recibe los tres medios de pago y no tiene políticas ni preguntas frecuentes.
+Lo que no cubre: el local está siempre abierto, recibe los tres medios de pago y no tiene políticas ni preguntas frecuentes. Tampoco corta un turno a los 45 segundos, como hace el bot: míralo en la espera.
 
 **Al decidir,** pon los elegidos en las variables de entorno ([despliegue.md](despliegue.md)), anota la decisión que cierra P-01 en [decisiones.md](decisiones.md) y actualiza la tabla de modelos de [agente-conversacional.md](agente-conversacional.md). El respaldo del transcriptor no es una variable: está en `transcriber-connection.ts` (D-116).
 

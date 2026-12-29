@@ -90,7 +90,7 @@ const voiceNotesSchema = z.strictObject({
   voiceNotes: z
     .array(
       z.strictObject({
-        file: z.string().regex(/^[\p{L}\p{N}_-][\p{L}\p{N}._-]*\.ogg$/u, {
+        file: z.string().regex(/^[\p{L}\p{N}_-][\p{L}\p{N}._ ()-]*\.ogg$/u, {
           error: 'debe ser el nombre de un archivo .ogg de la carpeta voice-notes',
         }),
         /** What is really heard, written by a person. */
@@ -99,7 +99,10 @@ const voiceNotesSchema = z.strictObject({
         }),
       }),
     )
-    .min(1),
+    .min(1)
+    .superRefine((notes, context) => {
+      rejectRepeated(notes, 'file', context);
+    }),
 });
 
 export type AgentCandidate = z.output<typeof agentCandidateSchema>;
@@ -177,14 +180,14 @@ class FolderReader {
   async conversations(): Promise<{ menu?: CatalogFile; conversations: TestConversation[] }> {
     const menu = await this.read('menu.json', parseCatalogFile);
     const found = await readdir(join(this.folder, 'conversations')).catch((): string[] => []);
-    const files = found.filter((name) => name.endsWith('.json')).toSorted();
+    const files = found.filter((name) => /\.json$/i.test(name)).toSorted();
     const conversations: TestConversation[] = [];
     for (const file of files) {
       const path = `conversations/${file}`;
       const read = await this.read(path, (content) => parseJsonFile(content, conversationSchema));
       if (read) {
         const { messages: turns, expected } = read;
-        conversations.push({ name: file.replace(/\.json$/, ''), turns, expected });
+        conversations.push({ name: file.replace(/\.json$/i, ''), turns, expected });
         const missing = menu && expected.order ? notInMenu(menu, expected.order) : [];
         this.problems.push(...missing.map((problem) => `${path}: ${problem}`));
       }
@@ -241,16 +244,35 @@ function notInMenu({ products }: CatalogFile, { items }: ExpectedOrder): string[
     const offered = dishes.flatMap(({ modifierGroups }) =>
       modifierGroups.flatMap((group) => group.modifiers),
     );
-    return modifiers
-      .filter((modifier) => !offered.some(isNamed(modifier)))
-      .map((modifier) => `«${name}» no tiene «${modifier}»`);
+    const unknown = modifiers.filter((modifier) => !offered.some(isNamed(modifier)));
+    if (unknown.length > 0) {
+      return unknown.map((modifier) => `«${name}» no tiene «${modifier}»`);
+    }
+    // Two categories may have a dish with that name: it is enough to be able to order one.
+    const missing = dishes.map(({ modifierGroups }) =>
+      modifierGroups.filter(
+        (group) =>
+          group.modifiers.filter((row) => modifiers.some((modifier) => isNamed(modifier)(row)))
+            .length < group.minChoices,
+      ),
+    );
+    const [first = []] = missing.some((groups) => groups.length === 0) ? [] : missing;
+    return first.map((group) => `«${name}» pide elegir «${group.name}»`);
+  });
+}
+
+function rejectRepeated<Field extends string>(
+  rows: Record<Field, unknown>[],
+  field: Field,
+  context: z.RefinementCtx,
+): void {
+  rows.forEach((row, index) => {
+    if (rows.findIndex((other) => other[field] === row[field]) < index) {
+      context.addIssue({ code: 'custom', path: [index, field], message: 'está repetido' });
+    }
   });
 }
 
 function rejectRepeatedNames(rows: { name: string }[], context: z.RefinementCtx): void {
-  rows.forEach(({ name }, index) => {
-    if (rows.findIndex((other) => other.name === name) < index) {
-      context.addIssue({ code: 'custom', path: [index, 'name'], message: 'está repetido' });
-    }
-  });
+  rejectRepeated(rows, 'name', context);
 }

@@ -125,14 +125,19 @@ describe('readComparisonFolder', () => {
         order: { items: [{ name: 'papas a la francesa', quantity: 1, modifiers: ['Tocineta'] }] },
       },
     });
-    await write('conversations/c.json', { messages: [], expected: { order: null } });
+    await write('conversations/c.JSON', { messages: [], expected: { order: null } });
+    await write('conversations/d.json', {
+      messages: ['Hola'],
+      expected: { order: { items: [{ name: 'Hamburguesa clásica', quantity: 1 }] } },
+    });
 
     const found = await problems();
 
-    expect(found).toHaveLength(3);
+    expect(found).toHaveLength(4);
     expect(found[0]).toContain('conversations/a.json: el menú no tiene «Pizza»');
     expect(found[1]).toContain('conversations/b.json: «papas a la francesa» no tiene «Tocineta»');
-    expect(found[2]).toContain('conversations/c.json: messages');
+    expect(found[2]).toContain('conversations/c.JSON: messages');
+    expect(found[3]).toContain('conversations/d.json: «Hamburguesa clásica» pide elegir «Término»');
   });
 
   it.each([
@@ -151,7 +156,7 @@ describe('readComparisonFolder', () => {
   it('only opens files of its folder, and wants to know what each audio says', async () => {
     await withVoiceNotes([
       { file: '../a.ogg', text: 'Hola' },
-      { file: 'b.ogg', text: '¿…?' },
+      { file: 'WhatsApp Ptt 2026-12-29 at 10.11.12.ogg', text: '¿…?' },
     ]);
 
     const found = await problems();
@@ -160,5 +165,14 @@ describe('readComparisonFolder', () => {
       'voiceNotes[0].file',
       'voiceNotes[1].text',
     ]);
+  });
+
+  it('refuses the same audio twice, that would count double', async () => {
+    await withVoiceNotes([
+      { file: 'a.ogg', text: 'Hola' },
+      { file: 'a.ogg', text: 'Hola' },
+    ]);
+
+    expect(await problems()).toEqual([expect.stringContaining('voiceNotes[1].file')]);
   });
 });

@@ -23,7 +23,7 @@ it(
   async () => {
     const config = realModelsConfig();
     const clock = new SystemClock();
-    // Its warnings are already counted as failures of each candidate.
+    // What matters of its warnings is in the failures of each candidate.
     const { logger } = recordingLogger();
     const { decider, injectionGuard } = connectModels(config, logger, new CallTally(clock));
     const print = (text: string) => process.stdout.write(`${text}\n`);

@@ -2,7 +2,7 @@ import { CatalogLoader } from '../../src/modules/catalog/catalog-loader.js';
 import type { CatalogFile } from '../../src/modules/catalog/catalog-file.js';
 import { PostgresCatalog } from '../../src/modules/catalog/postgres-catalog.js';
 import { normalize } from '../../src/modules/catalog/words.js';
-import type { Decider } from '../../src/platform/ai/decider.js';
+import { Decider, type DecisionRequest, type Likelihood } from '../../src/platform/ai/decider.js';
 import type { InjectionGuard } from '../../src/platform/ai/injection-guard.js';
 import {
   LanguageModel,
@@ -28,7 +28,10 @@ import type {
 export type Verdict =
   | 'right'
   | 'wrong'
-  /** The model did not answer once, or a turn failed: it says nothing about what it understands. */
+  /**
+   * The model or the decider did not answer once, or a turn failed: it says nothing about what the
+   * model understands.
+   */
   | 'unfinished';
 
 export interface PlacedOrder {
@@ -56,7 +59,7 @@ export interface AgentResult {
   calls: number;
   inputTokens: number;
   outputTokens: number;
-  /** How many calls failed, for each reason. */
+  /** How many calls failed, for each reason. The ones of the decider say so. */
   failures: Record<string, number>;
 }
 
@@ -79,7 +82,12 @@ export async function compareAgents(
 ): Promise<AgentResult[]> {
   const results: AgentResult[] = [];
   for (const candidate of candidates) {
-    const model = new MeasuredModel(connect(candidate));
+    const usage = new Usage();
+    const services = {
+      model: new MeasuredModel(connect(candidate), usage),
+      decider: new WatchedDecider(decider, usage),
+      injectionGuard,
+    };
     const result: AgentResult = {
       candidate,
       conversations: [],
@@ -87,22 +95,22 @@ export async function compareAgents(
       ...{ calls: 0, inputTokens: 0, outputTokens: 0, failures: {} },
     };
     for (const conversation of conversations) {
-      const failedBefore = model.failed;
-      const attended = await attend(conversation, menu, { model, decider, injectionGuard });
+      const failedBefore = usage.failed;
+      const attended = await attend(conversation, menu, services);
       result.waitsMs.push(...attended.waitsMs);
       result.conversations.push({
         name: conversation.name,
         expected: conversation.expected,
         ...attended.end,
         verdict:
-          attended.someTurnFailed || model.failed > failedBefore
+          attended.someTurnFailed || usage.failed > failedBefore
             ? 'unfinished'
             : isExpected(conversation.expected, attended.end)
               ? 'right'
               : 'wrong',
       });
     }
-    const { calls, inputTokens, outputTokens, failures } = model;
+    const { calls, inputTokens, outputTokens, failures } = usage;
     results.push({ ...result, calls, inputTokens, outputTokens, failures });
     await onProgress(results);
   }
@@ -223,27 +231,54 @@ export function reasonOf(failure: ExternalFailure): string {
   return failure.reason === 'rejected' ? `rejected ${failure.code}` : failure.reason;
 }
 
-class MeasuredModel extends LanguageModel {
+/** What was asked of the services for one candidate, and what they did not answer. */
+class Usage {
   calls = 0;
-  failed = 0;
   inputTokens = 0;
   outputTokens = 0;
+  failed = 0;
   readonly failures: Record<string, number> = {};
 
-  constructor(private readonly model: LanguageModel) {
+  fail(reason: string): void {
+    this.failed += 1;
+    this.failures[reason] = (this.failures[reason] ?? 0) + 1;
+  }
+}
+
+class MeasuredModel extends LanguageModel {
+  constructor(
+    private readonly model: LanguageModel,
+    private readonly usage: Usage,
+  ) {
     super();
   }
 
   async reply(request: ModelRequest): Promise<ExternalResult<ModelReply>> {
-    this.calls += 1;
+    this.usage.calls += 1;
     const result = await this.model.reply(request);
     if (result.ok) {
-      this.inputTokens += result.value.usage.inputTokens;
-      this.outputTokens += result.value.usage.outputTokens;
+      this.usage.inputTokens += result.value.usage.inputTokens;
+      this.usage.outputTokens += result.value.usage.outputTokens;
     } else {
-      const reason = reasonOf(result.failure);
-      this.failed += 1;
-      this.failures[reason] = (this.failures[reason] ?? 0) + 1;
+      this.usage.fail(reasonOf(result.failure));
+    }
+    return result;
+  }
+}
+
+/** Without its answer an order may stay unconfirmed, and the candidate has no part in that. */
+class WatchedDecider extends Decider {
+  constructor(
+    private readonly decider: Decider,
+    private readonly usage: Usage,
+  ) {
+    super();
+  }
+
+  async decide(request: DecisionRequest): Promise<ExternalResult<Likelihood>> {
+    const result = await this.decider.decide(request);
+    if (!result.ok) {
+      this.usage.fail(`decisor: ${reasonOf(result.failure)}`);
     }
     return result;
   }
