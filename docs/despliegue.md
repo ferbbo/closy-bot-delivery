@@ -161,7 +161,7 @@ Los ejemplos son de la primera vez: la base en uso es `postgres` y la nueva, `po
 
 ### Ensayo
 
-Una recuperación que nadie ha probado no cuenta. Antes de abrir producción, y después cada tres meses, haz los pasos 2 a 4 en `staging`, sin detener nada, y anota cuánto tardó. Corre el SQL y borra solo en la base que acabas de restaurar, nunca en la de `inUse`, y hazlo antes del siguiente `apply`.
+Una recuperación que nadie ha probado no cuenta. Antes de abrir producción, y después cada tres meses, haz los pasos 2 a 4 en `staging`, sin detener nada, y anota cuánto tardó. El SQL del paso 4 va solo en la base que acabas de restaurar. Al terminar, y antes del siguiente `apply`, borra en Railway el servicio de esa base, nunca el de `inUse`.
 
 | Fecha | Entorno | Cuánto tardó | Quién |
 | --- | --- | --- | --- |

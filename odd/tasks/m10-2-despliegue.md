@@ -23,7 +23,7 @@ Ruta: todas en línea, sin motivo para delegar.
 - [x] **T2** (S5): la imagen puede aplicar las migraciones. Commits `2c94e1f` y `819b803`.
 - [x] **T3** (S2): las señales, medidas en el `worker`, y su aviso. Commits `8ba4e06` y `819b803`.
 - [x] **T4** (S1): la configuración de Railway. Commit `ea22147`.
-- [x] **T5** (S3): la guía, los documentos y el cierre. Commit `7ac5afe` y el que corrige la recuperación.
+- [x] **T5** (S3): la guía, los documentos y el cierre. Commits `7ac5afe`, `334bc05` y `01e56ff`.
 
 ## Log
 
@@ -60,3 +60,7 @@ Ruta: todas en línea, sin motivo para delegar.
   - La guía: copia de los secretos, qué se puede comprobar antes del alta en Meta, qué hacer si falla el paso previo y las 120 horas para volver atrás.
   - El control de la imagen sigue el orden de la guía: migrar y después dar la clave al rol.
   - Se deja, anotado en D-175: una falsa alarma de latencia si una persona devuelve sin escribir varias conversaciones viejas.
+- **L14.** RDD de `7ac5afe` a `334bc05`, riesgo alto (guion de shell): resiliencia, legibilidad y fiabilidad, aprobada y confirmada (`review-0b6ef9e8cdebb194`). Cuatro observaciones, corregidas en `01e56ff`: los nombres fijos de las bases no servían la segunda vez, un comentario confuso, un commit sin citar y la dirección de la base sin prueba. El verificador repasó sus fallas: las siete corregidas, y señaló el mismo problema de los nombres.
+- **L15.** RDD de `334bc05` a `01e56ff`, riesgo medio: legibilidad y fiabilidad, aprobada y confirmada (`review-5cc6f31ad46d908b`). Cuatro observaciones: la frase ambigua del ensayo, dicha dos veces, se aclara en el cierre; que la prueba lee el texto y no la configuración evaluada se deja, porque el paquete no es dependencia (D-177). Después solo cambian documentos.
+- **L16.** Lint, tipos y compilación en verde. 1257 pruebas unitarias, 947 de integración, 51 conversaciones, 54 en navegador, la prueba de carga y el control de la imagen.
+- **L17.** Riesgo: punto 5 (imagen, dependencia de producción y despliegue) y punto 1 (migración, que solo agrega índices y funciones). `ALERTS_WEBHOOK_URL` es una variable nueva y obligatoria en producción. Cierre del carril A, 2026-12-29 00:40 UTC.
