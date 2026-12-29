@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { type JsonFileResult, parseJsonFile, readableText } from '../../platform/text/json-file.js';
 import { normalize } from './words.js';
 
 const PESOS_RULE =
@@ -12,19 +13,7 @@ const pesos = z
     error: PESOS_RULE,
   });
 
-/** Control characters, halves of an emoji and the mark that replaces a letter that was lost. */
-const UNREADABLE = /[\p{Cc}\p{Cs}\uFFFD]/u;
-
-const text = (maxLength: number) =>
-  z
-    .string()
-    .trim()
-    .max(maxLength)
-    .refine((value) => !UNREADABLE.test(value), {
-      error: 'tiene signos ilegibles o saltos de línea',
-    });
-
-const name = text(100).refine((value) => normalize(value) !== '', {
+const name = readableText(100).refine((value) => normalize(value) !== '', {
   error: 'debe tener letras o números',
 });
 
@@ -57,7 +46,7 @@ const modifierGroupSchema = z
 const productSchema = z
   .strictObject({
     name,
-    description: text(500).default(''),
+    description: readableText(500).default(''),
     category: name,
     price: pesos,
     modifierGroups: z.array(modifierGroupSchema).default([]),
@@ -86,55 +75,14 @@ const catalogFileSchema = z
 
 export type CatalogFile = z.infer<typeof catalogFileSchema>;
 
-export type CatalogFileResult = { ok: true; file: CatalogFile } | { ok: false; problems: string[] };
-
 /** Two rows with the same key are the same one, even if their accents or capitals are different. */
 export const nameKey = ({ name }: { name: string }) => normalize(name);
 export const productKey = ({ category, name }: { category: string; name: string }) =>
   `${normalize(category)}/${normalize(name)}`;
 
 /** Every problem, with its place in the file: whoever fixes it does not have to run it many times. */
-export function parseCatalogFile(content: Uint8Array): CatalogFileResult {
-  let text: string;
-  try {
-    // It also drops the invisible mark that some Windows editors write at the start.
-    text = new TextDecoder('utf-8', { fatal: true }).decode(content);
-  } catch {
-    return { ok: false, problems: ['El archivo no está en UTF-8: guárdalo con esa codificación'] };
-  }
-  let json: unknown;
-  try {
-    json = JSON.parse(text, keepWrittenDecimals);
-  } catch {
-    return { ok: false, problems: ['El archivo no es un JSON válido'] };
-  }
-  const result = catalogFileSchema.safeParse(json, { error: z.locales.es().localeError });
-  if (result.success) {
-    return { ok: true, file: result.data };
-  }
-  return {
-    ok: false,
-    problems: result.error.issues.map(({ path, message }) => `${placeOf(path)}: ${message}`),
-  };
-}
-
-/**
- * JSON reads `22.000` as 22 and `500.000` as 500, and whoever writes a menu in pesos may well write
- * it like that. No number of the file has decimals, so those stay as text and the schema rejects
- * them in their place.
- */
-function keepWrittenDecimals(_key: string, value: unknown, context?: { source?: string }): unknown {
-  const written = context?.source;
-  return typeof value === 'number' && written !== undefined && !/^-?\d+$/.test(written)
-    ? written
-    : value;
-}
-
-function placeOf(path: PropertyKey[]): string {
-  const place = path
-    .map((step) => (typeof step === 'number' ? `[${step.toString()}]` : `.${String(step)}`))
-    .join('');
-  return place.replace(/^\./, '') || 'archivo';
+export function parseCatalogFile(content: Uint8Array): JsonFileResult<CatalogFile> {
+  return parseJsonFile(content, catalogFileSchema);
 }
 
 function rejectRepeated<Row>(
