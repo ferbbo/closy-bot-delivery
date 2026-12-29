@@ -105,7 +105,7 @@ apps/
         storage/           `Bucket`: comprobantes y audios, cada restaurante en su carpeta
         signals/           lo que se vigila, y `OpsChannel`: por dónde se entera quien opera el sistema
     prisma/                esquema y migraciones
-    test/                  integración, conversaciones y carga
+    test/                  integración, conversaciones, carga y comparativa de modelos
   panel/                   aplicación web estática: el armazón y una carpeta por pantalla
 docs/
 ```

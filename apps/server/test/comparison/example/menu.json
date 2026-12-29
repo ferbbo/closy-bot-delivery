@@ -1,0 +1,40 @@
+{
+  "restaurant": "Hamburguesas La Prueba",
+  "products": [
+    {
+      "name": "Hamburguesa clásica",
+      "description": "Carne de res, queso, lechuga y tomate",
+      "category": "Hamburguesas",
+      "price": 22000,
+      "modifierGroups": [
+        {
+          "name": "Término",
+          "minChoices": 1,
+          "maxChoices": 1,
+          "modifiers": [{ "name": "Término medio" }, { "name": "Bien asada" }]
+        },
+        {
+          "name": "Adiciones",
+          "maxChoices": 3,
+          "modifiers": [{ "name": "Tocineta", "additionalPrice": 4000 }]
+        }
+      ]
+    },
+    {
+      "name": "Papas a la francesa",
+      "description": "Porción personal",
+      "category": "Acompañamientos",
+      "price": 8000
+    },
+    {
+      "name": "Limonada de coco",
+      "description": "Vaso de 400 ml",
+      "category": "Bebidas",
+      "price": 9000
+    }
+  ],
+  "zones": [
+    { "name": "Centro", "neighborhoods": ["La Candelaria", "Las Nieves"], "fee": 5000 },
+    { "name": "Chapinero", "neighborhoods": ["Marly"], "fee": 8000 }
+  ]
+}

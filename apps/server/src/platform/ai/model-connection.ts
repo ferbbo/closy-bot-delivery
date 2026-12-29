@@ -28,6 +28,12 @@ const DECISIONS_URL = 'https://openrouter.ai/api/v1/decisions';
  */
 const ROUTING = { provider: { ignore: ['groq'], data_collection: 'deny' } };
 
+/** Where each provider answers as the agent. The comparison of models asks them in the same way. */
+export const AGENT_PROVIDERS = {
+  groq: { url: GROQ_URL },
+  openrouter: { url: OPENROUTER_URL, extra: ROUTING },
+} satisfies Record<string, Pick<HttpLanguageModelOptions, 'url' | 'extra'>>;
+
 /** The models of the agent, or fake ones if a setting is missing. Not in production (D-30). */
 export function connectModels(
   config: AppConfig,
@@ -62,15 +68,14 @@ export function connectModels(
       model: new LanguageModelWithBackup(
         {
           provider: 'groq',
-          model: counted({ url: GROQ_URL, apiKey: GROQ_API_KEY, model: AGENT_MODEL }),
+          model: counted({ ...AGENT_PROVIDERS.groq, apiKey: GROQ_API_KEY, model: AGENT_MODEL }),
         },
         {
           provider: 'openrouter',
           model: counted({
-            url: OPENROUTER_URL,
+            ...AGENT_PROVIDERS.openrouter,
             apiKey: OPENROUTER_API_KEY,
             model: AGENT_FALLBACK_MODEL,
-            extra: ROUTING,
           }),
         },
         { clock, logger },

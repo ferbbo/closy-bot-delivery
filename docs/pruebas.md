@@ -105,4 +105,4 @@ Viven en `apps/server/test/conversations/` y corren en la CI. Cada mensaje entra
 
 Un cambio de prompt, herramienta o modelo corre la serie completa con el modelo real, y el resultado va en el pull request.
 
-Las conversaciones reales para la prueba comparativa contienen datos personales. Nunca se suben al repositorio; `/datos-privados/` está ignorado para eso.
+Para elegir entre modelos está `pnpm models:compare`, con [su guía](comparativa-de-modelos.md). Las conversaciones reales para esa prueba contienen datos personales. Nunca se suben al repositorio; `/datos-privados/` está ignorado para eso.

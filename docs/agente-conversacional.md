@@ -100,7 +100,7 @@ También son casos de prueba.
 
 ## Modelos
 
-Ninguno se aloja en infraestructura propia. Cada función va detrás de una interfaz, de modo que cambiar de proveedor no toque herramientas ni orquestador. Son la recomendación del 26 de diciembre de 2026 y se confirman en la prueba comparativa (P-01).
+Ninguno se aloja en infraestructura propia. Cada función va detrás de una interfaz, de modo que cambiar de proveedor no toque herramientas ni orquestador. Son la recomendación del 26 de diciembre de 2026 y se confirman en la [prueba comparativa](comparativa-de-modelos.md) (P-01).
 
 | Función | Interfaz | Recomendado | Por dónde | Respaldo |
 | --- | --- | --- | --- | --- |

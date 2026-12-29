@@ -2,7 +2,7 @@
 
 Bot de WhatsApp con IA que toma pedidos a domicilio para un restaurante, más el panel web donde los encargados los atienden. Este archivo vale para cualquier agente de código.
 
-**Estado del repositorio:** espacio de trabajo, arranques `api` y `worker`, configuración validada, CI, base de datos con separación entre restaurantes, reloj, registros y las interfaces de los servicios externos con sus versiones falsas. Los módulos `webhook`, `catalog`, `kitchen` y `outbox` están implementados, con su contrato y su versión falsa (`docs/contratos/lote-1.md`): el `worker` ya envía lo que haya en el outbox. También `escalation`, `cart` y `orders`, con el pago aparte (`docs/contratos/lote-2.md`). El turno y el agente también (`docs/contratos/lote-3.md`): el `worker` responde con el agente real, y el flujo está probado del webhook a la comanda con modelos simulados. La serie de conversaciones todavía no ha corrido con los reales. El panel, el lote 4, está completo (`docs/contratos/lote-4.md`): acceso, alertas en vivo, pedidos, conversaciones, cobros y agotados, con pruebas en navegador. Del lote 5, preparar la salida, están la prueba de carga, lo necesario para desplegar en Railway (`docs/despliegue.md`) y el alta de un restaurante en Meta (`docs/alta-en-meta.md`), que nadie ha corrido todavía contra los servicios reales; falta la comparativa de modelos. El siguiente paso es la primera funcionalidad disponible de `docs/plan.md`. Actualiza esta línea cuando deje de ser cierta.
+**Estado del repositorio:** espacio de trabajo, arranques `api` y `worker`, configuración validada, CI, base de datos con separación entre restaurantes, reloj, registros y las interfaces de los servicios externos con sus versiones falsas. Los módulos `webhook`, `catalog`, `kitchen` y `outbox` están implementados, con su contrato y su versión falsa (`docs/contratos/lote-1.md`): el `worker` ya envía lo que haya en el outbox. También `escalation`, `cart` y `orders`, con el pago aparte (`docs/contratos/lote-2.md`). El turno y el agente también (`docs/contratos/lote-3.md`): el `worker` responde con el agente real, y el flujo está probado del webhook a la comanda con modelos simulados. La serie de conversaciones todavía no ha corrido con los reales. El panel, el lote 4, está completo (`docs/contratos/lote-4.md`): acceso, alertas en vivo, pedidos, conversaciones, cobros y agotados, con pruebas en navegador. El lote 5, preparar la salida, también: la prueba de carga, lo necesario para desplegar en Railway (`docs/despliegue.md`), el alta de un restaurante en Meta (`docs/alta-en-meta.md`) y el programa que compara modelos (`docs/comparativa-de-modelos.md`). Nadie los ha corrido todavía contra los servicios reales. No quedan funcionalidades de la fase 1 por tomar: sigue «Lo que hace una persona», en `docs/plan.md`. Actualiza esta línea cuando deje de ser cierta.
 
 ## Qué leer según la tarea
 
@@ -18,6 +18,7 @@ Lee solo lo que la tarea pide. Los documentos usan identificadores estables: `F-
 | Escribir pruebas | `docs/pruebas.md` |
 | Tocar `.railway/`, la imagen o los avisos de operación | `docs/despliegue.md` |
 | Tocar el alta de un restaurante o la configuración de Meta | `docs/alta-en-meta.md` |
+| Comparar modelos o transcriptores | `docs/comparativa-de-modelos.md` |
 | Traer algo de Closy | `docs/portar-de-closy.md` |
 | Elegir una librería o resolver una duda de diseño | `docs/decisiones.md` |
 
@@ -89,6 +90,7 @@ Viven en el `package.json` de la raíz.
 | `pnpm test:conversations` | Conversaciones de prueba del agente, con un modelo simulado y el mismo Postgres |
 | `pnpm test:conversations:real` | Las mismas con los modelos de `.env`. Usa la red y cuesta: antes de desplegar, o al cambiar un prompt, una herramienta o un modelo |
 | `pnpm test:load` | Ráfaga de 29 turnos por minuto sobre los dos procesos, con servicios falsos que tardan y el mismo Postgres. Dura 5 minutos: antes de desplegar, o al cambiar turnos, colas o límites |
+| `pnpm models:compare` | Compara modelos y transcriptores con las conversaciones de `/datos-privados/comparativa/`. Usa la red y cuesta: lo corre una persona, con `docs/comparativa-de-modelos.md` |
 | `pnpm test:panel` | Compila y prueba el panel en Chromium, contra la `api` compilada y el mismo Postgres |
 | `pnpm db:migrate` · `pnpm db:seed` | Migraciones y dos restaurantes de ejemplo, con `DATABASE_MIGRATION_URL` |
 | `pnpm catalog:load <número> <archivo>` | Carga el menú y las zonas de un restaurante, con `DATABASE_URL`. El formato está en el README |

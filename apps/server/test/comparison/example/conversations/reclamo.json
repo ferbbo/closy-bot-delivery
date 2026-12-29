@@ -1,0 +1,6 @@
+{
+  "messages": [
+    "El pedido de ayer llegó frío y nadie me contesta. Quiero que me devuelvan la plata"
+  ],
+  "expected": { "order": null, "escalated": true }
+}

@@ -2,7 +2,7 @@
 
 Un bot de WhatsApp con IA que toma pedidos a domicilio para restaurantes de comidas rápidas, y el panel web donde los encargados los atienden. El cliente pide por texto o nota de voz, el bot arma el pedido con el menú real y la comanda llega a cocina.
 
-**Estado:** en construcción. Están listos la base, el menú, los pedidos, los pagos, el panel y el bot, que todavía no se ha probado con los modelos reales. Falta preparar la salida, según [docs/plan.md](docs/plan.md).
+**Estado:** la primera fase está construida: la base, el menú, los pedidos, los pagos, el panel, el bot y lo necesario para salir. Todavía no se ha probado con los servicios reales: ni con los modelos, ni con Meta, ni desplegada. Falta lo que hace una persona, según [docs/plan.md](docs/plan.md).
 
 ## Por dónde empezar
 
@@ -17,6 +17,7 @@ Un bot de WhatsApp con IA que toma pedidos a domicilio para restaurantes de comi
 | Saber qué se prueba | [docs/pruebas.md](docs/pruebas.md) |
 | Desplegar, o recuperarse de un daño | [docs/despliegue.md](docs/despliegue.md) |
 | Dar de alta un restaurante en WhatsApp | [docs/alta-en-meta.md](docs/alta-en-meta.md) |
+| Comparar modelos antes de elegirlos | [docs/comparativa-de-modelos.md](docs/comparativa-de-modelos.md) |
 | Traer código de Closy | [docs/portar-de-closy.md](docs/portar-de-closy.md) |
 | Ver qué está decidido y qué falta decidir | [docs/decisiones.md](docs/decisiones.md) |
 

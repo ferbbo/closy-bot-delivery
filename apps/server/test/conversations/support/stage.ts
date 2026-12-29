@@ -41,7 +41,7 @@ import { createTestDatabase, type TestDatabase } from '../../integration/support
 import { type ExampleCatalog, exampleCatalog } from '../../support/contracts/example-catalog.js';
 import { signWebhook, type Webhook } from '../../support/meta/webhooks.js';
 import { recordingLogger } from '../../support/recording-logger.js';
-import { modelsForConversations } from './models.js';
+import { modelsForConversations, type TurnModels } from './models.js';
 import { ScriptedModel } from './scripted-model.js';
 
 const APP_SECRET = 'app-secret-value';
@@ -163,11 +163,12 @@ export class Stage {
     readonly records: object[],
   ) {}
 
-  static async open(): Promise<Stage> {
+  /** Without models, the ones of `pnpm test:conversations` or of its real variant. */
+  static async open(given?: TurnModels): Promise<Stage> {
     const clock = new FakeClock('2026-12-28T00:30:00Z');
     const { logger, records } = recordingLogger();
     // Before the database: if a model is missing, there is nothing to close.
-    const models = modelsForConversations(logger);
+    const models = given ?? modelsForConversations(logger);
     const db = await createTestDatabase();
     const model = new ScriptedModel(models.model);
     const transcriber = new FakeTranscriber();
