@@ -12,6 +12,10 @@ const requiredText = (maxLength: number) =>
     error: 'debe tener letras o números',
   });
 
+/** The bot reads these lists to the customer: a repeated one would be said twice. */
+const withoutRepeated = (values: unknown[]) => new Set(values).size === values.length;
+const REPEATED = { error: 'tiene algo repetido' };
+
 const metaId = z.string().regex(/^\d+$/, { error: 'es el identificador que da Meta, solo cifras' });
 
 const { open, close } = openingHoursSchema.element.shape;
@@ -20,7 +24,7 @@ const HOUR_RULE = 'debe ser una hora de 24 horas con cuatro cifras, como 09:00';
 const openingHours = z
   .array(
     z.strictObject({
-      days: z.array(z.enum(DAYS)).min(1),
+      days: z.array(z.enum(DAYS)).min(1).refine(withoutRepeated, REPEATED),
       open: z.string().refine((value) => open.safeParse(value).success, { error: HOUR_RULE }),
       close: z.string().refine((value) => close.safeParse(value).success, { error: HOUR_RULE }),
     }),
@@ -46,7 +50,7 @@ const restaurantFileSchema = z.strictObject({
   /** What Meta called WABA. */
   messagingAccountId: metaId,
   openingHours,
-  paymentMethods: z.array(z.enum(PaymentMethod)).min(1),
+  paymentMethods: z.array(z.enum(PaymentMethod)).min(1).refine(withoutRepeated, REPEATED),
   prepayment: z.enum(PrepaymentPolicy).default('never'),
   policies: readableText(2_000).default(''),
   faqs: z

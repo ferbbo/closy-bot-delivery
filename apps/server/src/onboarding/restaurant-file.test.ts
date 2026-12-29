@@ -65,6 +65,11 @@ describe('parseRestaurantFile', () => {
     ['openingHours[0].open', { openingHours: [{ ...file.openingHours[0], open: '9:00' }] }],
     ['paymentMethods', { paymentMethods: [] }],
     ['paymentMethods[0]', { paymentMethods: ['tarjeta'] }],
+    [
+      'openingHours[0].days',
+      { openingHours: [{ ...file.openingHours[0], days: ['lunes', 'lunes'] }] },
+    ],
+    ['paymentMethods', { paymentMethods: ['cash', 'cash'] }],
     ['prepayment', { prepayment: 'siempre' }],
     ['faqs[0].answer', { faqs: [{ question: '¿Y?', answer: '' }] }],
   ])('says that %s is wrong with %j', (place, changes) => {

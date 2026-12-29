@@ -121,6 +121,7 @@ describe('command that connects a restaurant with Meta', () => {
 
       expect({ code, stderr }).toEqual({ code: 0, stderr: '' });
       expect(stdout).toContain('1001');
+      expect(stdout).toContain('todavía no contesta');
       expect(stdout).not.toContain(TOKEN);
       const [restaurant, ...others] = await restaurants();
       expect(others).toEqual([]);
@@ -161,6 +162,46 @@ describe('command that connects a restaurant with Meta', () => {
       expect(await restaurants()).toEqual([
         expect.objectContaining({ id: before?.id, whatsapp_phone_number_id: '1002' }),
       ]);
+    });
+
+    it('says that the bot already answers, when it is saved again after connecting it', async () => {
+      await run('save');
+      await fillIn();
+      await run('connect');
+
+      const { code, stdout } = await run('save');
+
+      expect(code).toBe(0);
+      expect(stdout).toContain('ya contesta');
+      expect(stdout).not.toContain('todavía no contesta');
+      expect(stdout).not.toContain('Urgente');
+    });
+
+    it('warns of what is missing if Meta already sent us the messages of a new restaurant', async () => {
+      account.subscribed = true;
+      Object.assign(account.numbers[0] ?? {}, { status: 'CONNECTED', platform_type: 'CLOUD_API' });
+
+      const { code, stdout } = await run('save');
+
+      expect(code).toBe(0);
+      expect(stdout).toContain('ya contesta');
+      expect(stdout).toContain('Ningún plato a la venta');
+      expect(stdout).toContain('Nadie puede entrar al panel');
+    });
+
+    it('does not create twice a restaurant that changed its number', async () => {
+      await run('save');
+      const before = await restaurants();
+      Object.assign(account.numbers[0] ?? {}, {
+        id: '1002',
+        display_phone_number: '+57 300 0000022',
+      });
+
+      const { code, stderr } = await run('save', { file: { whatsappNumber: '573000000022' } });
+
+      expect(code).toBe(1);
+      expect(stderr).toContain('573000000011');
+      expect(await restaurants()).toEqual(before);
     });
 
     it('does not write over another restaurant', async () => {
@@ -259,6 +300,22 @@ describe('command that connects a restaurant with Meta', () => {
       expect(code).toBe(1);
       expect(stderr).toContain('catalog:load');
       expect(stderr).toContain('staff:access');
+      expect(graph.calls).toEqual([]);
+    });
+
+    it.each([
+      { openingHours: [{ days: ['martes'], open: '11:00', close: '22:00' }] },
+      { paymentMethods: ['cash', 'nequi'] },
+      { prepayment: 'transfer_only' },
+      { policies: 'Otra cosa.' },
+      { faqs: [{ question: '¿Hay parqueadero?', answer: 'Sí.' }] },
+    ])('does not ignore a file that changed and was not saved: %j', async (file) => {
+      await fillIn();
+
+      const { code, stderr } = await run('connect', { file });
+
+      expect(code).toBe(1);
+      expect(stderr).toContain('«save»');
       expect(graph.calls).toEqual([]);
     });
 

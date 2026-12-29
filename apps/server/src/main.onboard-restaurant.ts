@@ -20,6 +20,8 @@ const USAGE = [
   'docs/alta-en-meta.md explica el archivo y los pasos.',
 ];
 
+const REFERENCE =
+  'https://developers.facebook.com/documentation/business-messaging/whatsapp/overview';
 const ERROR_CODES =
   'https://developers.facebook.com/documentation/business-messaging/whatsapp/support/error-codes';
 
@@ -99,12 +101,16 @@ async function save(
   if (!result.ok) {
     return failure('No se guardó nada.', ...describeProblem(result, file));
   }
-  const { number, tokenExpiresAt } = result;
+  const { number, tokenExpiresAt, answers, missing } = result;
+  const state = answers
+    ? 'El bot ya contesta: Meta ya manda aquí los mensajes de este número'
+    : 'El bot todavía no contesta';
   return {
     ok: true,
     lines: [
-      `${file.name}: guardado. El bot todavía no contesta`,
-      `  Número: ${file.whatsappNumber}. El cliente lo ve como «${number.name}»`,
+      `${file.name}: guardado. ${state}`,
+      ...(answers ? missing.map((one) => `  Urgente. ${WHAT_IS_MISSING[one]}`) : []),
+      `  Número: ${file.whatsappNumber}${number.name && `. El cliente lo ve como «${number.name}»`}`,
       `  Identificador en Meta: ${number.id}. Es el que piden catalog:load y staff:access`,
       ...describeExpiry(tokenExpiresAt),
     ],
@@ -175,8 +181,12 @@ function describeProblem(problem: OnboardingProblem, file: RestaurantFile): stri
       ];
     case 'other_restaurant':
       return [`Ese número es de «${problem.name}», y el archivo es de «${file.name}»`];
+    case 'other_number':
+      return [
+        `«${file.name}» ya está guardado con el número ${problem.whatsappNumber}. Si cambió de número, docs/alta-en-meta.md dice qué hacer`,
+      ];
     case 'not_saved':
-      return ['Los datos de este restaurante no están guardados, o cambiaron: corre antes «save»'];
+      return ['Lo que dice el archivo no está guardado, o el número cambió: corre antes «save»'];
     case 'sealed_token':
       return [
         'El token guardado no se puede abrir con esta CREDENTIALS_ENCRYPTION_KEY: guárdalo otra vez con «save»',
@@ -196,6 +206,7 @@ function describeProblem(problem: OnboardingProblem, file: RestaurantFile): stri
 const STEPS: Record<MetaStep, string> = {
   token: 'revisar el token',
   number: 'buscar el número',
+  subscribed: 'mirar si la app ya recibe los mensajes',
   webhook: 'mirar el webhook de la app',
   register: 'registrar el número',
   subscribe: 'suscribir la app a los mensajes',
@@ -213,6 +224,9 @@ const ADVICE_BY_CODE: Record<string, string> = {
 };
 
 function describeFailure(step: MetaStep, result: ExternalFailure): string[] {
+  if (result.reason === 'invalid_response') {
+    return [`Meta contestó algo que no se esperaba al ${STEPS[step]}. Compara con ${REFERENCE}`];
+  }
   if (result.reason !== 'rejected') {
     return [
       `Meta no respondió bien al ${STEPS[step]} (${result.reason}). Corre el comando otra vez: lo que ya quedó hecho no se repite`,

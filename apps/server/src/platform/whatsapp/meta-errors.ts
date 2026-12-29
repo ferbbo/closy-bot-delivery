@@ -25,6 +25,8 @@ const KNOWN_CODES = new Map<number, 'rate_limited' | 'unavailable' | 'rejected'>
   [130403, 'rejected'],
   [131026, 'rejected'],
   [131047, 'rejected'],
+  /** Ten registrations of a number in 72 hours: another one only makes the wait longer. */
+  [133016, 'rejected'],
 ]);
 
 const errorSchema = z.object({ error: z.object({ code: z.number().int() }) });

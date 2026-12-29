@@ -151,12 +151,52 @@ describe('MetaAccountClient', () => {
     expect(graph.calls).toEqual(['POST /v27.0/2001/subscribed_apps']);
   });
 
+  it('says whether this app, and not another one, receives the messages of the account', async () => {
+    const isSubscribed = (appId = account.appId) =>
+      client.isSubscribed({
+        appId,
+        messagingAccountId: account.messagingAccountId,
+        accessToken: TOKEN,
+        timeoutMs,
+      });
+
+    expect(await isSubscribed()).toEqual({ ok: true, value: false });
+    await subscribe();
+    expect(await isSubscribed()).toEqual({ ok: true, value: true });
+    expect(await isSubscribed('3002')).toEqual({ ok: true, value: false });
+  });
+
+  it('finds a number of which Meta says less', async () => {
+    Object.assign(account.numbers[0] ?? {}, { verified_name: undefined, is_on_biz_app: null });
+
+    expect(await find()).toMatchObject({ value: { id: '1001', name: '', isOnBusinessApp: false } });
+  });
+
+  it('gives the code of too many registrations, also with a 429: trying again makes it worse', async () => {
+    graph.failNext({ status: 429, code: 133016 });
+
+    expect(await register()).toEqual({
+      ok: false,
+      failure: { reason: 'rejected', code: '133016' },
+    });
+  });
+
   const CALLS: [string, () => Promise<ExternalResult<unknown>>][] = [
     ['inspectToken', () => inspect()],
     ['findNumber', () => find()],
     ['findWebhook', () => client.findWebhook({ ...app(), timeoutMs })],
     ['registerNumber', () => register()],
     ['subscribeApp', () => subscribe()],
+    [
+      'isSubscribed',
+      () =>
+        client.isSubscribed({
+          appId: account.appId,
+          messagingAccountId: account.messagingAccountId,
+          accessToken: TOKEN,
+          timeoutMs,
+        }),
+    ],
   ];
   const FAILURES: [GraphFailure, ExternalFailure][] = [
     [{ status: 429, code: 4 }, { reason: 'rate_limited' }],

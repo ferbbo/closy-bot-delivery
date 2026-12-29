@@ -63,7 +63,7 @@ Con coexistencia, además, el bot no se entera de lo que el encargado escribe de
 
 Los comandos corren **dentro del servicio `api`**, que ya tiene la base y la clave con que se cifra el token. Con otra `CREDENTIALS_ENCRYPTION_KEY`, el `worker` no podría abrirlo.
 
-1. **Entra al servicio:** `railway ssh --service api --environment staging`, y después `bash`. Comprueba dónde estás: `printenv RAILWAY_ENVIRONMENT_NAME` debe decir el entorno que querías. Si no dice nada, esa sesión no tiene las variables del servicio: detente.
+1. **Entra al servicio:** `railway ssh --service api --environment staging`, y después `bash`. Comprueba dónde estás: `printenv RAILWAY_ENVIRONMENT_NAME` debe decir el entorno que querías. Si no dice nada, esa sesión no tiene las variables del servicio: detente. Después, `cd /app/server`.
 2. **Escribe los archivos** en `/tmp`, que se borra con el siguiente despliegue: `cat > /tmp/restaurante.json`, pega y termina con `Ctrl+D`. Igual con `/tmp/menu.json`.
 3. **Guarda el restaurante.** Solo lee de Meta: revisa el token, sus permisos y que la cuenta tenga ese número. `read` evita que el token quede en el historial.
 
@@ -72,7 +72,7 @@ Los comandos corren **dentro del servicio `api`**, que ya tiene la base y la cla
    node dist/main.onboard-restaurant.js save /tmp/restaurante.json
    ```
 
-   Anota el identificador del número que muestra: lo piden los dos comandos siguientes.
+   Anota el identificador del número que muestra: lo piden los dos comandos siguientes. **Si dice que el bot ya contesta,** la cuenta ya mandaba sus mensajes a esta app, por ejemplo porque tiene otro restaurante: haz el paso 4 enseguida.
 4. **Carga el menú y crea los accesos.** El formato está en el [README](../README.md).
 
    ```bash
@@ -80,7 +80,7 @@ Los comandos corren **dentro del servicio `api`**, que ya tiene la base y la cla
    node dist/main.staff-access.js create <identificador> ana.perez "Ana Pérez"
    ```
 
-5. **Entra al panel** y revisa el menú. Hasta aquí ningún cliente ha recibido nada.
+5. **Entra al panel** y revisa el menú. Si `save` dijo que el bot todavía no contesta, ningún cliente ha recibido nada.
 6. **Conecta.** Registra el número y suscribe la app a sus mensajes. **Desde ese momento el bot contesta a quien escriba.**
 
    ```bash
@@ -88,7 +88,7 @@ Los comandos corren **dentro del servicio `api`**, que ya tiene la base y la cla
    node dist/main.onboard-restaurant.js connect /tmp/restaurante.json
    ```
 
-   Revisa que la dirección del webhook que muestra sea la de este entorno. No conecta si falta un plato a la venta, una zona activa, un acceso al panel o el webhook de la app.
+   Revisa que la dirección del webhook que muestra sea la de este entorno. No conecta si el archivo cambió desde `save`, o si falta un plato a la venta, una zona activa, un acceso al panel o el webhook de la app.
 7. **Haz un pedido completo** desde otro teléfono, hasta marcarlo entregado y pagado en el panel.
 8. **Borra los archivos y sal:** `rm /tmp/restaurante.json /tmp/menu.json` y `exit`.
 
@@ -102,6 +102,7 @@ En local es igual, con `pnpm restaurant:onboard save <archivo>` y las variables 
 | Cambiar un token que vence o que se filtró | `save` con el nuevo, y revoca el anterior en Meta. El `worker` usa el nuevo desde el siguiente mensaje |
 | Seguir después de cambiar `CREDENTIALS_ENCRYPTION_KEY` | `save` de cada restaurante, con su token |
 | Pasar el número a otra cuenta de Meta | Cambia `messagingAccountId`, `save` y `connect`. El identificador cambia; los pedidos y los clientes se conservan |
+| Cambiar el número de WhatsApp | En la base, el `whatsapp_number` de ese restaurante; en el archivo, el mismo; y después `save` y `connect`. Sin lo primero, `save` lo rechaza, para no crear otro restaurante |
 | Cambiar el nombre del restaurante | En la base, y después en los dos archivos. `save` lo rechaza, para no escribir un restaurante sobre otro |
 | Que el bot deje de contestar | Quita el campo `messages` del webhook de la app. Detiene a todos los restaurantes de ese entorno |
 

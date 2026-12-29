@@ -99,6 +99,12 @@ export class FakeMetaAccount {
       this.subscribed = true;
       return { status: 200, body: { success: true } };
     }
+    if (edge === 'subscribed_apps') {
+      const link = 'https://www.facebook.com/games/?app_id=3001';
+      const app = { id: this.appId, name: 'Closy de prueba', link };
+      const data = this.subscribed ? [{ whatsapp_business_api_data: app }] : [];
+      return { status: 200, body: { data } };
+    }
     return {
       status: 200,
       body: {

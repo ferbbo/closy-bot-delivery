@@ -26,7 +26,7 @@ export interface TokenDetails {
 export interface AccountNumber {
   /** The one that every webhook and every sending names. */
   id: string;
-  /** What the customer reads. */
+  /** What the customer reads. Empty if Meta does not say it. */
   name: string;
   /**
    * `only_on_app`: it is in use in the WhatsApp Business app, and was not connected with it.
@@ -60,14 +60,17 @@ const numbersSchema = z.object({
     z.object({
       id: z.string().min(1),
       display_phone_number: z.string(),
-      verified_name: z.string(),
+      verified_name: z.string().default(''),
     }),
   ),
 });
 const numberStateSchema = z.object({
   status: z.string(),
-  platform_type: z.string().optional(),
-  is_on_biz_app: z.boolean().default(false),
+  platform_type: z.string().nullish(),
+  is_on_biz_app: z.boolean().nullish(),
+});
+const subscribedAppsSchema = z.object({
+  data: z.array(z.object({ whatsapp_business_api_data: z.object({ id: z.string() }) })),
 });
 const doneSchema = z.object({ success: z.literal(true) });
 
@@ -160,7 +163,8 @@ export class MetaAccountClient {
     if (!described.ok) {
       return described;
     }
-    const { status, platform_type: platform, is_on_biz_app: isOnBusinessApp } = described.value;
+    const { status, platform_type: platform, is_on_biz_app: onApp } = described.value;
+    const isOnBusinessApp = onApp === true;
     return {
       ok: true,
       value: {
@@ -191,6 +195,26 @@ export class MetaAccountClient {
       body: JSON.stringify({ messaging_product: 'whatsapp', pin }),
       timeoutMs,
     });
+  }
+
+  /** Whether the webhook of the app already receives what customers write to this account. */
+  async isSubscribed({
+    appId,
+    messagingAccountId,
+    accessToken,
+    timeoutMs,
+  }: AccountRequest & { appId: string }): Promise<ExternalResult<boolean>> {
+    const result = await this.call(
+      `${encodeURIComponent(messagingAccountId)}/subscribed_apps`,
+      subscribedAppsSchema,
+      { headers: { Authorization: `Bearer ${accessToken}` }, timeoutMs },
+    );
+    return result.ok
+      ? {
+          ok: true,
+          value: result.value.data.some((app) => app.whatsapp_business_api_data.id === appId),
+        }
+      : result;
   }
 
   /** From here on, the webhook of the app receives what customers write to this account. */
@@ -241,7 +265,7 @@ function stateOf({
   isOnBusinessApp,
 }: {
   isConnected: boolean;
-  platform: string | undefined;
+  platform: string | null | undefined;
   isOnBusinessApp: boolean;
 }): AccountNumber['state'] {
   if (isOnBusinessApp && !(isConnected && platform === 'CLOUD_API')) {
