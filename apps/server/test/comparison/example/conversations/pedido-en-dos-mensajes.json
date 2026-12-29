@@ -1,0 +1,17 @@
+{
+  "messages": [
+    "Buenas, ¿qué hamburguesas tienen y a cómo?",
+    ["Listo, dame dos clásicas bien asadas, una de esas sin cebolla", "y unas papitas"],
+    "Es para la Calle 45 # 12-30, en Marly. Pago por Nequi",
+    "Sí, confirmo"
+  ],
+  "expected": {
+    "order": {
+      "items": [
+        { "name": "Hamburguesa clásica", "quantity": 2, "modifiers": ["Bien asada"] },
+        { "name": "Papas a la francesa", "quantity": 1 }
+      ],
+      "total": 60000
+    }
+  }
+}

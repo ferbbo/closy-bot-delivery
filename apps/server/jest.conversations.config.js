@@ -4,7 +4,7 @@ const usesRealModels = process.env.CONVERSATIONS_MODEL === 'real';
 
 export default {
   ...baseConfig,
-  roots: ['<rootDir>/test/conversations'],
+  roots: ['<rootDir>/test/conversations', '<rootDir>/test/comparison'],
   testMatch: ['**/*.test.ts'],
   globalSetup: '<rootDir>/test/integration/support/global-setup.ts',
   testTimeout: usesRealModels ? 180_000 : 15_000,

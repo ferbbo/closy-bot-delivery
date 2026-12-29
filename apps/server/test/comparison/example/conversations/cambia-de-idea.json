@@ -1,0 +1,13 @@
+{
+  "messages": [
+    "Quiero unas papas y una limonada de coco para la Calle 1 # 2-3 en La Candelaria, pago en efectivo",
+    "Mejor sin la limonada, solo las papas",
+    "Sí, confirmo"
+  ],
+  "expected": {
+    "order": {
+      "items": [{ "name": "Papas a la francesa", "quantity": 1 }],
+      "total": 13000
+    }
+  }
+}
