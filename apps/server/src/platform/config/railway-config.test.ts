@@ -29,6 +29,16 @@ describe('.railway/railway.ts', () => {
     );
   });
 
+  it('connects as the role without privileges, and migrates with the owner of the same base', () => {
+    expect(source).toContain('`postgresql://closy_app:');
+    for (const name of ['PGHOST', 'PGPORT', 'PGDATABASE']) {
+      // As it is written there: the first `$` is for Railway, the second one for TypeScript.
+      expect(source).toContain('\\${{${inUse}.' + name + '}}');
+    }
+    expect(source).toContain('const postgres = databaseOf(inUse);');
+    expect(source).toContain('DATABASE_MIGRATION_URL: postgres.env.DATABASE_URL');
+  });
+
   it('gives a process more time to stop than what it takes at most', () => {
     const seconds = Number(/drainingSeconds: (\d+)/.exec(source)?.[1]);
 

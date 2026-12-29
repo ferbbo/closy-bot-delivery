@@ -9,9 +9,9 @@ const REGION = 'us-east4-eqdc4a';
 const BUCKET_REGION = 'iad';
 
 /**
- * `inUse` is the one of both processes: after a recovery, the restored one (docs/despliegue.md).
- * `kept` are the ones that nobody uses and are not lost yet. A database that exists in Railway and
- * is not named here is DELETED by the next `apply`.
+ * `inUse` is the database that the api and the worker connect to; after a recovery, the restored
+ * one (docs/despliegue.md). `kept` lists the databases that nobody uses but must not be lost.
+ * The next `apply` DELETES any database that exists in Railway and is in neither of them.
  */
 const DATABASES: Record<'staging' | 'production', { inUse: string; kept: string[] }> = {
   staging: { inUse: 'postgres', kept: [] },

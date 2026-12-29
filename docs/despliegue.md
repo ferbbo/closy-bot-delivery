@@ -126,6 +126,8 @@ El objetivo es volver a cualquier momento de las últimas cuatro semanas. Lo da 
 
 ### Si la base se daña o se borra algo
 
+Los ejemplos son de la primera vez: la base en uso es `postgres` y la nueva, `postgres2`. Mira cuál está en uso ahora en `inUse`, en `.railway/railway.ts`, y dale a la nueva un nombre que no exista.
+
 1. **Detén `api` y `worker`** (*Deployments → ⋮ → Remove*). Meta reintenta lo que llegue mientras tanto.
 2. **Restaura en una base nueva,** a un momento justo anterior al daño. La original no se toca:
 
@@ -159,7 +161,7 @@ El objetivo es volver a cualquier momento de las últimas cuatro semanas. Lo da 
 
 ### Ensayo
 
-Una recuperación que nadie ha probado no cuenta. Antes de abrir producción, y después cada tres meses, haz los pasos 2 a 4 en `staging`, sin detener nada, y anota cuánto tardó. Borra `postgres2` en Railway antes del siguiente `apply`.
+Una recuperación que nadie ha probado no cuenta. Antes de abrir producción, y después cada tres meses, haz los pasos 2 a 4 en `staging`, sin detener nada, y anota cuánto tardó. Corre el SQL y borra solo en la base que acabas de restaurar, nunca en la de `inUse`, y hazlo antes del siguiente `apply`.
 
 | Fecha | Entorno | Cuánto tardó | Quién |
 | --- | --- | --- | --- |
