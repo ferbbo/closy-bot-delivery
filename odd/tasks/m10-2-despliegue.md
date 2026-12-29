@@ -19,7 +19,7 @@ La fila no nombra `F-xx` ni `T-xx`. Toca SQL, así que la integración también 
 
 Ruta: todas en línea, sin motivo para delegar.
 
-- [ ] **T1** (S4): las cabeceras, y las pruebas en navegador que fallan si algo queda bloqueado.
+- [x] **T1** (S4): las cabeceras, y las pruebas en navegador que fallan si algo queda bloqueado. Commit `1912f2c`.
 - [ ] **T2** (S5): la imagen puede aplicar las migraciones.
 - [ ] **T3** (S2): las señales, medidas en el `worker`, y su aviso.
 - [ ] **T4** (S1): la configuración de Railway.
@@ -44,3 +44,5 @@ Ruta: todas en línea, sin motivo para delegar.
 - **L2.** Carril A toma el turno, 2026-12-29 00:07 UTC.
 - **L3.** `railway.json` no sirve: Railway lo retira el 1 de enero de 2027 y los servicios nuevos ya no lo admiten ([documentación](https://docs.railway.com/config-as-code)). La configuración va en `.railway/railway.ts`.
 - **L4.** La imagen de M0.1 no trae las migraciones: el comando previo al despliegue no podía funcionar. Por eso T2.
+- **L5.** T1: las 54 pruebas en navegador pasan con la CSP. Por mutación: sin estilos en línea o sin el audio del bucket fallan 10 de 38. Radix escribe un `<style>` mientras hay un diálogo abierto (D-170), por eso los estilos en línea se permiten; el código, no.
+- **L6.** RDD de `main` (`a227aca`) a `1912f2c`, riesgo alto (seguridad): riesgo y fiabilidad, aprobada y confirmada (`review-6d1849383e49aa60`). Tres observaciones, ninguna bloquea y ninguna se aplica: los estilos en línea (L5), que un bucket direccionado por IP comparta origen (solo en pruebas, D-115) y que otro navegador escriba distinto el bloqueo (solo se prueba en Chromium, D-148, y `security.test.ts` falla si deja de detectarse).
