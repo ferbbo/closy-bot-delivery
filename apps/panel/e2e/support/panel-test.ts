@@ -1,4 +1,4 @@
-import { type Page, test as base } from '@playwright/test';
+import { expect, type Page, test as base } from '@playwright/test';
 
 import { StaffAccounts } from '../../../server/src/panel/access/staff-accounts.js';
 import type { PanelAlert } from '../../../server/src/platform/alerts/panel-alerts.js';
@@ -10,7 +10,7 @@ import {
 } from '../../../server/test/integration/support/test-database.js';
 import { ApiProcess } from './api-process.js';
 
-export { expect } from '@playwright/test';
+export { expect };
 
 export interface Staff {
   name: string;
@@ -36,6 +36,8 @@ interface TestFixtures {
   staff: Staff;
   /** Running when each test starts, even if the one before stopped it. */
   api: ApiProcess;
+  /** What the browser refused because of the CSP. Every test fails if something is left here. */
+  blocked: string[];
 }
 
 interface WorkerFixtures {
@@ -75,6 +77,19 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
     await workerApi.start();
     await use(workerApi);
   },
+  blocked: [
+    async ({ context }, use) => {
+      const blocked: string[] = [];
+      context.on('console', (message) => {
+        if (message.text().includes('Content Security Policy')) {
+          blocked.push(message.text());
+        }
+      });
+      await use(blocked);
+      expect(blocked, 'La CSP bloqueó algo que el panel necesita').toEqual([]);
+    },
+    { auto: true },
+  ],
   baseURL: async ({ api }, use) => {
     await use(api.url);
   },

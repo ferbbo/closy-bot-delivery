@@ -1,16 +1,51 @@
 #!/usr/bin/env bash
-# Starts both processes from the same image and checks their health and their orderly shutdown,
-# and that the api serves the panel.
+# Applies the migrations from the image, as Railway does before each deployment. Then it starts
+# both processes on that database and checks their health and their orderly shutdown, and that the
+# api serves the panel with its security headers.
 set -euo pipefail
 
 image=${1:?usage: check-image.sh <image>}
 # Longer than SHUTDOWN_LIMIT_MS (30 s), so the process and not Docker decides how it ends.
 stop_timeout=40
+network="check-image-$$"
+database="$network-postgres"
 container=''
-trap '[ -z "$container" ] || docker rm --force "$container" >/dev/null' EXIT
+clean_up() {
+  docker rm --force --volumes $container "$database" >/dev/null 2>&1 || true
+  docker network rm "$network" >/dev/null 2>&1 || true
+}
+trap clean_up EXIT
+
+docker network create "$network" >/dev/null
+docker run --detach --name "$database" --network "$network" \
+  --env POSTGRES_USER=closy --env POSTGRES_PASSWORD=closy postgres:16 >/dev/null
+# Over TCP: while it is being created, Postgres only listens on its socket.
+for _ in $(seq 60); do
+  docker exec "$database" pg_isready --quiet --host 127.0.0.1 --username closy && break
+  sleep 0.5
+done
+# The command of .railway/railway.ts. Both services run it: the second time changes nothing.
+for expected in 'All migrations have been successfully applied' 'No pending migrations'; do
+  migrated=$(docker run --rm --network "$network" \
+    --env "DATABASE_MIGRATION_URL=postgresql://closy:closy@$database:5432/closy" "$image" \
+    node node_modules/prisma/build/index.js migrate deploy 2>&1) || {
+    echo "migrations: $migrated" >&2
+    exit 1
+  }
+  if [[ "$migrated" != *"$expected"* ]]; then
+    echo "migrations: expected «$expected»: $migrated" >&2
+    exit 1
+  fi
+done
+echo 'migrations: applied from the image'
+# They create this role without a login: each environment gives it its password (docs/despliegue.md).
+docker exec "$database" psql --quiet --username closy \
+  --command "ALTER ROLE closy_app LOGIN PASSWORD 'closy'"
 
 for name in api worker; do
-  container=$(docker run --detach --env NODE_ENV=development "$image" node "dist/main.$name.js")
+  container=$(docker run --detach --network "$network" --env NODE_ENV=development \
+    --env "DATABASE_URL=postgresql://closy_app:closy@$database:5432/closy" \
+    "$image" node "dist/main.$name.js")
   health=''
   for _ in $(seq 40); do
     health=$(docker exec "$container" node -e \
@@ -19,9 +54,9 @@ for name in api worker; do
   done
   if [ "$name" = api ]; then
     page=$(docker exec "$container" node -e \
-      "fetch('http://localhost:3000/').then((r) => r.text()).then(console.log)") || page=''
-    if [[ "$page" != *'<div id="root">'* ]]; then
-      echo "api: does not serve the panel: «$page»" >&2
+      "fetch('http://localhost:3000/').then(async (r) => console.log(r.headers.get('content-security-policy'), await r.text()))") || page=''
+    if [[ "$page" != "default-src 'none'"*'<div id="root">'* ]]; then
+      echo "api: does not serve the panel with its headers: «$page»" >&2
       exit 1
     fi
   fi

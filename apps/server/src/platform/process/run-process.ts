@@ -10,8 +10,10 @@ import { AppLogger } from '../logging/app-logger.js';
 import { LogWriter } from '../logging/log-writer.js';
 import { NestLogger } from '../logging/nest-logger.js';
 import { PlatformModule } from '../platform.module.js';
+import { Bucket } from '../storage/bucket.js';
 import { configureHttp, HTTP_OPTIONS } from './http-app.js';
 import type { ProcessName } from './process-name.js';
+import { protectBrowser } from './security-headers.js';
 import { serveWeb } from './web-files.js';
 
 const STOP_SIGNALS = ['SIGTERM', 'SIGINT'] as const;
@@ -70,8 +72,14 @@ export async function runProcess(
     { ...HTTP_OPTIONS, logger: new NestLogger(writer) },
   );
   configureHttp(app);
-  if (webDirectory !== undefined && !serveWeb(app, webDirectory)) {
-    logger.warn('Falta la web del panel compilada: solo responden las rutas de la API');
+  if (webDirectory !== undefined) {
+    protectBrowser(app, {
+      filesOrigin: app.get(Bucket).origin,
+      isProduction: NODE_ENV === 'production',
+    });
+    if (!serveWeb(app, webDirectory)) {
+      logger.warn('Falta la web del panel compilada: solo responden las rutas de la API');
+    }
   }
   app.enableShutdownHooks([...STOP_SIGNALS], { useProcessExit: true });
   for (const signal of STOP_SIGNALS) {

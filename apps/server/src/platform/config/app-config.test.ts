@@ -33,6 +33,7 @@ const PRODUCTION_ENV = {
   BUCKET_SECRET_ACCESS_KEY: 'secret-key',
   SESSION_SECRET: 'session-secret',
   CREDENTIALS_ENCRYPTION_KEY: 'encryption-key',
+  ALERTS_WEBHOOK_URL: 'https://chat.example.com/hooks/1',
 };
 
 function problemsOf(env: Record<string, string | undefined>): string[] {
@@ -115,6 +116,7 @@ describe('secretsOf', () => {
     expect(secrets.sort()).toEqual(
       [
         PRODUCTION_ENV.DATABASE_URL,
+        PRODUCTION_ENV.ALERTS_WEBHOOK_URL,
         'access-key',
         'app-secret',
         'encryption-key',

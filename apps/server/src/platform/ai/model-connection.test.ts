@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it, jest } from '@jest/globals';
 
 import { recordingLogger } from '../../../test/support/recording-logger.js';
+import { FakeClock } from '../clock/fake-clock.js';
 import type { AppConfig } from '../config/app-config.js';
+import { CallTally } from './call-tally.js';
 import { FakeDecider, FakeInjectionGuard, FakeLanguageModel } from './fake-ai.js';
 import { HttpDecider } from './http-decider.js';
 import { InjectionGuardWithBackup, LanguageModelWithBackup } from './model-backup.js';
@@ -33,7 +35,11 @@ describe('connectModels', () => {
     'INJECTION_GUARD_MODEL',
   ] as const)('simulates all of them without %s, and says so once', (missing) => {
     const { logger, records } = recordingLogger();
-    const models = connectModels({ ...CONFIGURED, [missing]: undefined }, logger);
+    const models = connectModels(
+      { ...CONFIGURED, [missing]: undefined },
+      logger,
+      new CallTally(new FakeClock('2026-12-29T00:00:00Z')),
+    );
 
     expect(models.model).toBeInstanceOf(FakeLanguageModel);
     expect(models.decider).toBeInstanceOf(FakeDecider);
@@ -43,7 +49,11 @@ describe('connectModels', () => {
 
   it('has a backup for the model and for the guard when everything is configured', () => {
     const { logger, records } = recordingLogger();
-    const { model, decider, injectionGuard } = connectModels(CONFIGURED, logger);
+    const { model, decider, injectionGuard } = connectModels(
+      CONFIGURED,
+      logger,
+      new CallTally(new FakeClock('2026-12-29T00:00:00Z')),
+    );
 
     expect(model).toBeInstanceOf(LanguageModelWithBackup);
     expect(decider).toBeInstanceOf(HttpDecider);
@@ -53,7 +63,11 @@ describe('connectModels', () => {
 
   it('asks each provider for its model, with its key', async () => {
     const calls = recordFetch();
-    const { model, decider, injectionGuard } = connectModels(CONFIGURED, recordingLogger().logger);
+    const { model, decider, injectionGuard } = connectModels(
+      CONFIGURED,
+      recordingLogger().logger,
+      new CallTally(new FakeClock('2026-12-29T00:00:00Z')),
+    );
 
     await model.reply({
       instructions: '',

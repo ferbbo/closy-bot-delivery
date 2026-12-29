@@ -39,13 +39,13 @@ Una sola imagen, dos servicios en Railway.
 | Unidad | Qué corre |
 | --- | --- |
 | `api` | Webhook, API del panel, alertas en vivo (SSE) y los archivos estáticos del panel |
-| `worker` | Ejecutor de turnos, emisor del outbox y vigilante |
+| `worker` | Ejecutor de turnos, emisor del outbox, vigilante y señales de operación |
 | Postgres | Datos y las dos colas, por la red privada |
 | Bucket | Comprobantes y audios, con retención de 30 días |
 
-Un cambio llega a producción así: pruebas, staging con un número de prueba de Meta, migraciones con el comando previo al despliegue, y producción. Al apagarse, el worker deja de tomar conversaciones y termina las que tiene en 30 segundos. Pasado ese límite, el proceso se corta y sale con error.
+Un cambio llega a producción así: pruebas, staging con un número de prueba de Meta, migraciones con el comando previo al despliegue, y producción. La configuración está en `.railway/railway.ts`, y los pasos, en [despliegue.md](despliegue.md). Al apagarse, el worker deja de tomar conversaciones y termina las que tiene en 30 segundos. Pasado ese límite, el proceso se corta y sale con error.
 
-Los dos procesos salen de la misma imagen; el comando elige cuál arranca (`Dockerfile`). Ambos responden `GET /health` en `PORT`: dice que el proceso responde, no que Postgres esté disponible. Reiniciar el proceso no arregla la base, y el webhook ya devuelve error para que Meta reintente.
+Los dos procesos salen de la misma imagen; el comando elige cuál arranca (`Dockerfile`). La imagen lleva también las migraciones, para el comando previo. Ambos responden `GET /health` en `PORT`: dice que el proceso responde, no que Postgres esté disponible. Reiniciar el proceso no arregla la base, y el webhook ya devuelve error para que Meta reintente.
 
 ## Módulos
 
@@ -101,6 +101,7 @@ apps/
         whatsapp/          cliente de Meta: envío, medios y firma
         text/              cómo se escriben los valores en pesos
         storage/           `Bucket`: comprobantes y audios, cada restaurante en su carpeta
+        signals/           lo que se vigila, y `OpsChannel`: por dónde se entera quien opera el sistema
     prisma/                esquema y migraciones
     test/                  integración, conversaciones y carga
   panel/                   aplicación web estática: el armazón y una carpeta por pantalla
@@ -204,6 +205,7 @@ Cada conexión se vigila en sus dos tramos, porque puede morir sin avisar (D-153
 - **Los controles comunes** son componentes de shadcn/ui, en `src/components/ui/`, y los colores están en `src/shell/styles.css`. Las pantallas se escriben con clases de Tailwind (D-170).
 - **La pantalla de pedidos** vuelve a leer su lista con cada alerta de un pedido, de a una lectura por vez. Suena por cómo están los pedidos, no por la alerta (D-157). Se ve como lista o como cocina (D-172), y ocupa toda la pantalla: cada parte se desplaza por su lado.
 - **El menú lateral** cuenta lo que espera en cada pantalla, con `useTellCount`, en `src/nav-counts.ts`.
+- **El navegador solo corre el código del panel** y solo abre archivos del bucket: lo impone la CSP que manda la `api` en todo lo que sirve, con las demás cabeceras de seguridad (`security-headers.ts`, D-174). Algo nuevo de otro origen queda bloqueado, y las pruebas en navegador fallan.
 - **La pantalla de conversaciones** muestra las que necesitan a una persona, y suena igual (D-162). El chat abierto se lee otra vez cada 5 s, porque ninguna alerta dice que un mensaje nuestro salió (D-163).
 
 ## Límites y tiempos
@@ -245,18 +247,21 @@ Son valores iniciales, se nombran en un solo lugar de la configuración y se aju
 | Mensajes de un hilo que se leen a la vez | 50 |
 | Volver a leer el chat abierto · la lista de conversaciones | 5 s · 15 s (D-163) |
 | Enlace a un archivo del bucket | 5 min (D-97) |
+| Medir las señales · las que comparan semanas | 30 s · 1 h |
+| Repetir un aviso de operación mientras dura · si compara semanas | 1 h · 24 h |
+| Tiempo límite: medir las señales · entregar un aviso de operación | 10 s · 10 s |
 | Postgres: abrir una conexión · una consulta | 5 s · 5 s |
 | Postgres: esperar una fila o el turno para tomar trabajo | 2 s |
 | Postgres: transacción sin actividad, por un proceso caído | 10 s; luego suelta sus bloqueos |
 
 ## Servicios externos
 
-Cada uno está detrás de una clase abstracta de `platform/`, que también sirve para inyectarlo: `LanguageModel`, `Transcriber`, `Decider`, `InjectionGuard`, `WhatsAppClient` y `Bucket`. Todas cumplen lo mismo:
+Cada uno está detrás de una clase abstracta de `platform/`, que también sirve para inyectarlo: `LanguageModel`, `Transcriber`, `Decider`, `InjectionGuard`, `WhatsAppClient`, `Bucket` y `OpsChannel`. Todas cumplen lo mismo:
 
 - Reciben `timeoutMs`, lo que queda del turno o del envío. Si no queda tiempo, fallan sin llamar.
 - No lanzan excepciones por un fallo esperado: devuelven un `ExternalResult`.
 
-Fuera de producción, si falta algo de la configuración de WhatsApp el `worker` avisa y simula los envíos (D-69). Lo mismo pasa con los modelos, el transcriptor y el bucket. Todas las llamadas HTTP pasan por `callHttp`, que limita el tiempo y no sigue redirecciones.
+Fuera de producción, si falta algo de la configuración de WhatsApp el `worker` avisa y simula los envíos (D-69). Lo mismo pasa con los modelos, el transcriptor, el bucket y los avisos de operación. Todas las llamadas HTTP pasan por `callHttp`, que limita el tiempo y no sigue redirecciones.
 
 | Fallo | Qué pasó | ¿Sirve repetir? |
 | --- | --- | --- |
@@ -296,6 +301,12 @@ Una línea JSON por registro en producción, y texto legible en local. Lo que im
 | Mensajes fallidos en el outbox | Hay alguno |
 | Tokens y mensajes por pedido | Suben 30 % en una semana |
 | Conexiones a Postgres | Más del 80 % en uso |
+
+Las mide el `worker` en `platform/signals/`, de todos los restaurantes a la vez y solo con números (D-175). Cuando una pasa su límite, `SignalWatch` lo deja en los registros y avisa a quien opera el sistema por `ALERTS_WEBHOOK_URL`; avisa también cuando termina (D-176). No es una alerta del panel: esas son para el encargado.
+
+- **También avisa si Postgres no responde** por 2 minutos, porque entonces no puede medir nada más.
+- **Con pocos datos no opina.** La latencia pide 20 respuestas en la última media hora; los errores, 10 llamadas en 5 minutos; el costo por pedido, 20 pedidos en cada semana.
+- **No puede avisar de su propia caída:** eso lo hacen los avisos de Railway, en [despliegue.md](despliegue.md).
 
 ## Cómo se crece
 

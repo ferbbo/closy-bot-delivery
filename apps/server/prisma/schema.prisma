@@ -344,6 +344,7 @@ model Message {
 
   @@unique([restaurantId, id])
   @@index([restaurantId, conversationId, sequence])
+  @@index([createdAt])
   @@map("messages")
 }
 

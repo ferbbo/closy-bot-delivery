@@ -3,7 +3,13 @@ import { defineConfig, globalIgnores } from 'eslint/config';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig(
-  globalIgnores(['**/dist/', '**/coverage/', '**/generated/']),
+  globalIgnores([
+    '**/dist/',
+    '**/coverage/',
+    '**/generated/',
+    // It imports the package of Railway, which is not a dependency (D-177).
+    '.railway/',
+  ]),
   js.configs.recommended,
   {
     files: ['**/*.{ts,tsx}'],

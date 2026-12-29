@@ -1,9 +1,11 @@
+import { CallTally } from '../../../src/platform/ai/call-tally.js';
 import type { Decider } from '../../../src/platform/ai/decider.js';
 import type { InjectionGuard } from '../../../src/platform/ai/injection-guard.js';
 import type { LanguageModel } from '../../../src/platform/ai/language-model.js';
 import { FakeDecider, FakeInjectionGuard } from '../../../src/platform/ai/fake-ai.js';
 import { connectModels } from '../../../src/platform/ai/model-connection.js';
 import { parseAppConfig } from '../../../src/platform/config/app-config.js';
+import { SystemClock } from '../../../src/platform/clock/clock.js';
 import type { AppLogger } from '../../../src/platform/logging/app-logger.js';
 
 /** `pnpm test:conversations:real`: the same conversations, with the models of `.env`. */
@@ -39,5 +41,5 @@ export function modelsForConversations(logger: AppLogger): TurnModels {
     // Without this, the fake ones would answer and the result would look like the real one.
     throw new Error(`Falta configurar los modelos reales en .env: ${missing.join(', ')}`);
   }
-  return connectModels(parsed.config, logger.for('Models'));
+  return connectModels(parsed.config, logger.for('Models'), new CallTally(new SystemClock()));
 }

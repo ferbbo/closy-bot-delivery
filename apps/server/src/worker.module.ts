@@ -8,13 +8,15 @@ import { OrchestratorModule } from './modules/orchestrator/orchestrator.module.j
 import { OrdersModule } from './modules/orders/orders.module.js';
 import { OutboxSenderModule } from './modules/outbox/outbox-sender.module.js';
 import { HealthModule } from './platform/health/health.module.js';
+import { SignalsModule } from './platform/signals/signals.module.js';
 import { StorageModule } from './platform/storage/storage.module.js';
 
-/** Turn runner, outbox sender and watchdog. It serves HTTP only for its health check. */
+/** Turn runner, outbox sender, watchdog and signals. It serves HTTP only for its health check. */
 @Module({
   imports: [
     HealthModule.forProcess('worker'),
     StorageModule,
+    SignalsModule,
     OutboxSenderModule,
     CatalogModule,
     KitchenModule,

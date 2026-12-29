@@ -56,6 +56,18 @@ describe('S3Bucket', () => {
       timeoutMs,
     });
 
+  it('says from where a browser opens its links', async () => {
+    const bucket = bucketAt('https://storage.example.com');
+    const url = await bucket.signedUrl({
+      restaurantId: RESTAURANT,
+      key: `restaurantes/${RESTAURANT}/nota.ogg`,
+      expiresInSeconds: 60,
+    });
+
+    expect(bucket.origin).toBe('https://closy.storage.example.com');
+    expect(new URL(url ?? '').origin).toBe(bucket.origin);
+  });
+
   it('saves the file in the folder of its restaurant, signed', async () => {
     const key = `restaurantes/${RESTAURANT}/nota.ogg`;
 

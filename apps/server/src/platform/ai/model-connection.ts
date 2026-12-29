@@ -1,11 +1,12 @@
 import { type Clock, SystemClock } from '../clock/clock.js';
 import type { AppConfig } from '../config/app-config.js';
 import type { AppLogger } from '../logging/app-logger.js';
+import { type CallTally, CountedLanguageModel } from './call-tally.js';
 import type { Decider } from './decider.js';
 import { FakeDecider, FakeInjectionGuard, FakeLanguageModel } from './fake-ai.js';
 import { HttpDecider } from './http-decider.js';
 import { HttpInjectionGuard } from './http-injection-guard.js';
-import { HttpLanguageModel } from './http-language-model.js';
+import { HttpLanguageModel, type HttpLanguageModelOptions } from './http-language-model.js';
 import type { InjectionGuard } from './injection-guard.js';
 import type { LanguageModel } from './language-model.js';
 import { InjectionGuardWithBackup, LanguageModelWithBackup } from './model-backup.js';
@@ -31,6 +32,7 @@ const ROUTING = { provider: { ignore: ['groq'], data_collection: 'deny' } };
 export function connectModels(
   config: AppConfig,
   logger: AppLogger,
+  tally: CallTally,
   clock: Clock = new SystemClock(),
 ): ModelConnection {
   const {
@@ -49,6 +51,8 @@ export function connectModels(
     DECIDER_MODEL &&
     INJECTION_GUARD_MODEL
   ) {
+    const counted = (options: HttpLanguageModelOptions) =>
+      new CountedLanguageModel(new HttpLanguageModel(options), tally);
     const decider = new HttpDecider({
       url: DECISIONS_URL,
       apiKey: OPENROUTER_API_KEY,
@@ -58,15 +62,11 @@ export function connectModels(
       model: new LanguageModelWithBackup(
         {
           provider: 'groq',
-          model: new HttpLanguageModel({
-            url: GROQ_URL,
-            apiKey: GROQ_API_KEY,
-            model: AGENT_MODEL,
-          }),
+          model: counted({ url: GROQ_URL, apiKey: GROQ_API_KEY, model: AGENT_MODEL }),
         },
         {
           provider: 'openrouter',
-          model: new HttpLanguageModel({
+          model: counted({
             url: OPENROUTER_URL,
             apiKey: OPENROUTER_API_KEY,
             model: AGENT_FALLBACK_MODEL,

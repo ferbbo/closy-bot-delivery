@@ -2,7 +2,7 @@
 
 Un bot de WhatsApp con IA que toma pedidos a domicilio para restaurantes de comidas rápidas, y el panel web donde los encargados los atienden. El cliente pide por texto o nota de voz, el bot arma el pedido con el menú real y la comanda llega a cocina.
 
-**Estado:** en construcción. Están listos la base, el menú, los pedidos, los pagos y el bot, que todavía no se ha probado con los modelos reales; el panel llega por lotes, según [docs/plan.md](docs/plan.md).
+**Estado:** en construcción. Están listos la base, el menú, los pedidos, los pagos, el panel y el bot, que todavía no se ha probado con los modelos reales. Falta preparar la salida, según [docs/plan.md](docs/plan.md).
 
 ## Por dónde empezar
 
@@ -15,6 +15,7 @@ Un bot de WhatsApp con IA que toma pedidos a domicilio para restaurantes de comi
 | Entender el agente, sus herramientas y sus guardas | [docs/agente-conversacional.md](docs/agente-conversacional.md) |
 | Saber qué se construye, en qué lote y en qué orden | [docs/plan.md](docs/plan.md) |
 | Saber qué se prueba | [docs/pruebas.md](docs/pruebas.md) |
+| Desplegar, o recuperarse de un daño | [docs/despliegue.md](docs/despliegue.md) |
 | Traer código de Closy | [docs/portar-de-closy.md](docs/portar-de-closy.md) |
 | Ver qué está decidido y qué falta decidir | [docs/decisiones.md](docs/decisiones.md) |
 
@@ -119,7 +120,7 @@ La clave la genera el comando y solo la muestra esa vez. `password` también vue
 
 El comando usa `DATABASE_MIGRATION_URL`, porque la aplicación no puede escribir los accesos. En producción, `SESSION_SECRET` firma las sesiones: usa uno largo y al azar, como el de `openssl rand -base64 32`. Cambiarlo cierra todas.
 
-La imagen se compila con `docker build -t closy-delivery .` y sirve para los dos procesos. `scripts/check-image.sh closy-delivery` comprueba que ambos arrancan y se apagan bien.
+La imagen se compila con `docker build -t closy-delivery .` y sirve para los dos procesos. `scripts/check-image.sh closy-delivery` comprueba que aplica las migraciones y que ambos arrancan y se apagan bien.
 
 ## Para seguir construyendo
 

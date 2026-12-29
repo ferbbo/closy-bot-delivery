@@ -114,5 +114,20 @@ export const SIGN_IN_ATTEMPTS_LIMIT = 10;
 /** …this long after the last one. */
 export const SIGN_IN_PAUSE_MS = 15 * 60 * 1_000;
 
+/** Time between two looks at the signals of the system… */
+export const SIGNALS_POLL_MS = 30_000;
+
+/** …and at the ones that compare two weeks, which read more. */
+export const WEEKLY_SIGNALS_POLL_MS = 60 * 60 * 1_000;
+
+/**
+ * Time Postgres has to answer each of those reads. It is more than what a connection and a query
+ * may take, for when Postgres does not even enforce that.
+ */
+export const SIGNALS_READ_LIMIT_MS = 10_000;
+
+/** Time to deliver a notice to whoever operates the system. */
+export const OPS_NOTICE_LIMIT_MS = 10_000;
+
 /** Messages of a thread that the panel reads at once, from the newest. */
 export const THREAD_PAGE_SIZE = 50;
