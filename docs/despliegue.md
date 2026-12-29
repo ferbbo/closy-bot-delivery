@@ -20,10 +20,33 @@ Cada entorno tiene su base, su bucket, sus secretos y su número de WhatsApp. Un
 
 ## Antes de empezar
 
-- [ ] Plan **Pro** de Railway. Los monitores de CPU, memoria y disco lo exigen.
+- [ ] Plan **Hobby** de Railway, para las pruebas y el piloto con un restaurante (D-187). Qué cambia frente a Pro y cuándo subir está en «El plan de Railway».
 - [ ] La CLI de Railway y `psql` en tu equipo.
 - [ ] El paquete que lee la configuración, **sin** guardarlo en el proyecto (D-177): `pnpm add -w -D railway@3.26.0` antes de usarla y `git checkout package.json pnpm-lock.yaml` al terminar.
 - [ ] Un chat para los avisos de operación, con un webhook entrante de Slack. El de Discord también sirve, con `/slack` al final de la dirección.
+
+## El plan de Railway
+
+Se empieza en Hobby y se sube a Pro cuando haga falta. El bot corre igual en los dos.
+
+| | Hobby | Pro |
+| --- | --- | --- |
+| Mínimo al mes, que se descuenta del consumo | 5 USD | 20 USD |
+| Estimado con `staging` y `production` | 10 a 12 USD | 20 USD |
+| Disco de cada base | Hasta 5 GB | Hasta 1 TB |
+| Registros | 7 días | 30 días |
+| Imagen anterior, para volver atrás | 72 horas | 120 horas |
+| Monitores de CPU, memoria y disco | No | Sí |
+
+El estimado sale de medir los procesos en un equipo local, sin tráfico: unos 400 MB por entorno. Lo confirma la primera factura.
+
+**Sube a Pro** cuando pase la primera de estas cosas:
+
+- El primer restaurante empieza a pagar. Railway ofrece Hobby para proyectos personales y Pro para producción.
+- El disco de una base llega a 3,5 GB.
+- El consumo se acerca a 20 USD al mes: ahí los dos planes cuestan lo mismo.
+
+Al subir, cambia el plan en Railway, agrega los monitores de «Avisos» y revisa los valores de «Límite de gasto». El disco se agranda desde la configuración del volumen, sin detener la base.
 
 ## La primera vez, en cada entorno
 
@@ -53,7 +76,7 @@ Empieza por `staging`. Repite todo para `production` cuando `staging` funcione.
 
    La clave es la de `CLOSY_APP_PASSWORD`. Después, *Redeploy* en `api` y en `worker`.
 6. **Dale un dominio a `api`** en *Settings → Networking*. El `worker` y `postgres` no llevan dominio público.
-7. **Activa la recuperación:** `railway postgres pitr enable --service postgres`. Solo cubre desde ese momento.
+7. **Activa la recuperación:** `railway postgres pitr enable --service postgres`. Solo cubre desde ese momento. Comprueba también que la pestaña *Backups* de `postgres` tenga las copias diarias y semanales: en Hobby, Railway no las pone por su cuenta, solo las pide `.railway/railway.ts`.
 8. **Pon el límite de gasto** y los **avisos de Railway**, que están más abajo.
 9. **Comprueba** que `/health` responde, que los dos servicios están activos y que el panel muestra la entrada.
 
@@ -84,7 +107,7 @@ Mientras se despliega conviven la versión vieja y la nueva: por eso toda migrac
 
 ### Volver atrás
 
-En el servicio, *Deployments → ⋮ → Rollback*, en `api` y en `worker`. Railway guarda la imagen anterior 120 horas en el plan Pro; después hay que volver a compilarla. Vuelven la imagen y las variables, **no la base**: una migración no se deshace, y no hace falta porque es compatible con el código anterior. Mueve después la rama `production` con un commit que revierta el cambio, o el siguiente despliegue lo traerá otra vez.
+En el servicio, *Deployments → ⋮ → Rollback*, en `api` y en `worker`. Railway guarda la imagen anterior 72 horas en Hobby y 120 en Pro; después hay que volver a compilarla. Vuelven la imagen y las variables, **no la base**: una migración no se deshace, y no hace falta porque es compatible con el código anterior. Mueve después la rama `production` con un commit que revierta el cambio, o el siguiente despliegue lo traerá otra vez.
 
 ## Límite de gasto
 
@@ -92,8 +115,8 @@ Está en la página [*Usage* del espacio de trabajo](https://railway.com/workspa
 
 | Límite | Qué hace | Valor inicial |
 | --- | --- | --- |
-| *Custom email alert* | Avisa por correo. No apaga nada | 40 USD |
-| *Hard limit* | **Apaga todo, también la base**, hasta subirlo o empezar otro mes | 100 USD |
+| *Custom email alert* | Avisa por correo. No apaga nada | 15 USD |
+| *Hard limit* | **Apaga todo, también la base**, hasta subirlo o empezar otro mes | 35 USD |
 
 Los dos valores son una suposición: ajústalos con la primera factura, y deja el segundo en unas tres veces lo que gastes. Railway avisa además al 75 % y al 90 % del límite. Con el sistema apagado, Meta guarda los mensajes y los reintenta hasta por 7 días.
 
@@ -106,9 +129,11 @@ Dos caminos, para que uno cubra al otro:
 | Quién avisa | De qué | Por dónde |
 | --- | --- | --- |
 | El `worker` | Las señales de «Qué se vigila», en [arquitectura.md](arquitectura.md), y Postgres sin responder | `ALERTS_WEBHOOK_URL` |
-| Railway | Un despliegue que falla, un proceso caído y los recursos | *Project Settings → Webhooks* y los monitores |
+| Railway | Un despliegue que falla y un proceso caído. En Pro, también los recursos | *Project Settings → Webhooks* y, en Pro, los monitores |
 
-El `worker` no puede avisar de su propia caída: **sin los de Railway, un `worker` muerto pasa en silencio.** En *Project Settings → Webhooks* pon la dirección del chat, la de Discord esta vez sin `/slack`, y elige los eventos de despliegue fallido y proceso caído. En *Observability* agrega monitores de memoria al 80 % y de disco de `postgres` al 80 %.
+El `worker` no puede avisar de su propia caída: **sin los de Railway, un `worker` muerto pasa en silencio.** En *Project Settings → Webhooks* pon la dirección del chat, la de Discord esta vez sin `/slack`, y elige los eventos de despliegue fallido y proceso caído.
+
+**En Hobby nadie avisa que se acaba la memoria o el disco.** Una vez por semana, abre las métricas de `api`, `worker` y `postgres`, y el uso del volumen de `postgres`, en los dos entornos. Si una base llena sus 5 GB, deja de recibir pedidos. En Pro, agrega en *Observability* monitores de memoria al 80 % y de disco de `postgres` al 80 %.
 
 | Aviso | Qué mirar primero |
 | --- | --- |
