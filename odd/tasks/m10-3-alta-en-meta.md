@@ -17,8 +17,8 @@ La fila no nombra `F-xx` ni `T-xx`. Escribe en Postgres, así que la integració
 
 Ruta: todas en línea, sin motivo para delegar.
 
-- [ ] **T1** (S1, S3): lo que el alta le pide a Meta, con su versión falsa.
-- [ ] **T2** (S1, S2): el comando que guarda el restaurante y lo conecta.
+- [x] **T1** (S1, S3): lo que el alta le pide a Meta, con su versión falsa. Commit `c89a659`.
+- [x] **T2** (S1, S2): el comando que guarda el restaurante y lo conecta. Commit `6aed8f5`.
 - [ ] **T3** (S1): la guía, los documentos y el cierre.
 
 ## Log
@@ -36,3 +36,8 @@ Ruta: todas en línea, sin motivo para delegar.
   > - [ ] Script y guía para dar de alta el restaurante, probados contra la versión falsa de Meta
 
 - **L2.** Carril A toma el turno, 2026-12-29 01:18 UTC.
+- **L3.** Documentación de Meta leída el 2026-12-29: `status` debe ser `CONNECTED` para enviar y recibir; `is_on_biz_app` con `platform_type` `CLOUD_API` es coexistencia, y ese número no se registra; el `WABA_ID` es ahora el de la cuenta de mensajería, con el mismo valor.
+- **L4.** De Closy no se trae Embedded Signup ni las plantillas (D-180, P-12). Su suscripción mandaba `override_callback_url`; Meta lo llama `override_callback_uri`.
+- **L5.** T1: las pruebas se escribieron junto con el código, sin verlas fallar antes. T2: 26 pruebas de integración y las del archivo, vistas en rojo antes del comando.
+- **L6.** `parseCatalogFile` y el nuevo archivo comparten `platform/text/json-file.ts`; las pruebas del menú no cambiaron.
+- **L7.** Hallazgo para ferbbo: coexistencia pide ser Tech Provider y Embedded Signup, y el bot no se entera de lo que se escribe desde el celular (P-16).

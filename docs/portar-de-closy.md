@@ -40,7 +40,7 @@ Las rutas son relativas a `apps/api/src/`; `D/` abrevia `verticals/delivery/`.
 | `kitchen` | `D/sinks/whatsapp-kitchen.sink.ts` (`OrderSinkRunner`), `D/presenters/kitchen-ticket.presenter.ts`, `D/pos/` | Portar el puerto y el formato. El destino por WhatsApp no viene. POS queda para la fase 3 |
 | `outbox` | `persistence/outbox/outbox.service.ts`, `workers/outbox-dispatcher/outbox-dispatcher.service.ts`, `channels/whatsapp/whatsapp-outbound.service.ts` | Portar envío y clave única. El orden por conversación, los tiempos de reintento y la alerta son nuevos |
 | `escalation` | `services/handoff.service.ts` | Solo los motivos; depende de playbooks y avisa por WhatsApp, así que se reescribe |
-| Alta en Meta | `onboarding/providers/meta-embedded-signup.provider.ts`, `D/messaging/whatsapp-templates.catalog.ts` | Portar en M10 |
+| Alta en Meta | `onboarding/providers/meta-embedded-signup.provider.ts`, `D/messaging/whatsapp-templates.catalog.ts` | Portado el registro del número y la suscripción, sin Embedded Signup (D-180). Closy mandaba `override_callback_url`, y Meta lo llama `override_callback_uri`; aquí el webhook es el de la app. Las plantillas no vienen: la fase 1 no manda ninguna (P-12) |
 | Pruebas | `apps/api/test/meta-sandbox/`, `apps/api/test/utils/fake-llm.provider.ts`, `apps/api/test/utils/fake-media.ts` (desde la raíz) | Portar en M0: son las versiones falsas de Meta, del modelo y de los medios |
 
 **No se trae:** `VerticalRouter`, router de intenciones, flujos y playbooks, comandos del encargado por WhatsApp, multicanal, feature flags, varios negocios y el panel de Next.js, salvo componentes sueltos que sirvan.

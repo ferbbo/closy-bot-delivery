@@ -57,7 +57,7 @@ Empieza por `staging`. Repite todo para `production` cuando `staging` funcione.
 8. **Pon el límite de gasto** y los **avisos de Railway**, que están más abajo.
 9. **Comprueba** que `/health` responde, que los dos servicios están activos y que el panel muestra la entrada.
 
-Entrar al panel y pedir por WhatsApp se comprueba cuando exista el restaurante. Su alta la trae M10.3; después siguen el menú (`catalog:load`) y los accesos (`staff:access`), que están en el [README](../README.md).
+Entrar al panel y pedir por WhatsApp se comprueba cuando exista el restaurante. Su alta, con el menú y los accesos, está en [alta-en-meta.md](alta-en-meta.md).
 
 ## Publicar un cambio
 

@@ -84,6 +84,7 @@ apps/
       main.worker.ts       arranque del proceso worker, con worker.module.ts
       main.load-catalog.ts comando que carga el menú y las zonas de un restaurante
       main.staff-access.ts comando que crea, cambia o desactiva un acceso al panel
+      main.onboard-restaurant.ts comando que guarda un restaurante y lo conecta con Meta
       modules/             un directorio por módulo de la tabla
       panel/               adaptador HTTP del panel, sin reglas propias
         api/               lo que la API y la web se dicen; la web importa estos tipos
@@ -91,6 +92,7 @@ apps/
         live/              `LiveAlerts`: las alertas, camino a la web
         order-views/       el pedido como lo muestran las pantallas
         staff-names/       el nombre de cada encargado
+      onboarding/          el alta de un restaurante: su archivo, y los pasos en la base y en Meta
       platform/            lo que comparten los módulos, empezando por la configuración
         database/          `Database`: la única puerta a Postgres
         clock/             `Clock`: la única forma de saber la hora; `Deadline`: lo que queda del turno
@@ -98,8 +100,8 @@ apps/
         logging/           `AppLogger`: la única forma de escribir registros
         external/          resultado común de toda llamada a un servicio externo, y `callHttp`
         ai/                interfaces de modelo, transcriptor, decisor y guarda, y sus proveedores
-        whatsapp/          cliente de Meta: envío, medios y firma
-        text/              cómo se escriben los valores en pesos
+        whatsapp/          cliente de Meta: envío, medios y firma; y el de la cuenta, para el alta
+        text/              cómo se escriben los valores en pesos, y cómo se lee un archivo que escribió una persona
         storage/           `Bucket`: comprobantes y audios, cada restaurante en su carpeta
         signals/           lo que se vigila, y `OpsChannel`: por dónde se entera quien opera el sistema
     prisma/                esquema y migraciones
@@ -235,6 +237,7 @@ Son valores iniciales, se nombran en un solo lugar de la configuración y se aju
 | Tiempo límite: llamada al modelo | 20 s: 10 el primero y el resto el respaldo (D-121) |
 | Tiempo límite: herramienta sobre Postgres | 2 s |
 | Tiempo límite: envío a Meta | 10 s |
+| Tiempo límite: cada paso del alta en Meta | 15 s |
 | Envíos a Meta en paralelo · mirar el outbox vacío | 8, cada uno de otra conversación · 0,5 s |
 | Reserva de un mensaje mientras se envía | 30 s |
 | Pausa del emisor si Postgres no responde | 5 s |
