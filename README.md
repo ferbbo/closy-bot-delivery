@@ -16,6 +16,7 @@ Un bot de WhatsApp con IA que toma pedidos a domicilio para restaurantes de comi
 | Saber qué se construye, en qué lote y en qué orden | [docs/plan.md](docs/plan.md) |
 | Saber qué se prueba | [docs/pruebas.md](docs/pruebas.md) |
 | Desplegar, o recuperarse de un daño | [docs/despliegue.md](docs/despliegue.md) |
+| Dar de alta un restaurante en WhatsApp | [docs/alta-en-meta.md](docs/alta-en-meta.md) |
 | Traer código de Closy | [docs/portar-de-closy.md](docs/portar-de-closy.md) |
 | Ver qué está decidido y qué falta decidir | [docs/decisiones.md](docs/decisiones.md) |
 
@@ -60,6 +61,10 @@ pnpm test:panel
 ```
 
 El usuario debe poder crear bases y roles. Las pruebas no tocan la base indicada: crean al lado una plantilla migrada, `closy_test_template`, y una copia por archivo, que borran al terminar.
+
+### Dar de alta un restaurante
+
+`pnpm restaurant:onboard` lo guarda y conecta su número de WhatsApp. El archivo y los pasos están en [docs/alta-en-meta.md](docs/alta-en-meta.md). En local no hace falta: `pnpm db:seed` deja dos restaurantes, y sin la configuración de Meta los envíos se simulan.
 
 ### Cargar el menú de un restaurante
 

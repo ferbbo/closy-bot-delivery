@@ -131,3 +131,6 @@ export const OPS_NOTICE_LIMIT_MS = 10_000;
 
 /** Messages of a thread that the panel reads at once, from the newest. */
 export const THREAD_PAGE_SIZE = 50;
+
+/** For each thing that the onboarding command asks of Meta: a person is waiting for it. */
+export const META_ACCOUNT_LIMIT_MS = 15_000;

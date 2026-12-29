@@ -313,7 +313,7 @@ Cada pantalla incluye sus rutas en la API y sus pruebas en navegador.
 
 **M10.3 · Alta en Meta**
 
-- [ ] Script y guía para dar de alta el restaurante, probados contra la versión falsa de Meta
+- [x] Script y guía para dar de alta el restaurante, probados contra la versión falsa de Meta
 
 **M10.4 · Comparativa de modelos**
 

@@ -1,10 +1,12 @@
 import { once } from 'node:events';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { json } from 'node:stream/consumers';
+import { text } from 'node:stream/consumers';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 import { z } from 'zod';
+
+import { FakeMetaAccount } from './fake-meta-account.js';
 
 export interface SentMessage {
   id: string;
@@ -43,6 +45,8 @@ export class FakeGraphApi {
   readonly sent: SentMessage[] = [];
   /** Method and address of everything that arrived, in order. */
   readonly calls: string[] = [];
+  /** For connecting a restaurant: its app, its messaging account and its numbers. */
+  readonly account: FakeMetaAccount;
   private readonly media = new Map<string, GraphFile>();
   private readonly failures: (GraphFailure | null)[] = [];
   private delayMs = 0;
@@ -55,6 +59,7 @@ export class FakeGraphApi {
 
   constructor({ accessToken }: { accessToken: string }) {
     this.accessToken = accessToken;
+    this.account = new FakeMetaAccount(accessToken);
   }
 
   /** Returns the address to use as WHATSAPP_API_URL. */
@@ -95,7 +100,9 @@ export class FakeGraphApi {
 
   private async handle(request: IncomingMessage, response: ServerResponse): Promise<void> {
     this.calls.push(`${request.method ?? ''} ${request.url ?? ''}`);
-    const body: unknown = request.method === 'POST' ? await json(request) : undefined;
+    const written = request.method === 'POST' ? await text(request) : '';
+    // Subscribing an app has no body.
+    const body: unknown = written === '' ? undefined : JSON.parse(written);
     const failure = this.failures.shift();
     const delayMs = this.delayMs;
     this.delayMs = 0;
@@ -119,6 +126,20 @@ export class FakeGraphApi {
       sendError(response, failure.status, failure.code);
       return;
     }
+    const ofAccount = this.account.answer(
+      request.method ?? '',
+      new URL(request.url ?? '', this.url),
+      request.headers.authorization?.replace(/^Bearer /, ''),
+      body,
+    );
+    if (ofAccount) {
+      if ('body' in ofAccount) {
+        sendJson(response, ofAccount.status, ofAccount.body);
+      } else {
+        sendError(response, ofAccount.status, ofAccount.code);
+      }
+      return;
+    }
     if (request.headers.authorization !== `Bearer ${this.accessToken}`) {
       sendError(response, 401, 190);
       return;
@@ -140,9 +161,9 @@ export class FakeGraphApi {
       sendError(response, 400, 100);
       return;
     }
-    const { to, text } = message.data;
+    const { to, text: written } = message.data;
     const id = `wamid.FAKE_${(this.sent.length + 1).toString()}`;
-    this.sent.push({ id, phoneNumberId, to, text: text.body });
+    this.sent.push({ id, phoneNumberId, to, text: written.body });
     sendJson(response, 200, {
       messaging_product: 'whatsapp',
       contacts: [{ input: to, wa_id: to }],
