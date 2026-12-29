@@ -16,7 +16,8 @@
     "test": "node --experimental-vm-modules --disable-warning=ExperimentalWarning node_modules/jest/bin/jest.js --config jest.config.js",
     "test:integration": "node --env-file-if-exists=../../.env --experimental-vm-modules --disable-warning=ExperimentalWarning node_modules/jest/bin/jest.js --config jest.integration.config.js",
     "test:conversations": "node --env-file-if-exists=../../.env --experimental-vm-modules --disable-warning=ExperimentalWarning node_modules/jest/bin/jest.js --config jest.conversations.config.js",
-    "test:load": "node --env-file-if-exists=../../.env --experimental-vm-modules --disable-warning=ExperimentalWarning node_modules/jest/bin/jest.js --config jest.load.config.js"
+    "test:load": "node --env-file-if-exists=../../.env --experimental-vm-modules --disable-warning=ExperimentalWarning node_modules/jest/bin/jest.js --config jest.load.config.js",
+    "models:compare": "node --env-file-if-exists=../../.env --experimental-vm-modules --disable-warning=ExperimentalWarning node_modules/jest/bin/jest.js --config jest.comparison.config.js"
   },
   "dependencies": {
     "@nestjs/common": "^12.7.6",

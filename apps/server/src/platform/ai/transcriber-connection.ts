@@ -5,8 +5,11 @@ import { FakeTranscriber } from './fake-ai.js';
 import { HttpTranscriber, TranscriberWithBackup } from './transcriber-providers.js';
 import type { Transcriber } from './transcriber.js';
 
-const OPENROUTER_URL = 'https://openrouter.ai/api/v1/audio/transcriptions';
-const GROQ_URL = 'https://api.groq.com/openai/v1/audio/transcriptions';
+/** Where each provider transcribes. The comparison of models uses the same ones. */
+export const TRANSCRIBER_URLS = {
+  openrouter: 'https://openrouter.ai/api/v1/audio/transcriptions',
+  groq: 'https://api.groq.com/openai/v1/audio/transcriptions',
+};
 
 /** Of Groq. It is not configured: it only answers when the first one fails (D-116). */
 const BACKUP_MODEL = 'whisper-large-v3';
@@ -25,7 +28,7 @@ export function connectTranscriber(
       {
         provider: 'openrouter',
         transcriber: counted({
-          url: OPENROUTER_URL,
+          url: TRANSCRIBER_URLS.openrouter,
           apiKey: OPENROUTER_API_KEY,
           model: TRANSCRIBER_MODEL,
         }),
@@ -33,7 +36,7 @@ export function connectTranscriber(
       {
         provider: 'groq',
         transcriber: counted({
-          url: GROQ_URL,
+          url: TRANSCRIBER_URLS.groq,
           apiKey: GROQ_API_KEY,
           model: BACKUP_MODEL,
         }),
