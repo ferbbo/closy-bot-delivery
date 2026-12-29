@@ -4,7 +4,7 @@ Registro corto de lo decidido, lo propuesto y lo que falta. Una decisión se cam
 
 ## Aceptadas
 
-D-01 a D-08, D-14, D-17 y D-18 vienen de la especificación y del lienzo de arquitectura. D-09 a D-25 se aprobaron el 26 de diciembre de 2026. D-26 a D-31 las tomó M0.1; D-32 a D-37, M0.2; D-38 a D-41, M0.3; D-42 a D-45, C1; D-50 a D-52, M1; D-60 a D-62, M7; D-65 a D-69, M8; D-70 a D-79, C2; D-80 y D-81, M4.1; D-85 a D-87, M5; D-90 a D-93, M6.1; D-95 a D-98, M6.2; D-100 a D-109, C3; D-115 a D-119, M2.2; D-120 a D-124, M4.2; D-125 a D-129, M4.3; D-130 a D-132, M4.4; D-140 a D-147, C4; D-150 a D-154, M9.1; D-155 a D-159, M9.2; D-160 a D-164, M9.3; D-165 a D-167, M9.4; y D-171, el rediseño del panel: son fáciles de revertir y ferbbo no las ha revisado.
+D-01 a D-08, D-14, D-17 y D-18 vienen de la especificación y del lienzo de arquitectura. D-09 a D-25 se aprobaron el 26 de diciembre de 2026. D-26 a D-31 las tomó M0.1; D-32 a D-37, M0.2; D-38 a D-41, M0.3; D-42 a D-45, C1; D-50 a D-52, M1; D-60 a D-62, M7; D-65 a D-69, M8; D-70 a D-79, C2; D-80 y D-81, M4.1; D-85 a D-87, M5; D-90 a D-93, M6.1; D-95 a D-98, M6.2; D-100 a D-109, C3; D-115 a D-119, M2.2; D-120 a D-124, M4.2; D-125 a D-129, M4.3; D-130 a D-132, M4.4; D-140 a D-147, C4; D-150 a D-154, M9.1; D-155 a D-159, M9.2; D-160 a D-164, M9.3; D-165 a D-167, M9.4; D-185 y D-186, M10.4; y D-171, el rediseño del panel: son fáciles de revertir y ferbbo no las ha revisado.
 
 | ID | Decisión | Motivo |
 | --- | --- | --- |
@@ -166,6 +166,8 @@ D-01 a D-08, D-14, D-17 y D-18 vienen de la especificación y del lienzo de arqu
 | D-182 | El token y el PIN entran por variables de entorno solo para ese comando, y nunca van en el archivo ni en `.env.example`. El token se guarda sellado (D-68); el PIN no se guarda | El archivo se comparte y se copia. Quien necesita el PIN después es una persona, no el sistema |
 | D-183 | `save` reconoce al restaurante por el identificador del número en Meta o por el número, y rechaza un archivo con otro nombre. Si el identificador cambió, lo actualiza | Meta da otro identificador al mover el número de cuenta: crear un restaurante nuevo dejaría atrás los pedidos y los clientes; por eso también rechaza un nombre que ya está con otro número. El nombre evita escribir uno sobre otro, como en D-56 |
 | D-184 | `MetaAccountClient` no tiene una clase abstracta aparte: su versión falsa es `FakeGraphApi`, por HTTP | Solo lo usa un comando, y nadie necesita otra implementación. Con la falsa por HTTP se prueba también el cliente real (D-40) |
+| D-185 | La comparativa de modelos corre sobre el recorrido completo de `test/conversations`, con Jest y un Postgres temporal, y vive en `test/comparison/`. Cada candidato va sin respaldo y con el mismo decisor. Acierta si al final queda el pedido esperado, no por lo que escribe | Así se compara lo que hará el bot en producción, con sus herramientas y sus guardas, y no una pregunta suelta. La alternativa, otro modelo que califique las respuestas, agrega un juez que también se equivoca. Costo: los mensajes del cliente son fijos, y el tono lo juzga una persona leyendo |
+| D-186 | Los transcriptores se comparan por palabras cambiadas, perdidas o agregadas, sin tildes ni mayúsculas, contra lo que escribió una persona | Es la medida usual y no pide librería. Costo: «dos» y «2» cuentan como error, y pesa igual «sin» que «porfa»: hay que leer las diferencias |
 
 ## Propuestas
 
@@ -179,7 +181,7 @@ P-03, P-04, P-05 y P-14 tienen **respuesta provisional**: M0 se construye con su
 
 | ID | Pregunta | Bloquea | Mientras tanto |
 | --- | --- | --- | --- |
-| P-01 | ¿Qué modelos se usan en producción? | M10 | Los recomendados, detrás de interfaces |
+| P-01 | ¿Qué modelos se usan en producción? | M10 | Los recomendados, detrás de interfaces. La cierra una persona con la [comparativa](comparativa-de-modelos.md) |
 | P-02 | ¿Qué restaurante hace el piloto, y con número nuevo o coexistencia? | M10 | Semilla ficticia; el diseño sirve para ambos casos |
 | P-03 | ¿Los ítems del carrito van como JSON o en tabla propia? | Nada (provisional) | JSON: el carrito es transitorio |
 | P-04 | ¿Políticas y respuestas frecuentes en `restaurants` o en tabla propia? | Nada (provisional) | En `restaurants` hasta la fase 2 |

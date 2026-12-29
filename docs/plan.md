@@ -317,7 +317,7 @@ Cada pantalla incluye sus rutas en la API y sus pruebas en navegador.
 
 **M10.4 · Comparativa de modelos**
 
-- [ ] Programa que compara modelos y transcriptores, probado con conversaciones inventadas
+- [x] Programa que compara modelos y transcriptores, probado con conversaciones inventadas
 
 ### Lo que hace una persona
 
@@ -327,7 +327,7 @@ Ninguna tarea programada toma esto:
 - [ ] Iniciar la verificación del negocio y las plantillas en Meta. Puede retrasar la salida más que el código: conviene empezar con el lote 0
 - [ ] Staging y producción en Railway, con el límite de gasto activo y la recuperación probada
 - [ ] Alta del restaurante en Meta y validación de la coexistencia con su número actual
-- [ ] Comparativa con 30 a 50 conversaciones reales, que nunca se suben al repositorio
+- [ ] Comparativa con 30 a 50 conversaciones reales, que nunca se suben al repositorio, con [su guía](comparativa-de-modelos.md)
 
 **La fase 1 cierra cuando** un pedido real, en efectivo y por transferencia, recorre el flujo completo en producción hasta quedar entregado y pagado.
 

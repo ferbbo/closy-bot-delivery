@@ -18,9 +18,9 @@ La fila no nombra `F-xx` ni `T-xx`. Supuestos, no pedidos: cada candidato atiend
 
 Ruta: todas en línea, sin motivo para delegar.
 
-- [ ] **T1** (S1, S3): leer y validar la carpeta de la comparativa, y contar las palabras equivocadas.
-- [ ] **T2** (S1, S4): correr los candidatos y escribir el resultado.
-- [ ] **T3** (S1, S2, S3): el comando, la guía y el cierre.
+- [x] **T1** (S1, S3): leer y validar la carpeta de la comparativa, y contar las palabras equivocadas. Commit `3e12445`.
+- [x] **T2** (S1, S4): correr los candidatos y escribir el resultado, con el comando. Commit `c09280b`.
+- [ ] **T3** (S1, S2, S3): la guía, los documentos y el cierre.
 
 ## Log
 
@@ -37,3 +37,6 @@ Ruta: todas en línea, sin motivo para delegar.
   > - [ ] Programa que compara modelos y transcriptores, probado con conversaciones inventadas
 
 - **L2.** Carril A toma el turno, 2026-12-29 02:08 UTC.
+- **L3.** T1 y T2: las pruebas se vieron en rojo antes del código. 33 pruebas nuevas, dentro de `pnpm test:conversations`, que corre en la CI.
+- **L4.** El comando completo corrió con el ejemplo y la red simulada (claves inventadas, `fetch` reemplazado): imprime las cifras, deja el archivo solo para su dueño y borra las bases temporales. No se ha llamado a Groq ni a OpenRouter.
+- **L5.** Cambio en código de producción: `model-connection.ts` y `transcriber-connection.ts` exportan las direcciones que ya usaban. Sus pruebas no cambiaron.
