@@ -120,6 +120,9 @@ export const SIGNALS_POLL_MS = 30_000;
 /** …and at the ones that compare two weeks, which read more. */
 export const WEEKLY_SIGNALS_POLL_MS = 60 * 60 * 1_000;
 
+/** Time Postgres has to give them: more than its own limits, for when not even those are enforced. */
+export const SIGNALS_READ_LIMIT_MS = 10_000;
+
 /** Time to deliver a notice to whoever operates the system. */
 export const OPS_NOTICE_LIMIT_MS = 10_000;
 

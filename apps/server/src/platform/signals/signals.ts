@@ -56,8 +56,8 @@ export const SIGNAL_RULES: Record<Signal, SignalRule> = {
     limit: 0,
     sustainedMs: 0,
     remindMs: HOUR_MS,
-    describe: (value) => `Mensajes que no le llegaron al cliente: ${value.toString()}`,
-    ended: 'No hay más mensajes sin entregar',
+    describe: (value) => `Mensajes que no le llegaron al cliente en 10 min: ${value.toString()}`,
+    ended: 'No ha fallado otro mensaje en 10 min',
   },
   tokens_per_order: {
     limit: 0.3,

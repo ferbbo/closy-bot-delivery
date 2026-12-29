@@ -10,12 +10,18 @@ import {
 import { CallTally } from '../ai/call-tally.js';
 import { Clock } from '../clock/clock.js';
 import { APP_CONFIG, type AppConfig } from '../config/app-config.js';
-import { OPS_NOTICE_LIMIT_MS, SIGNALS_POLL_MS, WEEKLY_SIGNALS_POLL_MS } from '../config/limits.js';
+import {
+  OPS_NOTICE_LIMIT_MS,
+  SIGNALS_POLL_MS,
+  SIGNALS_READ_LIMIT_MS,
+  WEEKLY_SIGNALS_POLL_MS,
+} from '../config/limits.js';
 import { Database } from '../database/database.js';
 import { AppLogger } from '../logging/app-logger.js';
 import { OpsChannel } from './ops-channel.js';
 import { type Notice, SignalJudge } from './signal-judge.js';
 import { type Readings, SIGNAL_RULES } from './signals.js';
+import { withTimeLimit } from './time-limit.js';
 
 const TITLES: Record<Notice['kind'], string> = {
   started: '🔴 Closy Delivery',
@@ -30,6 +36,7 @@ export class SignalWatch implements OnApplicationBootstrap, OnModuleDestroy {
   private readonly judge = new SignalJudge();
   private readonly stopping = new AbortController();
   private running = Promise.resolve();
+  private weekly: Readings = {};
   private weeklyReadAt = -Infinity;
 
   constructor(
@@ -56,8 +63,19 @@ export class SignalWatch implements OnApplicationBootstrap, OnModuleDestroy {
 
   /** One look at everything. It never throws: the loop would end, and nobody would know. */
   async look(): Promise<void> {
-    const readings = { ...(await this.readDatabase()), model_errors: this.tally.failedShare() };
-    for (const notice of this.judge.judge(readings, this.clock.now())) {
+    const now = this.clock.now();
+    const current = await this.readDatabase(now);
+    const readings: Readings = {
+      ...current,
+      // Without Postgres there is nothing to compare.
+      ...(current.database_unreachable === 0 && (await this.readWeekly(now))),
+      model_errors: this.tally.failedShare(),
+    };
+    for (const notice of this.judge.judge(readings, now)) {
+      // A worker that stops has no time for all of them, and the next one will see the same.
+      if (this.stopping.signal.aborted) {
+        return;
+      }
       await this.tell(notice);
     }
   }
@@ -72,22 +90,33 @@ export class SignalWatch implements OnApplicationBootstrap, OnModuleDestroy {
     }
   }
 
-  private async readDatabase(): Promise<Readings> {
-    const now = this.clock.now();
+  private async readDatabase(now: Date): Promise<Readings> {
     try {
-      const readings: Readings = {
-        ...(await this.database.readSignals(now)),
-        database_unreachable: 0,
-      };
-      if (now.getTime() - this.weeklyReadAt >= WEEKLY_SIGNALS_POLL_MS) {
-        Object.assign(readings, await this.database.readWeeklySignals(now));
-        this.weeklyReadAt = now.getTime();
-      }
-      return readings;
+      const current = await withTimeLimit(this.database.readSignals(now), SIGNALS_READ_LIMIT_MS);
+      return { ...current, database_unreachable: 0 };
     } catch (error) {
       this.logger.error('No se pudieron medir las señales', {}, error);
       return { database_unreachable: 1 };
     }
+  }
+
+  /**
+   * Measured once an hour and remembered: a notice that did not arrive is repeated in the next
+   * look. If it fails it also waits, because it is the one that reads the most.
+   */
+  private async readWeekly(now: Date): Promise<Readings> {
+    if (now.getTime() - this.weeklyReadAt >= WEEKLY_SIGNALS_POLL_MS) {
+      this.weeklyReadAt = now.getTime();
+      try {
+        this.weekly = await withTimeLimit(
+          this.database.readWeeklySignals(now),
+          SIGNALS_READ_LIMIT_MS,
+        );
+      } catch (error) {
+        this.logger.error('No se pudo comparar la semana con la anterior', {}, error);
+      }
+    }
+    return this.weekly;
   }
 
   private async tell(notice: Notice): Promise<void> {

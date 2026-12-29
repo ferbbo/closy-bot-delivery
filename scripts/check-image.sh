@@ -29,18 +29,18 @@ docker exec "$database" psql --quiet --username closy \
   --command "CREATE ROLE closy_app LOGIN PASSWORD 'closy'"
 
 # The command of .railway/railway.ts. The second time, the way both services do it, changes nothing.
-for _ in 1 2; do
+for expected in 'All migrations have been successfully applied' 'No pending migrations'; do
   migrated=$(docker run --rm --network "$network" \
     --env "DATABASE_MIGRATION_URL=postgresql://closy:closy@$database:5432/closy" "$image" \
     node node_modules/prisma/build/index.js migrate deploy 2>&1) || {
     echo "migrations: $migrated" >&2
     exit 1
   }
+  if [[ "$migrated" != *"$expected"* ]]; then
+    echo "migrations: expected «$expected»: $migrated" >&2
+    exit 1
+  fi
 done
-if [[ "$migrated" != *'No pending migrations'* ]]; then
-  echo "migrations: not applied: $migrated" >&2
-  exit 1
-fi
 echo 'migrations: applied from the image'
 
 for name in api worker; do

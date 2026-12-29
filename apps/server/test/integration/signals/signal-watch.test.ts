@@ -4,7 +4,11 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from '@jest/glo
 
 import { CallTally } from '../../../src/platform/ai/call-tally.js';
 import { FakeClock } from '../../../src/platform/clock/fake-clock.js';
-import { Database } from '../../../src/platform/database/database.js';
+import {
+  Database,
+  type DatabaseSignals,
+  type WeeklySignals,
+} from '../../../src/platform/database/database.js';
 import { FakeOpsChannel } from '../../../src/platform/signals/ops-channel.js';
 import { SignalWatch } from '../../../src/platform/signals/signal-watch.js';
 import { recordingLogger } from '../../support/recording-logger.js';
@@ -195,7 +199,7 @@ describe('signals of the system', () => {
       await watch.look();
       expect(texts().sort()).toEqual([
         '🔴 Closy Delivery: Falla el 20 % de las llamadas al modelo o al transcriptor (límite: 10 %).',
-        '🔴 Closy Delivery: Mensajes que no le llegaron al cliente: 1.',
+        '🔴 Closy Delivery: Mensajes que no le llegaron al cliente en 10 min: 1.',
       ]);
       expect(records.filter(({ level }) => level === 'error')).toMatchObject([
         { signal: 'failed_messages', status: 'started', value: 1 },
@@ -214,7 +218,7 @@ describe('signals of the system', () => {
       expect(texts().sort()).toEqual([
         '🟢 Closy Delivery, ya pasó: El modelo y el transcriptor vuelven a responder.',
         '🟢 Closy Delivery, ya pasó: Los turnos vuelven a tomarse a tiempo.',
-        '🟢 Closy Delivery, ya pasó: No hay más mensajes sin entregar.',
+        '🟢 Closy Delivery, ya pasó: No ha fallado otro mensaje en 10 min.',
       ]);
     });
 
@@ -232,18 +236,98 @@ describe('signals of the system', () => {
     });
 
     it('says that Postgres does not answer, and does not take it as the end of the rest', async () => {
-      const unreachable = new Database('postgresql://closy_app:closy@127.0.0.1:1/closy');
-      const { clock, watch, texts } = watchOn(unreachable);
+      const database = new FailingDatabase(db.appUrl);
+      const { clock, watch, texts } = watchOn(database);
+      const place = await openConversation();
+      await failMessage(place, NOW);
+      await watch.look();
+      expect(texts()).toHaveLength(1);
 
+      database.failing = 'everything';
+      clock.advance(30_000);
       await watch.look();
       expect(texts()).toEqual([]);
       clock.advance(2 * 60_000);
       await watch.look();
-
       expect(texts()).toEqual([
         '🔴 Closy Delivery: Postgres no responde: el bot no puede atender.',
       ]);
-      await unreachable.onApplicationShutdown();
+
+      database.failing = 'nothing';
+      await watch.look();
+      expect(texts()).toEqual(['🟢 Closy Delivery, ya pasó: Postgres vuelve a responder.']);
+      await database.onApplicationShutdown();
+    });
+
+    it('does not take a weekly comparison that fails for the whole of Postgres', async () => {
+      const database = new FailingDatabase(db.appUrl);
+      const { clock, watch, texts, records } = watchOn(database);
+      database.failing = 'weekly';
+      await failMessage(await openConversation(), NOW);
+
+      await watch.look();
+      clock.advance(3 * 60_000);
+      await watch.look();
+
+      expect(texts()).toEqual([
+        '🔴 Closy Delivery: Mensajes que no le llegaron al cliente en 10 min: 1.',
+      ]);
+      // It waits an hour before it tries again: it is the query that reads the most.
+      expect(records.filter(({ level, signal }) => level === 'error' && !signal)).toHaveLength(1);
+      await database.onApplicationShutdown();
+    });
+
+    it('insists right away on a weekly notice, although it is measured once an hour', async () => {
+      const database = new FailingDatabase(db.appUrl);
+      database.weekly = { tokens_per_order: 0.5, messages_per_order: 0 };
+      const { clock, watch, texts, channel } = watchOn(database);
+      channel.notices.failNext({ reason: 'timeout' });
+
+      for (let look = 0; look < 3; look += 1) {
+        await watch.look();
+        clock.advance(30_000);
+      }
+
+      expect(texts()).toHaveLength(2);
+      expect(database.weeklyReads).toBe(1);
+      await database.onApplicationShutdown();
+    });
+
+    it('leaves the notices for later if the worker is stopping', async () => {
+      const { tally, watch, channel } = watchOn(db.database);
+      await failMessage(await openConversation(), NOW);
+      for (let call = 0; call < 10; call += 1) {
+        tally.record(false);
+      }
+      const send = channel.send.bind(channel);
+      channel.send = async (notice) => {
+        void watch.onModuleDestroy();
+        return send(notice);
+      };
+
+      await watch.look();
+
+      expect(channel.notices.requests).toHaveLength(1);
     });
   });
 });
+
+/** The real one, that stops answering when the test says so. */
+class FailingDatabase extends Database {
+  failing: 'nothing' | 'weekly' | 'everything' = 'nothing';
+  weekly: WeeklySignals = { tokens_per_order: null, messages_per_order: null };
+  weeklyReads = 0;
+
+  override readSignals(now: Date): Promise<DatabaseSignals> {
+    return this.failing === 'everything'
+      ? Promise.reject(new Error('sin red'))
+      : super.readSignals(now);
+  }
+
+  override readWeeklySignals(): Promise<WeeklySignals> {
+    this.weeklyReads += 1;
+    return this.failing === 'nothing'
+      ? Promise.resolve(this.weekly)
+      : Promise.reject(new Error('sin red'));
+  }
+}
