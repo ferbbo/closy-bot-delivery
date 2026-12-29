@@ -24,6 +24,9 @@ const FILE_NAME = /^[\w-]+(?:\.\w+)?$/;
  * provider can forget it: they only receive complete keys that were already checked.
  */
 export abstract class Bucket {
+  /** Where the links go. The panel lets the browser open files only from there. */
+  abstract readonly origin: string;
+
   /** Saves a file and returns the key to find it later. The same name replaces the file. */
   async save({
     restaurantId,

@@ -14,6 +14,7 @@ export interface S3BucketOptions extends BucketKeys {
 
 /** Any bucket compatible with S3. */
 export class S3Bucket extends Bucket {
+  readonly origin: string;
   private readonly baseUrl: string;
 
   constructor(
@@ -23,6 +24,7 @@ export class S3Bucket extends Bucket {
   ) {
     super();
     this.baseUrl = addressOf(options);
+    this.origin = new URL(this.baseUrl).origin;
   }
 
   protected async put({
