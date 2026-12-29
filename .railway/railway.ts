@@ -8,16 +8,29 @@ import { bucket, database, defineRailway, github, project, service } from 'railw
 const REGION = 'us-east4-eqdc4a';
 const BUCKET_REGION = 'iad';
 
+/**
+ * `inUse` is the one of both processes: after a recovery, the restored one (docs/despliegue.md).
+ * `kept` are the ones that nobody uses and are not lost yet. A database that exists in Railway and
+ * is not named here is DELETED by the next `apply`.
+ */
+const DATABASES: Record<'staging' | 'production', { inUse: string; kept: string[] }> = {
+  staging: { inUse: 'postgres', kept: [] },
+  production: { inUse: 'postgres', kept: [] },
+};
+
 export default defineRailway((ctx) => {
   const isProduction = ctx.isEnvironment('production');
+  const { inUse, kept } = DATABASES[isProduction ? 'production' : 'staging'];
 
-  // The version of compose.yaml and of the CI. Without a minor version: point-in-time
-  // recovery needs the image to keep moving.
-  const postgres = database('postgres', 'postgres', {
-    image: 'ghcr.io/railwayapp-templates/postgres-ssl:16',
-    region: REGION,
-    volume: { region: REGION, backupSchedules: ['DAILY', 'WEEKLY'] },
-  });
+  // The version of compose.yaml and of the CI. Without a minor version: point-in-time recovery needs
+  // the image to keep moving.
+  const databaseOf = (name: string) =>
+    database(name, 'postgres', {
+      image: 'ghcr.io/railwayapp-templates/postgres-ssl:16',
+      region: REGION,
+      volume: { region: REGION, backupSchedules: ['DAILY', 'WEEKLY'] },
+    });
+  const postgres = databaseOf(inUse);
 
   const files = bucket('files', {
     region: BUCKET_REGION,
@@ -30,8 +43,7 @@ export default defineRailway((ctx) => {
   const settings = {
     NODE_ENV: 'production',
     LOG_LEVEL: 'info',
-    DATABASE_URL:
-      'postgresql://closy_app:${{shared.CLOSY_APP_PASSWORD}}@${{postgres.PGHOST}}:${{postgres.PGPORT}}/${{postgres.PGDATABASE}}',
+    DATABASE_URL: `postgresql://closy_app:\${{shared.CLOSY_APP_PASSWORD}}@\${{${inUse}.PGHOST}}:\${{${inUse}.PGPORT}}/\${{${inUse}.PGDATABASE}}`,
     WHATSAPP_API_URL: 'https://graph.facebook.com',
     WHATSAPP_API_VERSION: ctx.shared.WHATSAPP_API_VERSION,
     WHATSAPP_APP_SECRET: ctx.shared.WHATSAPP_APP_SECRET,
@@ -80,8 +92,8 @@ export default defineRailway((ctx) => {
       // send each notice of the signals twice. Turns are safe with more (D-18).
       replicas: { [REGION]: 1 },
       deploy: {
-        // Both services do it, because each one deploys on its own: whoever comes second finds
-        // nothing to apply. If it fails, the version that was running goes on.
+        // Both services do it, because each one deploys on its own: whoever comes second waits up to
+        // 10 s and finds nothing to apply. If it fails, the version that was running goes on.
         preDeployCommand: ['node node_modules/prisma/build/index.js migrate deploy'],
         preDeployTimeoutSeconds: 300,
         healthcheckPath: '/health',
@@ -96,7 +108,9 @@ export default defineRailway((ctx) => {
 
   return project('closy-delivery', {
     // Railway writes its own in the database, also the ones of point-in-time recovery.
-    variables: { ignore: ['RAILWAY_*', 'postgres/*'] },
-    resources: [postgres, files, processOf('api'), processOf('worker')],
+    variables: {
+      ignore: ['RAILWAY_*', ...[inUse, ...kept].map((name) => `${name}/*`)],
+    },
+    resources: [postgres, ...kept.map(databaseOf), files, processOf('api'), processOf('worker')],
   });
 });

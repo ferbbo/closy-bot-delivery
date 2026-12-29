@@ -23,6 +23,7 @@ describe('.railway/railway.ts', () => {
     const settings = /const settings = \{(.*?)\n {2}\};/s.exec(source)?.[1] ?? '';
     const names = [...settings.matchAll(/^ {4}([A-Z_]+):/gm)].map(([, name]) => name);
 
+    expect(names).not.toHaveLength(0);
     expect([...names, ...GIVEN_BY_RAILWAY].sort()).toEqual(
       [...APP_CONFIG_VARIABLES, ...OF_THE_MIGRATIONS].sort(),
     );

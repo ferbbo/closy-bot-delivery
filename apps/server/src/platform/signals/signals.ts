@@ -52,6 +52,7 @@ export const SIGNAL_RULES: Record<Signal, SignalRule> = {
       `Falla el ${percent(value)} de las llamadas al modelo o al transcriptor (límite: 10 %)`,
     ended: 'El modelo y el transcriptor vuelven a responder',
   },
+  // The 10 minutes are the ones of `current_signals`, in the migrations.
   failed_messages: {
     limit: 0,
     sustainedMs: 0,

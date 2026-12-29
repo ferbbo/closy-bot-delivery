@@ -24,11 +24,7 @@ for _ in $(seq 60); do
   docker exec "$database" pg_isready --quiet --host 127.0.0.1 --username closy && break
   sleep 0.5
 done
-# The migrations create this role without a login. Creating it first is what docs/despliegue.md asks.
-docker exec "$database" psql --quiet --username closy \
-  --command "CREATE ROLE closy_app LOGIN PASSWORD 'closy'"
-
-# The command of .railway/railway.ts. The second time, the way both services do it, changes nothing.
+# The command of .railway/railway.ts. Both services run it: the second time changes nothing.
 for expected in 'All migrations have been successfully applied' 'No pending migrations'; do
   migrated=$(docker run --rm --network "$network" \
     --env "DATABASE_MIGRATION_URL=postgresql://closy:closy@$database:5432/closy" "$image" \
@@ -42,6 +38,9 @@ for expected in 'All migrations have been successfully applied' 'No pending migr
   fi
 done
 echo 'migrations: applied from the image'
+# They create this role without a login: each environment gives it its password (docs/despliegue.md).
+docker exec "$database" psql --quiet --username closy \
+  --command "ALTER ROLE closy_app LOGIN PASSWORD 'closy'"
 
 for name in api worker; do
   container=$(docker run --detach --network "$network" --env NODE_ENV=development \

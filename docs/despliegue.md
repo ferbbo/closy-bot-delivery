@@ -31,7 +31,7 @@ Empieza por `staging`. Repite todo para `production` cuando `staging` funcione.
 
 1. **Crea el proyecto y el entorno** en Railway, y conéctalos: `railway login` y `railway link`. El entorno se llama exactamente `staging` o `production`.
 2. **Crea la rama `production`,** solo para ese entorno: `git push origin <commit>:refs/heads/production`.
-3. **Escribe las variables compartidas** en *Project Settings → Shared Variables*, y séllalas:
+3. **Escribe las variables compartidas** en *Project Settings → Shared Variables*, y guarda una copia de todas en tu gestor de claves: unas se vuelven a pedir en otros pasos, y una variable sellada no se puede volver a ver.
 
    | Variable | De dónde sale |
    | --- | --- |
@@ -42,9 +42,9 @@ Empieza por `staging`. Repite todo para `production` cuando `staging` funcione.
    | `AGENT_MODEL`, `AGENT_FALLBACK_MODEL`, `TRANSCRIBER_MODEL`, `INJECTION_GUARD_MODEL`, `DECIDER_MODEL` | Los de [agente-conversacional.md](agente-conversacional.md), con el nombre que les da cada proveedor |
    | `ALERTS_WEBHOOK_URL` | El chat de los avisos |
 
-   Guarda una copia de `CREDENTIALS_ENCRYPTION_KEY` fuera de Railway: sin ella no se abren los tokens de Meta (D-68).
+   Sin `CREDENTIALS_ENCRYPTION_KEY` no se abren los tokens de Meta (D-68): perderla obliga a cargarlos otra vez.
 4. **Revisa y aplica:** `railway config plan`, y si solo agrega lo de la primera tabla, `railway config apply`.
-5. **Dale su clave al rol de la aplicación.** El primer despliegue crea las tablas y el rol `closy_app`, pero falla al arrancar porque el rol aún no puede entrar. Es lo esperado. Con `railway connect postgres`:
+5. **Dale su clave al rol de la aplicación.** El primer despliegue crea las tablas y el rol `closy_app`, pero falla al arrancar porque el rol aún no puede entrar. Es lo esperado. Si las tablas no están, la base no alcanzó a arrancar: *Redeploy* en `api` primero. Con `railway connect postgres`:
 
    ```sql
    \password closy_app
@@ -55,18 +55,25 @@ Empieza por `staging`. Repite todo para `production` cuando `staging` funcione.
 6. **Dale un dominio a `api`** en *Settings → Networking*. El `worker` y `postgres` no llevan dominio público.
 7. **Activa la recuperación:** `railway postgres pitr enable --service postgres`. Solo cubre desde ese momento.
 8. **Pon el límite de gasto** y los **avisos de Railway**, que están más abajo.
-9. **Comprueba** la lista de «Después de cada despliegue».
+9. **Comprueba** que `/health` responde, que los dos servicios están activos y que el panel muestra la entrada.
 
-El alta del restaurante en Meta la trae M10.3.
+Entrar al panel y pedir por WhatsApp se comprueba cuando exista el restaurante. Su alta la trae M10.3; después siguen el menú (`catalog:load`) y los accesos (`staff:access`), que están en el [README](../README.md).
 
 ## Publicar un cambio
 
 1. El pull request se fusiona en `main` y `staging` se actualiza solo.
 2. Prueba un pedido completo en `staging`, con el número de prueba de Meta. Si cambió un prompt, una herramienta o un modelo, corre antes `pnpm test:conversations:real`; si cambiaron turnos, colas o límites, `pnpm test:load`.
 3. Lleva ese mismo commit a producción, fuera de la hora pico: `git push origin <commit>:production`. Si git lo rechaza porque no es un avance directo, detente: alguien publicó otra cosa.
-4. Si cambió `.railway/railway.ts`, corre `railway config plan` y `apply` en el entorno. Railway no lee ese archivo al desplegar.
+4. Si cambió `.railway/railway.ts`, corre `railway config plan` y `apply` en el entorno. Railway no lee ese archivo al desplegar. **Si el plan propone borrar algo que no esperas, no lo apliques:** lo que existe en Railway y no está en el archivo se borra, también una base.
 
-En cada despliegue, antes de arrancar, Railway aplica las migraciones desde la imagen nueva. Si fallan, el despliegue se detiene y sigue la versión anterior. Los dos servicios corren ese paso y el segundo no encuentra nada que hacer. Mientras se despliega conviven la versión vieja y la nueva: por eso toda migración es compatible con el código anterior.
+En cada despliegue, antes de arrancar, Railway aplica las migraciones desde la imagen nueva. Si fallan, el despliegue se detiene y sigue la versión anterior. Los dos servicios corren ese paso y el segundo no encuentra nada que hacer. Railway no lo reintenta:
+
+| El paso previo falla con | Qué hacer |
+| --- | --- |
+| `Timed out trying to acquire a postgres advisory lock` | El otro servicio tardó más de 10 s migrando. Cuando termine, *Redeploy* en este |
+| Una migración que falló | Ninguna otra se aplica hasta resolverla. Corrige la causa y sigue la guía de Prisma, con [`migrate resolve`](https://www.prisma.io/docs/orm/prisma-migrate/workflows/patching-and-hotfixing) |
+
+Mientras se despliega conviven la versión vieja y la nueva: por eso toda migración es compatible con el código anterior.
 
 ### Después de cada despliegue
 
@@ -77,7 +84,7 @@ En cada despliegue, antes de arrancar, Railway aplica las migraciones desde la i
 
 ### Volver atrás
 
-En el servicio, *Deployments → ⋮ → Rollback*, en `api` y en `worker`. Vuelve la imagen y las variables, **no la base**: una migración no se deshace, y no hace falta porque es compatible con el código anterior. Mueve después la rama `production` con un commit que revierta el cambio, o el siguiente despliegue lo traerá otra vez.
+En el servicio, *Deployments → ⋮ → Rollback*, en `api` y en `worker`. Railway guarda la imagen anterior 120 horas en el plan Pro; después hay que volver a compilarla. Vuelven la imagen y las variables, **no la base**: una migración no se deshace, y no hace falta porque es compatible con el código anterior. Mueve después la rama `production` con un commit que revierta el cambio, o el siguiente despliegue lo traerá otra vez.
 
 ## Límite de gasto
 
@@ -123,25 +130,36 @@ El objetivo es volver a cualquier momento de las últimas cuatro semanas. Lo da 
 2. **Restaura en una base nueva,** a un momento justo anterior al daño. La original no se toca:
 
    ```bash
-   railway postgres pitr restore --service postgres --new-service-name postgres-restaurada --at 2026-12-31T17:55:00Z
+   railway postgres pitr restore --service postgres --new-service-name postgres2 --at 2026-12-31T17:55:00Z
    ```
 
-3. **Revisa los datos** con `railway connect postgres-restaurada`: los últimos pedidos y que `closy_app` exista.
-4. **No repitas mensajes.** La base vuelve a un momento en el que había mensajes por enviar que quizá ya salieron. Míralos, y marca como fallidos los que no deban salir otra vez:
+3. **Revisa los datos** con `railway connect postgres2`: los últimos pedidos y que `closy_app` exista.
+4. **No repitas respuestas.** La base vuelve a un momento con mensajes por enviar y turnos por atender, que quizá ya salieron. En `postgres2`, antes de encender nada:
 
    ```sql
-   SELECT id, created_at, status FROM outbox_messages WHERE status = 'pending' ORDER BY created_at;
+   BEGIN;
    UPDATE outbox_messages SET status = 'failed', last_error = 'restored' WHERE status = 'pending';
+   UPDATE conversations SET turn_pending_since = NULL, turn_ready_at = NULL,
+     turn_lease_id = NULL, turn_lease_expires_at = NULL, turn_attempts = 0
+   WHERE turn_pending_since IS NOT NULL OR turn_lease_id IS NOT NULL;
+   COMMIT;
    ```
 
-5. **Cambia una por otra.** Renombra `postgres` a `postgres-dañada` y `postgres-restaurada` a `postgres`: `api` y `worker` la nombran así. Corre `railway config plan`: si propone borrar una base, detente. Antes de seguir, mira en las variables de `api` que `DATABASE_URL` apunte a la nueva.
-6. **Despliega** `api` y `worker`, y haz la lista de «Después de cada despliegue».
-7. **Activa otra vez la recuperación** en la base nueva: no la hereda. Conserva la dañada hasta estar seguro.
+   Lo que quedó fallido aparece en el panel, para llamar a ese cliente. El bot no responde los turnos borrados hasta que el cliente escriba otra vez.
+5. **Cambia una por otra** en `.railway/railway.ts`, sin renombrar nada en Railway:
+
+   ```ts
+   production: { inUse: 'postgres2', kept: ['postgres'] },
+   ```
+
+   Corre `railway config plan`. Debe cambiar la dirección de la base en `api` y `worker`, y **no borrar ninguna**: si propone hacerlo, no lo apliques. Después, `railway config apply`.
+6. **Despliega** `api` y `worker`, y haz la lista de «Después de cada despliegue». Guarda el cambio del archivo en un pull request, o el siguiente `apply` lo deshará.
+7. **Activa otra vez la recuperación** en `postgres2`: no la hereda. Quita `postgres` de `kept` solo cuando ya no la necesites: eso la borra en el siguiente `apply`.
 8. **Llama a los clientes** con pedidos posteriores al momento elegido: esos pedidos y sus mensajes ya no están, y Meta no los reenvía porque los dio por entregados.
 
 ### Ensayo
 
-Una recuperación que nadie ha probado no cuenta. Antes de abrir producción, y después cada tres meses, haz los pasos 2 y 3 en `staging`, anota cuánto tardó y borra la base restaurada.
+Una recuperación que nadie ha probado no cuenta. Antes de abrir producción, y después cada tres meses, haz los pasos 2 a 4 en `staging`, sin detener nada, y anota cuánto tardó. Borra `postgres2` en Railway antes del siguiente `apply`.
 
 | Fecha | Entorno | Cuánto tardó | Quién |
 | --- | --- | --- | --- |

@@ -65,14 +65,16 @@ export class SignalWatch implements OnApplicationBootstrap, OnModuleDestroy {
   async look(): Promise<void> {
     const now = this.clock.now();
     const current = await this.readDatabase(now);
+    // Without Postgres there is nothing to compare.
+    const weekly = current.database_unreachable === 0 ? await this.readWeekly(now) : {};
     const readings: Readings = {
       ...current,
-      // Without Postgres there is nothing to compare.
-      ...(current.database_unreachable === 0 && (await this.readWeekly(now))),
+      ...weekly,
       model_errors: this.tally.failedShare(),
     };
     for (const notice of this.judge.judge(readings, now)) {
-      // A worker that stops has no time for all of them, and the next one will see the same.
+      // A worker that stops has no time for all of them. The next one sees again what still happens;
+      // that something ended is not said twice, and may not be said at all.
       if (this.stopping.signal.aborted) {
         return;
       }
@@ -102,7 +104,7 @@ export class SignalWatch implements OnApplicationBootstrap, OnModuleDestroy {
 
   /**
    * Measured once an hour and remembered: a notice that did not arrive is repeated in the next
-   * look. If it fails it also waits, because it is the one that reads the most.
+   * look. If it fails it keeps the last one for an hour, because it is the one that reads the most.
    */
   private async readWeekly(now: Date): Promise<Readings> {
     if (now.getTime() - this.weeklyReadAt >= WEEKLY_SIGNALS_POLL_MS) {

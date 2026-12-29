@@ -23,7 +23,7 @@ Ruta: todas en línea, sin motivo para delegar.
 - [x] **T2** (S5): la imagen puede aplicar las migraciones. Commits `2c94e1f` y `819b803`.
 - [x] **T3** (S2): las señales, medidas en el `worker`, y su aviso. Commits `8ba4e06` y `819b803`.
 - [x] **T4** (S1): la configuración de Railway. Commit `ea22147`.
-- [ ] **T5** (S3): la guía, los documentos y el cierre.
+- [x] **T5** (S3): la guía, los documentos y el cierre. Commit `7ac5afe` y el que corrige la recuperación.
 
 ## Log
 
@@ -53,3 +53,10 @@ Ruta: todas en línea, sin motivo para delegar.
   - No aplica: que `prisma` llegue a la imagen. Ya llegaba, porque su cliente lo pide.
   - El bucle de señales, sin prueba propia: lo recorre la prueba de carga (L11).
 - **L10.** T4: `.railway/railway.ts` se evaluó con el paquete `railway` 3.26.0 fuera del repositorio, para los dos entornos: sin errores del grafo ni de tipos. No se ha comparado con un proyecto real: `railway config plan` necesita una cuenta.
+- **L11.** Prueba de carga con las señales encendidas, 29 turnos por minuto durante 5 minutos, con `7ac5afe`: 95 % en 11,7 s, 43 pedidos de 43, sin mensajes fallidos y sin ningún aviso de más.
+- **L12.** RDD de `8ba4e06` a `7ac5afe` (`819b803` alto; los otros dos, medio): riesgo, resiliencia, legibilidad y fiabilidad, aprobada y confirmada (`review-d330dcc9866ed2c1`). Ocho observaciones, ninguna bloquea. Se corrigen los comentarios, la condición difícil de leer y el control de la prueba de Railway. Se dejan: la dirección del dueño en los servicios (D-178); un «ya pasó» que se pierde si el `worker` se apaga justo ahí, ahora escrito en el código; y no probar una lectura colgada de punta a punta, porque el límite ya tiene su prueba.
+- **L13.** Verificación independiente, por tocar el despliegue y una migración: S1, S2, S4 y S5 cumplidos; S3, a medias. Corregido:
+  - Recuperación: renombrar la base dejaba un plan que borraba la que se quería conservar. Ahora se cambia en `.railway/railway.ts`, por entorno, y se evaluó con el paquete. También limpia los turnos pendientes, y ese SQL se corrió en un Postgres.
+  - La guía: copia de los secretos, qué se puede comprobar antes del alta en Meta, qué hacer si falla el paso previo y las 120 horas para volver atrás.
+  - El control de la imagen sigue el orden de la guía: migrar y después dar la clave al rol.
+  - Se deja, anotado en D-175: una falsa alarma de latencia si una persona devuelve sin escribir varias conversaciones viejas.
