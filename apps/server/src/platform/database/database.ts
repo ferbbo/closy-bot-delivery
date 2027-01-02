@@ -101,6 +101,20 @@ export class Database implements OnModuleInit, OnApplicationShutdown {
     return row;
   }
 
+  /** Sign-in of whoever operates the service: whose active account it is. */
+  async findAdminUserByUsername(username: string): Promise<string | undefined> {
+    const [row] = await this.client.$queryRaw<{ id: string | null }[]>`
+      SELECT find_admin_user_by_username(${username}) AS id`;
+    return row?.id ?? undefined;
+  }
+
+  /** Nothing if it was deactivated. */
+  async readAdminUser(id: string): Promise<{ name: string; passwordHash: string } | undefined> {
+    const [row] = await this.client.$queryRaw<{ name: string; passwordHash: string }[]>`
+      SELECT name, password_hash AS "passwordHash" FROM read_admin_user(${id}::uuid)`;
+    return row;
+  }
+
   /** Turns that may run at once in all the restaurants. It changes without a deployment (P-08). */
   async maxConcurrentTurns(): Promise<number> {
     const [row] = await this.client.$queryRaw<{ limit: number | null }[]>`

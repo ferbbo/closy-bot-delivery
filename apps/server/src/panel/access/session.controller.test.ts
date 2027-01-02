@@ -4,7 +4,8 @@ import { type PanelApp, startPanelApp } from '../../../test/support/panel/panel-
 import { APP_CONFIG, type AppConfig } from '../../platform/config/app-config.js';
 import { SIGN_IN_ATTEMPTS_LIMIT } from '../../platform/config/limits.js';
 import type { StaffSession } from './panel-access.js';
-import { SessionController, SIGN_INS_AT_ONCE, SignInController } from './session.controller.js';
+import { SessionController, SignInController } from './session.controller.js';
+import { SIGN_INS_AT_ONCE } from './session-http.js';
 
 const ACCOUNT = { username: 'ana', password: 'una clave larga' };
 

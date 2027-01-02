@@ -530,3 +530,17 @@ model UsageEntry {
   @@index([createdAt])
   @@map("usage_entries")
 }
+
+/// Who operates the service, not a restaurant: it belongs to none, and sees figures of all of them.
+/// The application cannot read it: it goes through two functions.
+model AdminUser {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name         String
+  username     String   @unique
+  passwordHash String   @map("password_hash")
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("admin_users")
+}

@@ -10,6 +10,7 @@ import {
 
 import { SafeError } from '../../platform/logging/safe-error.js';
 import { PanelAccess, type StaffSession } from './panel-access.js';
+import { tokenIn } from './session-http.js';
 
 export const SESSION_COOKIE = 'closy_session';
 
@@ -51,14 +52,5 @@ export function staffOf(request: IncomingMessage): StaffSession {
 
 /** For what outlives its request, such as the live alerts: the session may end in the meantime. */
 export function sessionTokenOf(request: IncomingMessage): string | undefined {
-  return readCookie(request.headers.cookie, SESSION_COOKIE);
-}
-
-function readCookie(header: string | undefined, name: string): string | undefined {
-  const prefix = `${name}=`;
-  const found = header
-    ?.split(';')
-    .map((pair) => pair.trim())
-    .find((pair) => pair.startsWith(prefix));
-  return found?.slice(prefix.length);
+  return tokenIn(request, { name: SESSION_COOKIE });
 }

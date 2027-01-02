@@ -5,7 +5,7 @@ import { hashPassword, newPassword } from './passwords.js';
 import { normalizeUsername } from './username.js';
 
 /** Easy to write in a tablet, and the same for Postgres and for the code when in lower case. */
-const USERNAME = /^[a-z0-9][a-z0-9._-]{2,59}$/;
+export const USERNAME = /^[a-z0-9][a-z0-9._-]{2,59}$/;
 
 interface Who {
   /** The id that Meta gives to the number of the restaurant. */

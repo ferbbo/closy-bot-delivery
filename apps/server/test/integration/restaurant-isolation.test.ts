@@ -24,7 +24,7 @@ const TABLES = [
 ];
 
 /** Of the whole system: nothing of a restaurant is in them, and the application cannot read them. */
-const SYSTEM_TABLES = ['system_settings'];
+const SYSTEM_TABLES = ['system_settings', 'admin_users'];
 
 /** The application has no permission to update them, not even its own rows. */
 const NEVER_UPDATED_BY_THE_APP = ['restaurants', 'staff_users', 'order_events', 'usage_entries'];
