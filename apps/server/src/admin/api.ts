@@ -1,9 +1,45 @@
-/**
- * What the administration of the service and its page tell each other. The web imports these types,
- * so nothing here may import the database, NestJS or Node.
- */
+/** What the administration sends to its page. The page imports these types and nothing else. */
 
-/** Who is looking: whoever operates the service, never somebody of a restaurant. */
 export interface AdminView {
   name: string;
+}
+
+/** Orders that the agent took, by their status of today. */
+export interface OrderCounts {
+  /** The ones that count as managed by the agent (D-192). */
+  managed: number;
+  /** Of the managed ones, where somebody of the restaurant wrote before the order. */
+  managedWithHelp: number;
+  /** The managed ones are these two. */
+  delivered: number;
+  inProgress: number;
+  awaitingApproval: number;
+  cancelled: number;
+  rejected: number;
+}
+
+/** In units: what each one costs is not in this system. */
+export interface Usage {
+  messagesSent: number;
+  inputTokens: number;
+  outputTokens: number;
+  audioSeconds: number;
+}
+
+export interface BusinessMetrics {
+  restaurantId: string;
+  name: string;
+  orders: OrderCounts;
+  /** Of the managed orders, with their delivery, in pesos. */
+  sales: number;
+  conversations: number;
+  conversationsWithStaff: number;
+  usage: Usage;
+}
+
+/** Months are `YYYY-MM`, in the time of Bogotá. */
+export interface BusinessesMonth {
+  month: string;
+  currentMonth: string;
+  businesses: BusinessMetrics[];
 }

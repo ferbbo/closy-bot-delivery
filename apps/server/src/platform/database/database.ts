@@ -10,6 +10,7 @@ import {
 } from '../config/limits.js';
 import { SafeError } from '../logging/safe-error.js';
 import { type Prisma, PrismaClient } from './generated/client.js';
+import type { OrderStatus } from './generated/enums.js';
 
 /** An open transaction that already declared its restaurant. Every repository asks for one. */
 export interface RestaurantContext {
@@ -34,6 +35,33 @@ export interface WeeklySignals {
   messages_per_order: number | null;
 }
 
+/** From the first moment to the second, which is not included. */
+export interface Period {
+  from: Date;
+  to: Date;
+}
+
+/** Orders that the agent took in one restaurant, all with that status. */
+export interface BusinessOrders {
+  restaurantId: string;
+  status: OrderStatus;
+  /** Somebody of the restaurant wrote in the conversation before the order. */
+  helped: boolean;
+  orders: number;
+  total: number;
+}
+
+export interface BusinessUsage {
+  restaurantId: string;
+  name: string;
+  conversations: number;
+  conversationsWithStaff: number;
+  messagesSent: number;
+  inputTokens: number;
+  outputTokens: number;
+  audioSeconds: number;
+}
+
 type Work<T> = (context: RestaurantContext) => Promise<T>;
 type ClaimedWork<T> = (context: RestaurantContext, id: string) => Promise<T>;
 
@@ -42,7 +70,7 @@ const restaurantIdSchema = z.guid();
 /**
  * The only way to Postgres. There is no query without a restaurant: the client is private, and what
  * happens before the restaurant is known goes through the functions of D-20, which only return
- * identifiers.
+ * identifiers. What crosses all of them, for whoever operates the service, only returns sums.
  */
 export class Database implements OnModuleInit, OnApplicationShutdown {
   private readonly prisma: PrismaClient | undefined;
@@ -199,6 +227,22 @@ export class Database implements OnModuleInit, OnApplicationShutdown {
       throw new SafeError('Postgres no devolvió las señales de la semana');
     }
     return row;
+  }
+
+  /** Administration: what the agent took in each restaurant. Without orders, there is no row. */
+  readBusinessOrders({ from, to }: Period): Promise<BusinessOrders[]> {
+    return this.client.$queryRaw<BusinessOrders[]>`
+      SELECT restaurant_id AS "restaurantId", status::text AS status, helped, orders, total
+      FROM business_orders(${from.toISOString()}::timestamptz, ${to.toISOString()}::timestamptz)`;
+  }
+
+  /** Administration: every restaurant, by name, with what it used. */
+  readBusinessUsage({ from, to }: Period): Promise<BusinessUsage[]> {
+    return this.client.$queryRaw<BusinessUsage[]>`
+      SELECT restaurant_id AS "restaurantId", name, conversations,
+        conversations_with_staff AS "conversationsWithStaff", messages_sent AS "messagesSent",
+        input_tokens AS "inputTokens", output_tokens AS "outputTokens", audio_seconds AS "audioSeconds"
+      FROM business_usage(${from.toISOString()}::timestamptz, ${to.toISOString()}::timestamptz)`;
   }
 
   private claim<T>(

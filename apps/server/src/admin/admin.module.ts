@@ -10,10 +10,11 @@ import {
   AdminSessionController,
   AdminSignInController,
 } from './access/admin-session.controller.js';
+import { BusinessesController } from './businesses/businesses.controller.js';
 
 /** What whoever operates the service sees of all the restaurants (F-29). It only reads. */
 @Module({
-  controllers: [AdminSignInController, AdminSessionController],
+  controllers: [AdminSignInController, AdminSessionController, BusinessesController],
   providers: [
     {
       provide: AdminAccess,
