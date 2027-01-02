@@ -1,55 +1,13 @@
-import { useCallback, useEffect, useState } from 'react';
-
 import type { StaffView } from './api.js';
-import { callApi, isSignedOut } from './shell/http.js';
+import { callApi } from './shell/http.js';
 import { Shell } from './shell/Shell.js';
 import { SignIn } from './shell/SignIn.js';
+import { useAccess } from './shell/use-access.js';
 
-const RETRY_MS = 3_000;
+const readSession = async () => (await callApi('GET', 'session')) as StaffView;
 
-type Access =
-  | { status: 'checking'; hasFailed: boolean }
-  | { status: 'signed_out'; hasExpired: boolean }
-  | { status: 'signed_in'; staff: StaffView };
-
-/** Who is using the tablet decides what it shows. The session survives closing the page. */
 export function App() {
-  const [access, setAccess] = useState<Access>({ status: 'checking', hasFailed: false });
-  const isChecking = access.status === 'checking';
-
-  useEffect(() => {
-    if (!isChecking) {
-      return;
-    }
-    let isOver = false;
-    let retry: number | undefined;
-    const check = async () => {
-      let next: Access;
-      try {
-        next = { status: 'signed_in', staff: (await callApi('GET', 'session')) as StaffView };
-      } catch (error) {
-        next = isSignedOut(error)
-          ? { status: 'signed_out', hasExpired: false }
-          : { status: 'checking', hasFailed: true };
-      }
-      if (isOver) {
-        return;
-      }
-      setAccess(next);
-      if (next.status === 'checking') {
-        retry = window.setTimeout(() => void check(), RETRY_MS);
-      }
-    };
-    void check();
-    return () => {
-      isOver = true;
-      window.clearTimeout(retry);
-    };
-  }, [isChecking]);
-
-  const onSignedOut = useCallback((reason: 'left' | 'expired') => {
-    setAccess({ status: 'signed_out', hasExpired: reason === 'expired' });
-  }, []);
+  const { access, onSignedIn, onSignedOut } = useAccess(readSession);
 
   switch (access.status) {
     case 'checking':
@@ -64,13 +22,13 @@ export function App() {
     case 'signed_out':
       return (
         <SignIn
+          title="Entra al panel"
           hasExpired={access.hasExpired}
-          onSignedIn={(staff) => {
-            setAccess({ status: 'signed_in', staff });
-          }}
+          send={async (credentials) => (await callApi('POST', 'session', credentials)) as StaffView}
+          onSignedIn={onSignedIn}
         />
       );
     case 'signed_in':
-      return <Shell staff={access.staff} onSignedOut={onSignedOut} />;
+      return <Shell staff={access.session} onSignedOut={onSignedOut} />;
   }
 }

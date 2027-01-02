@@ -13,6 +13,8 @@ export function serveWeb(app: NestExpressApplication, directory: string): boolea
   const assets = join(directory, 'assets') + sep;
   app.useStaticAssets(directory, {
     redirect: false,
+    // `/admin` is `admin.html`, the administration of whoever operates the service.
+    extensions: ['html'],
     setHeaders: (response: { setHeader: (name: string, value: string) => unknown }, path) => {
       response.setHeader(
         'cache-control',
