@@ -14,6 +14,7 @@ Un restaurante de comidas rápidas con domicilio propio, una sede y un número e
 | Envío a cocina | Comanda en el panel con alerta sonora, una vez por pedido | Ticket impreso, KDS, POS |
 | Panel | Fase 1: operación. Fase 2: bandeja completa y configuración | Cierre de caja, rentabilidad, informes |
 | Escalamiento a humano | Alerta, pausa del bot y respuesta desde el panel | Reparto entre varios agentes |
+| Administración del servicio | Pedidos gestionados por el agente y consumo de cada negocio, por mes | Tarifas, cobros y facturas |
 
 Fuera de todas las fases de este documento: campañas, cupones y puntos, facturación electrónica, repartidores propios e integración con agregadores.
 
@@ -24,6 +25,7 @@ En la fase 1 el menú, las zonas y los accesos se cargan por script. El encargad
 - **Cliente:** escribe por WhatsApp.
 - **Encargado:** atiende pedidos y conversaciones en el panel, en tableta o computador. Hay varios por turno.
 - **Dueño:** configura el restaurante en el panel, desde la fase 2.
+- **Proveedor:** opera el servicio para todos los negocios. Tiene su propio acceso, en `/admin`, y no entra al panel de ninguno.
 
 ## Flujo de un pedido
 
@@ -80,6 +82,12 @@ Un pedido de más de $300.000 queda por aprobar y la conversación pasa al encar
 | F-21 | Registrar quién cerró cada pedido: el bot o una persona | El porcentaje cerrado por el bot sale de una consulta |
 | F-26 | Responder una sola vez a mensajes seguidos | Con menos de 3 segundos entre mensajes, una sola respuesta los cubre todos. Un turno a la vez por conversación, y dos conversaciones nunca se esperan entre sí |
 | F-27 | Pasar al encargado cuando el sistema falla | Tras tres fallos del turno, o si el proveedor de IA y su respaldo no responden, la conversación pasa al panel y el cliente recibe un único aviso. Si el worker cae, otra instancia retoma en un minuto |
+
+### Proveedor, en la administración
+
+| ID | Funcionalidad | Criterio de aceptación |
+| --- | --- | --- |
+| F-29 | Ver los pedidos gestionados por el agente y el consumo de cada negocio | Por mes de Bogotá y por negocio, con su total. Un pedido gestionado lo tomó el agente, llegó a la cocina y no se canceló ni se rechazó (D-192); se ve cuántos necesitaron antes a una persona, y cuántos hay en cada estado. También ventas, ticket promedio y conversaciones. El consumo va en unidades, no en dinero: mensajes que WhatsApp aceptó, tokens leídos y escritos por el agente, y minutos de audio. Nadie de un restaurante entra, y ninguna cifra muestra datos de un cliente |
 
 ## Funcionalidades de la fase 2
 

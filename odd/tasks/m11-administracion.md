@@ -15,10 +15,10 @@ Rama: `claude/project-thread-1rzt2e`. Entrega: `single-pr`. Pruebas: `pnpm test:
 
 Ruta: en línea. Las entregas dependen una de otra, así que no hay motivo para delegar.
 
-- [ ] **T1** (S3): tabla de consumo, escrita al cerrar o devolver un turno y al transcribir.
-- [ ] **T2** (S1): acceso del proveedor, con su comando.
-- [ ] **T3** (S2 a S4): las cifras por negocio y mes, y su ruta.
-- [ ] **T4** (S1 a S4): la página de administración, con sus pruebas en navegador.
+- [x] **T1** (S3): tabla de consumo, escrita al cerrar o devolver un turno y al transcribir. `0c5ee71`.
+- [x] **T2** (S1): acceso del proveedor, con su comando. `1d17b7b`.
+- [x] **T3** (S2 a S4): las cifras por negocio y mes, y su ruta. `ffef5b5`.
+- [x] **T4** (S1 a S4): la página de administración, con sus pruebas en navegador. `0131e27`.
 - [ ] **T5**: documentos, verificación independiente y cierre.
 
 ## Log

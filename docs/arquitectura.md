@@ -61,7 +61,7 @@ Los dos procesos salen de la misma imagen; el comando elige cuál arranca (`Dock
 | `escalation` | Motivos, pausa y devolución al bot. Lee las conversaciones para el panel | `conversations` (modo, motivo, encargado; al cambiar de manos, también el turno pendiente, la reserva y los contadores) | `outbox` |
 | `outbox` | Encola y envía con orden y reintentos | `outbox_messages`, `messages` (salientes) | — |
 
-El panel es un adaptador HTTP sobre estos módulos, no un décimo módulo con lógica propia. `restaurants` y `staff_users` pertenecen a la capa compartida de configuración y acceso.
+El panel es un adaptador HTTP sobre estos módulos, no un décimo módulo con lógica propia. La administración del proveedor (`src/admin/`) es otro adaptador, que solo lee. `restaurants`, `staff_users` y `admin_users` pertenecen a la capa compartida de configuración y acceso, y `usage_entries`, a `platform/usage/`: la escriben el turno y la transcripción.
 
 Reglas entre módulos:
 
@@ -84,6 +84,7 @@ apps/
       main.worker.ts       arranque del proceso worker, con worker.module.ts
       main.load-catalog.ts comando que carga el menú y las zonas de un restaurante
       main.staff-access.ts comando que crea, cambia o desactiva un acceso al panel
+      main.admin-access.ts comando que crea, cambia o desactiva un acceso a la administración
       main.onboard-restaurant.ts comando que guarda un restaurante y lo conecta con Meta
       modules/             un directorio por módulo de la tabla
       panel/               adaptador HTTP del panel, sin reglas propias
@@ -92,6 +93,7 @@ apps/
         live/              `LiveAlerts`: las alertas, camino a la web
         order-views/       el pedido como lo muestran las pantallas
         staff-names/       el nombre de cada encargado
+      admin/               administración del proveedor: su acceso, y las cifras de cada negocio
       onboarding/          el alta de un restaurante: su archivo, y los pasos en la base y en Meta
       platform/            lo que comparten los módulos, empezando por la configuración
         database/          `Database`: la única puerta a Postgres
@@ -102,11 +104,12 @@ apps/
         ai/                interfaces de modelo, transcriptor, decisor y guarda, y sus proveedores
         whatsapp/          cliente de Meta: envío, medios y firma; y el de la cuenta, para el alta
         text/              cómo se escriben los valores en pesos, y cómo se lee un archivo que escribió una persona
+        usage/             `recordUsage`: lo que consume cada conversación
         storage/           `Bucket`: comprobantes y audios, cada restaurante en su carpeta
         signals/           lo que se vigila, y `OpsChannel`: por dónde se entera quien opera el sistema
     prisma/                esquema y migraciones
     test/                  integración, conversaciones, carga y comparativa de modelos
-  panel/                   aplicación web estática: el armazón y una carpeta por pantalla
+  panel/                   aplicación web estática: el armazón y una carpeta por pantalla; `src/admin/` es la página del proveedor
 docs/
 ```
 
@@ -177,6 +180,7 @@ La fase 1 atiende un restaurante, pero el código trabaja desde el principio com
 | --- | --- |
 | Mensaje entrante | Del identificador del número de WhatsApp que lo recibió. Un solo endpoint para todos |
 | Panel | De la sesión del encargado |
+| Administración | No tiene uno: solo recibe sumas de cada restaurante, de dos funciones de Postgres (D-193) |
 | Worker | De la conversación o el mensaje que reserva |
 | Herramientas del agente | Del contexto del turno, nunca de los argumentos del modelo |
 
@@ -209,6 +213,8 @@ Cada conexión se vigila en sus dos tramos, porque puede morir sin avisar (D-153
 - **El menú lateral** cuenta lo que espera en cada pantalla, con `useTellCount`, en `src/nav-counts.ts`.
 - **El navegador solo corre el código del panel** y solo abre archivos del bucket: lo impone la CSP que manda la `api` en todo lo que sirve, con las demás cabeceras de seguridad (`security-headers.ts`, D-174). Algo nuevo de otro origen queda bloqueado, y las pruebas en navegador fallan.
 - **La pantalla de conversaciones** muestra las que necesitan a una persona, y suena igual (D-162). El chat abierto se lee otra vez cada 5 s, porque ninguna alerta dice que un mensaje nuestro salió (D-163).
+
+**La administración** es otra página, `admin.html`, que la `api` sirve en `/admin`. Comparte con el panel los controles, los colores, la entrada y el cliente HTTP, pero no su sesión (D-191). En local está en `http://localhost:5173/admin.html`.
 
 ## Límites y tiempos
 

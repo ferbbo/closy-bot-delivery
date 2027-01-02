@@ -319,6 +319,16 @@ Cada pantalla incluye sus rutas en la API y sus pruebas en navegador.
 
 - [x] Programa que compara modelos y transcriptores, probado con conversaciones inventadas
 
+### M11 · Administración del servicio
+
+Fuera de los lotes: la pidió ferbbo el 1 de enero de 2027. Rama `claude/project-thread-1rzt2e`; documento de ODD, `odd/tasks/m11-administracion.md`.
+
+- [x] Consumo de cada conversación: tokens leídos y escritos, y segundos de audio
+- [x] Acceso del proveedor, separado del de los encargados
+- [x] Página con los pedidos gestionados por el agente, las ventas y el consumo de cada negocio, por mes
+
+**Cubre** F-29. **Pruebas** T-43 a T-45.
+
 ### Lo que hace una persona
 
 Ninguna tarea programada toma esto:

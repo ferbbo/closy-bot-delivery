@@ -25,6 +25,7 @@ Meta, el modelo, el transcriptor, el decisor y el bucket tienen una versión fal
 | El recorrido completo, del webhook a lo que se le pide a Meta | `Stage` y `Customer`, en `test/conversations/support/` |
 | Las alertas al panel | `FakePanelAlerts`, que guarda lo publicado; `FakeLiveAlerts`, lo que llega a la web |
 | Las rutas de una pantalla del panel | `startPanelApp`, en `test/support/panel/`: HTTP real con `FakePanelAccess`, que agrega encargados con `add` |
+| Las rutas de la administración | `startApi` y `newAdmin`, en `test/integration/admin/admin-app.ts`: la `api` completa sobre Postgres |
 | Una pantalla en el navegador | `test` y `signIn`, en `apps/panel/e2e/support/panel-test.ts`. Cada prueba recibe un `restaurant` nuevo, un encargado en `staff` y la `api`, que se puede apagar y volver a encender; `db` prepara los datos, con las funciones de `test/integration/support/fixtures.ts`. Un servicio con `@Inject` en su constructor no se puede importar ahí: Playwright no entiende ese decorador. La `api` usa el bucket falso, vacío: una imagen se simula con `page.route`. Toda prueba falla si la CSP bloqueó algo; una que lo busca a propósito vacía `blocked` |
 | Lo que el panel lee de las conversaciones | `FakeConversations`, sobre una `FakeEscalation`. En Postgres, `storeMessage`, en `test/integration/escalation/thread-fixtures.ts`, guarda un mensaje con su fila del outbox |
 | Que una implementación cumple su contrato | La función `describe…Contract` de su servicio, en `test/support/contracts/` |
@@ -76,6 +77,9 @@ Meta, el modelo, el transcriptor, el decisor y el bucket tienen una versión fal
 | T-40 | El pago no mueve el pedido; «Por cobrar» muestra los entregados sin pagar y los quita al marcarlos | F-28 |
 | T-41 | Con pago anticipado exigido, el pedido no llega a cocina hasta el pago, y marcarlo pagado lo aprueba salvo que supere $300.000; por defecto no se exige | F-28 |
 | T-42 | El pico de un restaurante no detiene los turnos de otro | F-26 |
+| T-43 | El consumo de un turno queda guardado una sola vez, también si falla, y el de un audio, junto con su transcripción | F-29 |
+| T-44 | El acceso del proveedor no abre ningún panel y el de un encargado no abre la administración, ni con el mismo usuario ni con la misma sesión | F-29 |
+| T-45 | Cada pedido, mensaje y consumo cuenta en su negocio y en su mes de Bogotá; solo los pedidos que tomó el agente y llegaron a la cocina sin cancelarse cuentan como gestionados | F-29 |
 
 ## Prueba de carga
 

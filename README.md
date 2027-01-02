@@ -126,6 +126,18 @@ La clave la genera el comando y solo la muestra esa vez. `password` también vue
 
 El comando usa `DATABASE_MIGRATION_URL`, porque la aplicación no puede escribir los accesos. En producción, `SESSION_SECRET` firma las sesiones: usa uno largo y al azar, como el de `openssl rand -base64 32`. Cambiarlo cierra todas.
 
+### Dar acceso a la administración
+
+La administración, en `/admin`, muestra los pedidos gestionados por el agente y el consumo de cada negocio (F-29). Es de quien opera el servicio: un encargado no entra, y este acceso no abre ningún panel.
+
+```bash
+pnpm admin:access create tu.usuario "Tu Nombre"
+pnpm admin:access password tu.usuario     # otra clave: termina sus sesiones
+pnpm admin:access deactivate tu.usuario   # deja de entrar enseguida
+```
+
+Funciona como `staff:access`, también con `DATABASE_MIGRATION_URL`. En local la página está en `http://localhost:5173/admin.html`.
+
 La imagen se compila con `docker build -t closy-delivery .` y sirve para los dos procesos. `scripts/check-image.sh closy-delivery` comprueba que aplica las migraciones y que ambos arrancan y se apagan bien.
 
 ## Para seguir construyendo

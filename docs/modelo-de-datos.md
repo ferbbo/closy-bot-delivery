@@ -1,6 +1,6 @@
 # Modelo de datos
 
-Quince tablas de Postgres en cuatro áreas, y una de configuración del sistema. El modelo se aprobó el 26 de diciembre de 2026 para crear la primera migración (D-25). Las columnas exactas están en `apps/server/prisma/schema.prisma`; lo que Prisma no describe (restricciones de valor, índices parciales, políticas, permisos y funciones), en las migraciones.
+Dieciséis tablas de Postgres de los restaurantes, y dos del sistema: su configuración y los accesos del proveedor. El modelo se aprobó el 26 de diciembre de 2026 para crear la primera migración (D-25). Las columnas exactas están en `apps/server/prisma/schema.prisma`; lo que Prisma no describe (restricciones de valor, índices parciales, políticas, permisos y funciones), en las migraciones.
 
 ## Reglas
 
@@ -31,9 +31,11 @@ Quince tablas de Postgres en cuatro áreas, y una de configuración del sistema.
 | `order_items` | Líneas del pedido | Nombre y precio copiados, cantidad, adiciones, notas |
 | `order_events` | Historial | Tipo (transición, modificación o pago), estado anterior y nuevo, detalle (D-92, D-95), quién, momento |
 | `kitchen_tickets` | La comanda publicada | Destino (panel o POS), vista por, vista en, actualizada en. Un cambio queda siempre con una hora posterior a la de quien la vio (D-143) |
+| `usage_entries` | Lo que consumió una conversación (D-190). Solo se agrega | Conversación, tokens leídos, tokens escritos, segundos de audio, momento |
 | `system_settings` | Una sola fila, de todo el sistema | Tope total de turnos en paralelo (D-110) |
+| `admin_users` | Accesos de la administración, de todo el sistema (D-191) | Nombre, usuario, credencial cifrada, activo |
 
-Si se agregan costos de proveedor, van en una tabla que ninguna herramienta del agente lee.
+Ninguna herramienta del agente lee `usage_entries`. Guarda unidades: lo que cuesta cada una no está en el sistema.
 
 ## Restricciones que protegen el negocio
 
@@ -61,8 +63,9 @@ Claves del outbox: un aviso al cliente usa pedido y estado; un mensaje del encar
 - Todas las tablas tienen políticas de fila por `restaurant_id`.
 - Cada transacción declara su restaurante antes de leer o escribir: `SET LOCAL app.restaurant_id`. Sin declararlo no se ve ninguna fila.
 - La aplicación se conecta con el rol `closy_app`, que **no** es dueño de las tablas, porque el dueño se salta las políticas. Las migraciones usan el dueño.
-- La migración crea `closy_app` sin acceso; cada entorno le pone su clave con `ALTER ROLE closy_app LOGIN PASSWORD …` ([despliegue.md](despliegue.md)). Sus permisos son los mínimos: no crea ni cambia restaurantes ni accesos (lo hacen los comandos `restaurant:onboard` y `staff:access`, con el dueño), y en `order_events` solo agrega.
+- La migración crea `closy_app` sin acceso; cada entorno le pone su clave con `ALTER ROLE closy_app LOGIN PASSWORD …` ([despliegue.md](despliegue.md)). Sus permisos son los mínimos: no crea ni cambia restaurantes ni accesos (lo hacen los comandos `restaurant:onboard`, `staff:access` y `admin:access`, con el dueño), y en `order_events` y `usage_entries` solo agrega.
 - `system_settings` no es de ningún restaurante: tiene las políticas activas y ninguna regla, así que `closy_app` no la ve. El dueño cambia el tope con `UPDATE system_settings SET max_concurrent_turns = …`.
+- `admin_users` tampoco: `closy_app` no tiene permiso sobre ella y solo lee un acceso activo a la vez, con las funciones de abajo.
 - Una tabla nueva necesita en su migración su política de fila y sus permisos. Sin la política, los procesos no arrancan.
 - Hay pasos que ocurren antes de conocer el restaurante: ubicar el número que recibió un webhook, iniciar sesión en el panel y tomar trabajo de las colas. Pasan por unas pocas funciones de Postgres que devuelven solo identificadores o números (D-20):
 
@@ -70,12 +73,15 @@ Claves del outbox: un aviso al cliente usa pedido y estado; un mensaje del encar
 | --- | --- | --- |
 | `find_restaurant_by_phone_number_id` | `findRestaurantByPhoneNumberId` | El restaurante del número que recibió el mensaje |
 | `find_staff_user_by_username` | `findStaffUserByUsername` | El acceso activo y su restaurante; no revisa la clave |
+| `find_admin_user_by_username` | `findAdminUserByUsername` | El acceso activo a la administración; no revisa la clave |
+| `read_admin_user` | `readAdminUser` | El nombre y la credencial de un acceso activo a la administración |
 | `lock_next_pending_turn` | `claimPendingTurn` | La conversación lista más antigua, dentro del tope total y del de su restaurante |
 | `lock_next_expired_turn` | `claimExpiredTurn` | Una conversación con la reserva vencida, para el vigilante |
 | `lock_next_idle_conversation` | `claimIdleConversation` | Una conversación que el vigilante puede cerrar (D-112) |
 | `lock_next_outbox_message` | `claimOutboxMessage` | El siguiente mensaje por enviar, en el orden de su conversación |
 | `max_concurrent_turns` | `maxConcurrentTurns` | El tope total de turnos: un número, de nadie en particular |
 | `current_signals`, `weekly_signals` | `readSignals`, `readWeeklySignals` | Las señales de operación de todos los restaurantes juntos: solo números (D-175) |
+| `business_orders`, `business_usage` | `readBusinessOrders`, `readBusinessUsage` | Para la administración: las sumas de cada restaurante entre dos momentos, con su nombre (D-193) |
 
 Las que empiezan por `lock` bloquean la fila hasta que termina la transacción. En esa misma transacción, ya con el restaurante declarado, el módulo dueño escribe su reserva o mueve el próximo intento.
 
@@ -151,5 +157,8 @@ Usa estos nombres en el código; no inventes sinónimos.
 | Por cobrar | `receivable` | Pedido entregado sin pagar |
 | Pedido cerrado | `settled` | Entregado y pagado. No es lo mismo que quién lo tomó |
 | Tomado por | `taken_by` | Si el pedido lo cerró el bot o una persona (F-21) |
+| Gestionado por el agente | `managed` | Lo tomó el agente, llegó a la cocina y no se canceló ni se rechazó (D-192) |
+| Consumo | `usage` | Lo que gasta un negocio en mensajes, tokens y audio, en unidades |
+| Proveedor | `admin` | Quien opera el servicio para todos los negocios |
 | Comprobante | `payment receipt` | Imagen de la transferencia |
 | Vigilante | `watchdog` | Proceso que libera turnos colgados y avisa fallos |
