@@ -127,7 +127,7 @@ describe('F-29: the numbers of each business', () => {
     usage: { messagesSent: 0, inputTokens: 0, outputTokens: 0, audioSeconds: 0 },
   };
 
-  it('counts as managed what reached the kitchen and was not cancelled, with its sales', async () => {
+  it('T-45: counts as managed what reached the kitchen and was not cancelled, with its sales', async () => {
     const business = await newBusiness();
     await business.order('pending_approval', { total: 900_000 });
     await business.order('confirmed', { total: 10_000 });
@@ -178,7 +178,7 @@ describe('F-29: the numbers of each business', () => {
     });
   });
 
-  it('each thing is in its month of Bogotá', async () => {
+  it('T-45: each thing is in its month of Bogotá', async () => {
     const business = await newBusiness();
     for (const at of ['2027-01-01T04:59:59.999Z', '2027-01-01T05:00:00Z']) {
       await business.order('delivered', { at, total: 10_000 });
@@ -196,7 +196,7 @@ describe('F-29: the numbers of each business', () => {
     expect(await metricsOf(business, '2027-02')).toMatchObject(NOTHING);
   });
 
-  it('never mixes two businesses, and shows the ones without movement', async () => {
+  it('T-45: never mixes two businesses, and shows the ones without movement', async () => {
     const [one, other, still] = [await newBusiness(), await newBusiness(), await newBusiness()];
     await one.order('delivered', { total: 10_000 });
     await one.use({ inputTokens: 1 });

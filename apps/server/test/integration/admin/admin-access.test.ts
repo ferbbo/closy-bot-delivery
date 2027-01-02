@@ -58,7 +58,7 @@ describe('F-29: the access to the administration of the service', () => {
     expect(session.headers.get('cache-control')).toBe('no-store');
   });
 
-  it('whoever works in a restaurant does not get in, not even with the same username', async () => {
+  it('T-44: whoever works in a restaurant does not get in, not even with the same username', async () => {
     await create('compartido');
     const password = await newStaff('compartido');
 
@@ -66,14 +66,14 @@ describe('F-29: the access to the administration of the service', () => {
     expect((await api.signIn('panel', 'compartido', password)).status).toBe(200);
   });
 
-  it('whoever operates the service does not get into the panel of a restaurant', async () => {
+  it('T-44: whoever operates the service does not get into the panel of a restaurant', async () => {
     const password = await create('dos.areas');
     await newStaff('dos.areas');
 
     expect((await api.signIn('panel', 'dos.areas', password)).status).toBe(401);
   });
 
-  it('the session of one is worth nothing in the other, also under the other name', async () => {
+  it('T-44: the session of one is worth nothing in the other, also under the other name', async () => {
     const admin = await newAdmin(api);
     const person = cookieIn(await api.signIn('panel', 'ana.sesion', await newStaff('ana.sesion')));
     const [adminToken, staffToken] = [admin, person].map((cookie) => cookie.split('=')[1] ?? '');

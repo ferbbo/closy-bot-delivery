@@ -205,7 +205,7 @@ describe('a turn', () => {
       ]);
     });
 
-    it('F-29: leaves what it spent, with what the model wrote apart', async () => {
+    it('T-43: leaves what it spent, with what the model wrote apart', async () => {
       const chat = await waiting();
       worker.agent.finishNext({ tokens: 120, outputTokens: 20 });
       await runNext();
@@ -213,7 +213,7 @@ describe('a turn', () => {
       expect(await chat.usage()).toEqual([{ input: 100, output: 20, seconds: 0, at: clock.now() }]);
     });
 
-    it('F-29: leaves nothing when it spent nothing', async () => {
+    it('T-43: leaves nothing when it spent nothing', async () => {
       const chat = await waiting();
       await runNext();
 
