@@ -10,6 +10,8 @@ import {
 } from '../../platform/config/limits.js';
 import { Database, type RestaurantContext } from '../../platform/database/database.js';
 import { AppLogger } from '../../platform/logging/app-logger.js';
+import { recordUsage } from '../../platform/usage/record-usage.js';
+import type { SpentTokens } from '../agent/agent.js';
 import { Escalation } from '../escalation/escalation.js';
 
 /** The first attempt and one after each wait. */
@@ -91,11 +93,12 @@ export class TurnQueue {
    * person takes the conversation. What it spent counts anyway. If the lease was lost, it is up to
    * whoever has it now.
    */
-  async giveBack(turn: Turn, tokens: number): Promise<void> {
+  async giveBack(turn: Turn, { tokens, outputTokens }: SpentTokens): Promise<void> {
     await this.database.withRestaurant(turn.restaurantId, (context) =>
       this.repeatOrEscalate(context, turn, {
         delayMs: TURN_RETRY_DELAYS_MS[turn.attempt - 1] ?? 0,
         tokens,
+        outputTokens,
       }),
     );
   }
@@ -120,7 +123,11 @@ export class TurnQueue {
             pendingSince: new Date(lease.turnLeaseExpiresAt.getTime() - TURN_LEASE_MS),
           };
           this.logger.warn('Venció la reserva de un turno', fieldsOf(turn));
-          await this.repeatOrEscalate(context, turn, { delayMs: 0, tokens: 0 });
+          await this.repeatOrEscalate(context, turn, {
+            delayMs: 0,
+            tokens: 0,
+            outputTokens: 0,
+          });
         }
         return true;
       },
@@ -152,7 +159,7 @@ export class TurnQueue {
   private async repeatOrEscalate(
     context: RestaurantContext,
     turn: Pick<Turn, 'restaurantId' | 'conversationId' | 'turnId' | 'attempt' | 'pendingSince'>,
-    { delayMs, tokens }: { delayMs: number; tokens: number },
+    { delayMs, tokens, outputTokens }: { delayMs: number } & SpentTokens,
   ): Promise<void> {
     const { tx, restaurantId } = context;
     const { conversationId, turnId, pendingSince } = turn;
@@ -168,6 +175,9 @@ export class TurnQueue {
         updated_at = ${now.toISOString()}::timestamptz
       WHERE restaurant_id = ${restaurantId}::uuid AND id = ${conversationId}::uuid
         AND turn_lease_id = ${turnId}::uuid`;
+    // Also without the lease: the provider charges for it anyway.
+    const inputTokens = tokens - outputTokens;
+    await recordUsage(context, { conversationId, at: now, inputTokens, outputTokens });
     if (released === 0 || turn.attempt < MAXIMUM_ATTEMPTS) {
       return;
     }

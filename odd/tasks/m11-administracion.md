@@ -1,0 +1,27 @@
+# M11 · Administración del servicio
+
+Objetivo: que el proveedor del servicio vea, por negocio y por mes, los pedidos que gestionó el agente y lo que consumió.
+Rama: `claude/project-thread-1rzt2e`. Entrega: `single-pr`. Pruebas: `pnpm test:integration` y `pnpm test:panel`.
+
+## Specs
+
+- **S1.** «Necesito agregar un modulo de administración, de parte del proveedor del servicio (yo)». Solo entra el proveedor: un encargado o un dueño de restaurante no ve nada de otro negocio, y el acceso del proveedor no abre el panel de ninguno.
+- **S2.** «para calcular por negocios métricas útiles». Por negocio y por mes de Bogotá. Supuesto: además de lo que pide S3 y S4, ventas, ticket promedio, conversaciones atendidas y qué parte de los pedidos necesitó a una persona.
+- **S3.** «en especial para calcular consumo por negocios». Supuesto: es lo que le cuesta al proveedor, en unidades y no en dinero: mensajes de WhatsApp enviados, tokens leídos y escritos por el modelo, y tiempo de voz transcrito. Incluye lo que gastó un turno que falló.
+- **S4.** «pedidos gestionados por el agente, en especial está métrica ya que me ayudaría para ofrecer diferente modelos de negocio como cobrar por pedido gestionado». Se muestra la cuenta y su desglose por estado. Qué estados cuentan lo decide ferbbo; mientras tanto, los confirmados que no se cancelaron ni rechazaron.
+- **S5.** Fuera de alcance: cobrar, facturar o poner tarifas. El repositorio es público: aquí no va ningún precio.
+
+## Tasks
+
+Ruta: en línea. Las entregas dependen una de otra, así que no hay motivo para delegar.
+
+- [ ] **T1** (S3): tabla de consumo, escrita al cerrar o devolver un turno y al transcribir.
+- [ ] **T2** (S1): acceso del proveedor, con su comando.
+- [ ] **T3** (S2 a S4): las cifras por negocio y mes, y su ruta.
+- [ ] **T4** (S1 a S4): la página de administración, con sus pruebas en navegador.
+- [ ] **T5**: documentos, verificación independiente y cierre.
+
+## Log
+
+- **L1.** Pedido original de ferbbo, 2027-01-01 (Bogotá): «Necesito agregar un modulo de administración, de parte del proveedor del servicio (yo) para calcular por negocios métricas útiles , en especial para calcular consumo por negocios , pedidos gestionados por el agente, en especial está métrica ya que me ayudaría para ofrecer diferente modelos de negocio como cobrar por pedido gestionado.»
+- **L2.** Lo que ya había: `orders.taken_by` (F-21), `messages.tokens` con el total de cada respuesta y el estado de envío en `outbox_messages`. Faltaba separar los tokens leídos de los escritos, que no valen lo mismo, lo que gasta un turno que falla y los segundos de voz.

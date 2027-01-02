@@ -20,13 +20,14 @@ const TABLES = [
   'order_items',
   'order_events',
   'kitchen_tickets',
+  'usage_entries',
 ];
 
 /** Of the whole system: nothing of a restaurant is in them, and the application cannot read them. */
 const SYSTEM_TABLES = ['system_settings'];
 
 /** The application has no permission to update them, not even its own rows. */
-const NEVER_UPDATED_BY_THE_APP = ['restaurants', 'staff_users', 'order_events'];
+const NEVER_UPDATED_BY_THE_APP = ['restaurants', 'staff_users', 'order_events', 'usage_entries'];
 
 const POLICY_VIOLATION = 'row-level security policy';
 

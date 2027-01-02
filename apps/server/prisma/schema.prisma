@@ -310,6 +310,7 @@ model Conversation {
   outboxMessages OutboxMessage[]
   carts          Cart[]
   orders         Order[]
+  usageEntries   UsageEntry[]
 
   @@unique([restaurantId, id])
   @@index([restaurantId, customerId])
@@ -373,6 +374,7 @@ model OutboxMessage {
   @@unique([restaurantId, idempotencyKey])
   @@unique([restaurantId, messageId])
   @@index([restaurantId, conversationId, sequence])
+  @@index([createdAt])
   @@map("outbox_messages")
 }
 
@@ -440,6 +442,7 @@ model Order {
   @@index([restaurantId, status, createdAt])
   @@index([restaurantId, customerId, createdAt])
   @@index([restaurantId, conversationId])
+  @@index([createdAt])
   @@map("orders")
 }
 
@@ -506,4 +509,24 @@ model KitchenTicket {
   @@unique([restaurantId, id])
   @@unique([restaurantId, orderId, destination])
   @@map("kitchen_tickets")
+}
+
+/// Append-only: what the providers charge for, as it is spent. It is apart from the messages because
+/// a turn that fails also spends, and leaves none. The messages sent are counted in the outbox.
+model UsageEntry {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  restaurantId   String   @map("restaurant_id") @db.Uuid
+  conversationId String   @map("conversation_id") @db.Uuid
+  /// Read and written by the model of the agent: each kind has its own price.
+  inputTokens    Int      @default(0) @map("input_tokens")
+  outputTokens   Int      @default(0) @map("output_tokens")
+  /// Transcribed from voice notes.
+  audioSeconds   Int      @default(0) @map("audio_seconds")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  conversation Conversation @relation(fields: [restaurantId, conversationId], references: [restaurantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([restaurantId, id])
+  @@index([createdAt])
+  @@map("usage_entries")
 }

@@ -205,6 +205,21 @@ describe('a turn', () => {
       ]);
     });
 
+    it('F-29: leaves what it spent, with what the model wrote apart', async () => {
+      const chat = await waiting();
+      worker.agent.finishNext({ tokens: 120, outputTokens: 20 });
+      await runNext();
+
+      expect(await chat.usage()).toEqual([{ input: 100, output: 20, seconds: 0, at: clock.now() }]);
+    });
+
+    it('F-29: leaves nothing when it spent nothing', async () => {
+      const chat = await waiting();
+      await runNext();
+
+      expect(await chat.usage()).toEqual([]);
+    });
+
     it('is all or nothing: if the last step fails, the turn is repeated from the start', async () => {
       const chat = await waiting();
       const before = await chat.messages();

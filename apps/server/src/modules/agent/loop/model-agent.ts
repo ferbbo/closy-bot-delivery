@@ -12,7 +12,13 @@ import {
   TOOL_ROUNDS_LIMIT,
 } from '../../../platform/config/limits.js';
 import { AppLogger, type LogFields } from '../../../platform/logging/app-logger.js';
-import { Agent, type AgentOutcome, type AgentTurn, type TurnEnding } from '../agent.js';
+import {
+  Agent,
+  type AgentOutcome,
+  type AgentTurn,
+  type SpentTokens,
+  type TurnEnding,
+} from '../agent.js';
 import { AgentTools, type ToolOutcome, type ToolSession } from '../agent-tools.js';
 import { fromCustomer, withoutMarks } from '../customer-marks.js';
 import { isToolName } from '../tool-arguments.js';
@@ -45,7 +51,7 @@ export class ModelAgent extends Agent {
 
   async respond(turn: AgentTurn): Promise<AgentOutcome> {
     if (isLate(turn)) {
-      return { outcome: 'failed', tokens: 0 };
+      return { outcome: 'failed', tokens: 0, outputTokens: 0 };
     }
     const session = await this.tools.open(turn);
     return new Conversation(turn, session, this.model, this.tools, this.logger).respond();
@@ -185,16 +191,17 @@ class Conversation {
   private finish(ending: TurnEnding, stalled: boolean): AgentOutcome {
     this.logger.info('El agente respondió', { ...this.fields(), status: ending.kind });
     const { changes } = this.session;
-    return { outcome: 'finished', ending, changes, stalled, tokens: this.tokens() };
+    return { outcome: 'finished', ending, changes, stalled, ...this.spent() };
   }
 
   private fail(): AgentOutcome {
     this.logger.warn('El agente no pudo responder', this.fields());
-    return { outcome: 'failed', tokens: this.tokens() };
+    return { outcome: 'failed', ...this.spent() };
   }
 
-  private tokens(): number {
-    return this.usage.inputTokens + this.usage.outputTokens;
+  private spent(): SpentTokens {
+    const { inputTokens, outputTokens } = this.usage;
+    return { tokens: inputTokens + outputTokens, outputTokens };
   }
 
   private reportTool({ name }: ToolCall, { ok }: ToolOutcome): void {
