@@ -3,6 +3,7 @@ CREATE TABLE "usage_entries" (
     "id" UUID NOT NULL DEFAULT gen_random_uuid(),
     "restaurant_id" UUID NOT NULL,
     "conversation_id" UUID NOT NULL,
+    "turn_id" UUID,
     "input_tokens" INTEGER NOT NULL DEFAULT 0,
     "output_tokens" INTEGER NOT NULL DEFAULT 0,
     "audio_seconds" INTEGER NOT NULL DEFAULT 0,
@@ -16,6 +17,9 @@ CREATE INDEX "usage_entries_created_at_idx" ON "usage_entries"("created_at");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "usage_entries_restaurant_id_id_key" ON "usage_entries"("restaurant_id", "id");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "usage_entries_restaurant_id_turn_id_key" ON "usage_entries"("restaurant_id", "turn_id");
 
 -- CreateIndex
 CREATE INDEX "outbox_messages_created_at_idx" ON "outbox_messages"("created_at");

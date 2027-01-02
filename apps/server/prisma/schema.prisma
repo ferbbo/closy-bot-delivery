@@ -517,6 +517,8 @@ model UsageEntry {
   id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   restaurantId   String   @map("restaurant_id") @db.Uuid
   conversationId String   @map("conversation_id") @db.Uuid
+  /// The attempt that spent it, which only counts once. Null for a voice note.
+  turnId         String?  @map("turn_id") @db.Uuid
   /// Read and written by the model of the agent: each kind has its own price.
   inputTokens    Int      @default(0) @map("input_tokens")
   outputTokens   Int      @default(0) @map("output_tokens")
@@ -527,6 +529,7 @@ model UsageEntry {
   conversation Conversation @relation(fields: [restaurantId, conversationId], references: [restaurantId, id], onDelete: Restrict, onUpdate: Restrict)
 
   @@unique([restaurantId, id])
+  @@unique([restaurantId, turnId])
   @@index([createdAt])
   @@map("usage_entries")
 }

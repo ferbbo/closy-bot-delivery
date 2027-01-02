@@ -235,6 +235,24 @@ describe('a turn', () => {
       expect(await chat.answers()).toEqual([]);
     });
 
+    it('T-43: leaves it once if the close was written but its answer got lost', async () => {
+      const chat = await waiting();
+      const withRestaurant = db.database.withRestaurant.bind(db.database);
+      worker.agent.finishNext({ tokens: 120, outputTokens: 20 });
+      worker.agent.duringNext(() => {
+        db.database.withRestaurant = async (...args) => {
+          db.database.withRestaurant = withRestaurant;
+          await withRestaurant(...args);
+          throw new Error('Se cortó la conexión');
+        };
+        return Promise.resolve();
+      });
+      await runNext();
+
+      expect(await chat.answers()).toHaveLength(1);
+      expect(await chat.usage()).toMatchObject([{ input: 100, output: 20 }]);
+    });
+
     it('T-43: leaves nothing when it spent nothing', async () => {
       const chat = await waiting();
       await runNext();

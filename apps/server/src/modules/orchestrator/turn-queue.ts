@@ -177,7 +177,7 @@ export class TurnQueue {
         AND turn_lease_id = ${turnId}::uuid`;
     // Also without the lease: the provider charges for it anyway.
     const inputTokens = tokens - outputTokens;
-    await recordUsage(context, { conversationId, at: now, inputTokens, outputTokens });
+    await recordUsage(context, { conversationId, turnId, at: now, inputTokens, outputTokens });
     if (released === 0 || turn.attempt < MAXIMUM_ATTEMPTS) {
       return;
     }

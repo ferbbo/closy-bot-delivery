@@ -91,6 +91,7 @@ export class TurnCloser {
     // Also if the turn was lost: the provider charges for it anyway.
     await recordUsage(context, {
       conversationId,
+      turnId,
       at: this.clock.now(),
       inputTokens: tokens - outputTokens,
       outputTokens,

@@ -31,7 +31,7 @@ Dieciséis tablas de Postgres de los restaurantes, y dos del sistema: su configu
 | `order_items` | Líneas del pedido | Nombre y precio copiados, cantidad, adiciones, notas |
 | `order_events` | Historial | Tipo (transición, modificación o pago), estado anterior y nuevo, detalle (D-92, D-95), quién, momento |
 | `kitchen_tickets` | La comanda publicada | Destino (panel o POS), vista por, vista en, actualizada en. Un cambio queda siempre con una hora posterior a la de quien la vio (D-143) |
-| `usage_entries` | Lo que consumió una conversación (D-190). Solo se agrega | Conversación, tokens leídos, tokens escritos, segundos de audio, momento |
+| `usage_entries` | Lo que consumió una conversación (D-190). Solo se agrega | Conversación, turno (vacío en un audio), tokens leídos, tokens escritos, segundos de audio, momento |
 | `system_settings` | Una sola fila, de todo el sistema | Tope total de turnos en paralelo (D-110) |
 | `admin_users` | Accesos de la administración, de todo el sistema (D-191) | Nombre, usuario, credencial cifrada, activo |
 
@@ -51,6 +51,7 @@ Ninguna herramienta del agente lee `usage_entries`. Guarda unidades: lo que cues
 | `orders`: código único por restaurante | Confundir pedidos en cocina |
 | `kitchen_tickets`: pedido y destino, únicos | Dos comandas |
 | `outbox_messages`: clave de idempotencia única por restaurante | Dos avisos iguales |
+| `usage_entries`: turno único por restaurante | Contar dos veces lo que gastó un turno |
 
 La unicidad de «una abierta» se logra con un índice único parcial: está abierta mientras `closed_at` está vacío.
 
