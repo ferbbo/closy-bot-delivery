@@ -177,6 +177,7 @@ describe('ModelAgent', () => {
         ending: { kind: 'reply', text: 'Las papas valen $8.000' },
         stalled: false,
         tokens: 22,
+        outputTokens: 5,
       });
       expect(tools.calls).toEqual(calls);
       expect(model.requests[1]?.messages.slice(-3)).toEqual([
@@ -237,7 +238,7 @@ describe('ModelAgent', () => {
       model.answerNext(asks(call('consultar_negocio')));
       model.failNext({ reason: 'timeout' });
 
-      expect(await respond()).toEqual({ outcome: 'failed', tokens: 15 });
+      expect(await respond()).toEqual({ outcome: 'failed', tokens: 15, outputTokens: 5 });
     });
 
     it('runs no more tools once the time of the turn passed', async () => {
@@ -248,7 +249,7 @@ describe('ModelAgent', () => {
         clock.advance(TURN_LIMIT_MS);
       };
 
-      expect(await agent.respond(turn)).toEqual({ outcome: 'failed', tokens: 15 });
+      expect(await agent.respond(turn)).toEqual({ outcome: 'failed', tokens: 15, outputTokens: 5 });
       expect(tools.calls).toHaveLength(1);
     });
 
@@ -256,6 +257,20 @@ describe('ModelAgent', () => {
       tools.open = () => Promise.reject(new Error('Postgres no responde'));
 
       await expect(respond()).rejects.toThrow('Postgres no responde');
+    });
+
+    it('T-43: an error of a tool brings what the model had already spent', async () => {
+      const error = new Error('Postgres no responde');
+      model.answerNext(asks(call('consultar_negocio')));
+      tools.beforeRun = () => {
+        throw error;
+      };
+
+      await expect(respond()).rejects.toMatchObject({
+        name: 'AgentFailure',
+        cause: error,
+        spent: { tokens: 15, outputTokens: 5 },
+      });
     });
   });
 

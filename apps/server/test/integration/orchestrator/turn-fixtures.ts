@@ -172,6 +172,24 @@ export class Chat {
     return rows.map(({ text }) => text);
   }
 
+  /** What it spent on providers, from the oldest. */
+  async usage() {
+    const { rows } = await this.db.owner.query<{
+      input: number;
+      output: number;
+      seconds: number;
+      at: Date;
+    }>(
+      `SELECT input_tokens AS input, output_tokens AS output, audio_seconds AS seconds,
+         e.created_at AS at
+       FROM usage_entries e JOIN conversations c ON c.id = e.conversation_id
+         JOIN customers u ON u.id = c.customer_id
+       WHERE u.phone = $1 ORDER BY e.created_at`,
+      [this.phone],
+    );
+    return rows;
+  }
+
   /** So that the answers of a test only have what it is about. */
   async readDataNotice(): Promise<void> {
     await this.db.owner.query('UPDATE customers SET data_notice_sent_at = now() WHERE phone = $1', [

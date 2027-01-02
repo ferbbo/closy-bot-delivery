@@ -18,7 +18,12 @@ import { SessionController, SignInController } from './session.controller.js';
     {
       provide: PanelAccess,
       useFactory: (database: Database, clock: Clock, config: AppConfig, logger: AppLogger) =>
-        new PostgresPanelAccess(database, clock, sessionSecret(config, logger), logger),
+        new PostgresPanelAccess(
+          database,
+          clock,
+          sessionSecret(config, logger.for(AccessModule.name)),
+          logger,
+        ),
       inject: [Database, Clock, APP_CONFIG, AppLogger],
     },
   ],
@@ -27,12 +32,10 @@ import { SessionController, SignInController } from './session.controller.js';
 export class AccessModule {}
 
 /** Production does not start without it. Elsewhere, one that nobody knows is enough. */
-function sessionSecret({ SESSION_SECRET }: AppConfig, logger: AppLogger): string {
+export function sessionSecret({ SESSION_SECRET }: AppConfig, logger: AppLogger): string {
   if (SESSION_SECRET !== undefined) {
     return SESSION_SECRET;
   }
-  logger
-    .for(AccessModule.name)
-    .warn('Falta SESSION_SECRET: las sesiones del panel terminan cuando el proceso se reinicia');
+  logger.warn('Falta SESSION_SECRET: las sesiones terminan cuando el proceso se reinicia');
   return randomUUID();
 }

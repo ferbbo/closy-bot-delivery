@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 
 import { Transcriber } from '../../../platform/ai/transcriber.js';
+import { Clock } from '../../../platform/clock/clock.js';
 import {
   MEDIA_TRANSFER_LIMIT_MS,
   PARALLEL_TRANSCRIPTIONS,
@@ -15,6 +16,7 @@ import type {
 import { AppLogger } from '../../../platform/logging/app-logger.js';
 import { SafeError } from '../../../platform/logging/safe-error.js';
 import { Bucket } from '../../../platform/storage/bucket.js';
+import { recordUsage } from '../../../platform/usage/record-usage.js';
 import { AccessTokenVault } from '../../../platform/whatsapp/access-token-vault.js';
 import { type MediaFile, WhatsAppClient } from '../../../platform/whatsapp/whatsapp-client.js';
 import {
@@ -55,6 +57,7 @@ const SHORTEST_TRANSCRIPTION_MS = 3_000;
 const ACCESS_CODES = new Set(['0', '10', '190', '200', '131005', 'http_401', 'http_403']);
 
 interface FileMessage {
+  conversationId: string;
   mediaId: string;
   /** Of a voice note: null while nobody transcribed it. */
   text: string | null;
@@ -74,6 +77,7 @@ export class PostgresInboundMedia extends InboundMedia {
     private readonly vault: AccessTokenVault,
     private readonly transcriber: Transcriber,
     private readonly bucket: Bucket,
+    private readonly clock: Clock,
     logger: AppLogger,
   ) {
     super();
@@ -105,7 +109,9 @@ export class PostgresInboundMedia extends InboundMedia {
       return { outcome: 'failed' };
     }
     // Without its file, a person reads what it says but cannot hear it.
-    return outcomeOf(await this.write(request, text, kept.ok ? kept.value.key : null));
+    const mediaKey = kept.ok ? kept.value.key : null;
+    const usage = { conversationId: message.conversationId, audioSeconds: seconds ?? 0 };
+    return outcomeOf(await this.write(request, { text, mediaKey, usage }));
   }
 
   async keepImage(request: FileRequest): Promise<ImageOutcome> {
@@ -127,7 +133,7 @@ export class PostgresInboundMedia extends InboundMedia {
     return this.database.withRestaurant(restaurantId, async ({ tx }) => {
       const message = await tx.message.findFirst({
         where: { restaurantId, id: messageId, author: 'customer', kind },
-        select: { text: true, whatsappMediaId: true },
+        select: { conversationId: true, text: true, whatsappMediaId: true },
       });
       if (!message?.whatsappMediaId) {
         throw new SafeError('Ese mensaje no tiene un archivo de ese tipo');
@@ -137,6 +143,7 @@ export class PostgresInboundMedia extends InboundMedia {
         select: { whatsappTokenEncrypted: true },
       });
       return {
+        conversationId: message.conversationId,
         mediaId: message.whatsappMediaId,
         text: message.text,
         sealedAccessToken: whatsappTokenEncrypted,
@@ -226,10 +233,20 @@ export class PostgresInboundMedia extends InboundMedia {
   /** Returns what the message says now: if two turns transcribe it, the first one decides. */
   private write(
     { restaurantId, messageId }: FileRequest,
-    text: string,
-    mediaKey: string | null,
+    {
+      text,
+      mediaKey,
+      usage,
+    }: {
+      text: string;
+      mediaKey: string | null;
+      usage: { conversationId: string; audioSeconds: number };
+    },
   ): Promise<string> {
-    return this.database.withRestaurant(restaurantId, async ({ tx }) => {
+    return this.database.withRestaurant(restaurantId, async (context) => {
+      const { tx } = context;
+      // Both turns paid for theirs, also the one that decides nothing.
+      await recordUsage(context, { ...usage, at: this.clock.now() });
       const { count } = await tx.message.updateMany({
         where: { restaurantId, id: messageId, text: null },
         data: { text, mediaKey },

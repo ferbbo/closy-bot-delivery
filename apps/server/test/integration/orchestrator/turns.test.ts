@@ -209,6 +209,7 @@ describe('turns', () => {
           changes: NO_CHANGES,
           stalled: false,
           tokens: 0,
+          outputTokens: 0,
         },
       });
 
@@ -227,7 +228,7 @@ describe('turns', () => {
         await other.queue.releaseExpired();
         const now = await claimOne(other);
         expect(await worker.closer.closeQuietly(slow)).toBe('lost');
-        await worker.queue.giveBack(slow, 900);
+        await worker.queue.giveBack(slow, { tokens: 900, outputTokens: 100 });
         expect((await chat.conversation()).leaseId).toBe(now.turnId);
         await other.runner.run(now);
       });
@@ -240,10 +241,12 @@ describe('turns', () => {
       expect(worker.records.map(({ message }) => message)).toContain(
         'Un turno perdió su reserva: no escribió nada',
       );
+      expect(await chat.usage()).toMatchObject([{ input: 800, output: 100 }]);
     });
 
-    it('is quiet if a person took the conversation meanwhile', async () => {
+    it('is quiet if a person took the conversation meanwhile, but what it spent counts', async () => {
       const chat = await waiting();
+      worker.agent.finishNext({ tokens: 300, outputTokens: 40 });
       worker.agent.duringNext(async ({ conversationId }) => {
         await inRestaurant((context) =>
           worker.escalation.take(context, { conversationId, staffUserId }),
@@ -253,6 +256,7 @@ describe('turns', () => {
 
       expect(await chat.answers()).toEqual([]);
       expect(await chat.conversation()).toMatchObject({ mode: 'human', pendingSince: null });
+      expect(await chat.usage()).toMatchObject([{ input: 260, output: 40 }]);
     });
 
     it('does not even ask the agent if a person took it before it began', async () => {
@@ -381,11 +385,13 @@ describe('turns', () => {
 
     it('what a failed attempt spent counts too', async () => {
       const chat = await waiting();
-      worker.agent.finishNext({ tokens: 700 });
+      worker.agent.finishNext({ tokens: 700, outputTokens: 50 });
       worker.effects.answerNext({ outcome: 'outdated' });
       await runNext();
 
       expect(await chat.conversation()).toMatchObject({ tokenCount: 700, turnCount: 0 });
+      // Once: what the close had written was undone with it.
+      expect(await chat.usage()).toMatchObject([{ input: 650, output: 50 }]);
     });
   });
 

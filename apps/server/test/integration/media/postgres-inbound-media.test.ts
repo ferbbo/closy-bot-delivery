@@ -66,7 +66,15 @@ async function createMedia(db: TestDatabase) {
   const bucket = new FakeBucket();
   const { logger, records } = recordingLogger();
   const whatsapp = new MetaWhatsAppClient({ apiUrl: await graph.start(), apiVersion: 'v24.0' });
-  const media = new PostgresInboundMedia(db.database, whatsapp, vault, transcriber, bucket, logger);
+  const media = new PostgresInboundMedia(
+    db.database,
+    whatsapp,
+    vault,
+    transcriber,
+    bucket,
+    clock,
+    logger,
+  );
 
   const connectRestaurant = async (id: string, token = TOKEN) => {
     await db.owner.query('UPDATE restaurants SET whatsapp_token_encrypted = $2 WHERE id = $1', [
@@ -178,6 +186,9 @@ describe('PostgresInboundMedia', () => {
         content: new Uint8Array(file.content),
         contentType: 'audio/ogg',
       });
+      expect(await chat.usage()).toEqual([
+        { input: 0, output: 0, seconds: 5, at: real.clock.now() },
+      ]);
     });
 
     it('is transcribed although the bucket fails, and it says so', async () => {
@@ -200,6 +211,7 @@ describe('PostgresInboundMedia', () => {
       expect(real.records).toMatchObject([
         { level: 'warn', message_id: note, reason: 'rate_limited' },
       ]);
+      expect(await chat.usage()).toEqual([]);
       expect(await transcribe(note)).toMatchObject({ outcome: 'transcribed' });
     });
 
@@ -229,6 +241,7 @@ describe('PostgresInboundMedia', () => {
         mediaKey: `restaurantes/${restaurantId}/${note}.mp3`,
       });
       expect(real.transcriber.calls.requests).toEqual([]);
+      expect(await chat.usage()).toEqual([]);
     });
 
     it('has no words when the transcriber only gives punctuation', async () => {
@@ -236,6 +249,8 @@ describe('PostgresInboundMedia', () => {
 
       expect(await transcribe(note)).toEqual({ outcome: 'not_understood' });
       expect(await stored(db, note)).toMatchObject({ text: '' });
+      // It was heard, so it was paid for.
+      expect(await chat.usage()).toMatchObject([{ seconds: 5 }]);
     });
 
     it('says the same to two turns that ask at once', async () => {
@@ -249,6 +264,8 @@ describe('PostgresInboundMedia', () => {
         outcome: 'transcribed',
         text: (await stored(db, note))?.text,
       });
+      // The second one may arrive once it is written. Each one that was paid for counts.
+      expect(await chat.usage()).toHaveLength(real.transcriber.calls.requests.length);
     });
 
     it('is never transcribed with more than the limit at once', async () => {

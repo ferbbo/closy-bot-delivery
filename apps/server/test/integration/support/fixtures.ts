@@ -155,6 +155,9 @@ export async function createOrder(context: RestaurantContext) {
   const ticket = await tx.kitchenTicket.create({
     data: { restaurantId, orderId: order.id, destination: 'panel' },
   });
+  const usageEntry = await tx.usageEntry.create({
+    data: { restaurantId, conversationId, inputTokens: 100, outputTokens: 20 },
+  });
   return {
     customerId,
     conversationId,
@@ -169,5 +172,6 @@ export async function createOrder(context: RestaurantContext) {
     itemId: item.id,
     eventId: event.id,
     ticketId: ticket.id,
+    usageEntryId: usageEntry.id,
   };
 }

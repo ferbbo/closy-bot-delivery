@@ -63,6 +63,7 @@ export function describeAgentContract(name: string, create: () => AgentHarness):
         changes: { cart: null, cancelledOrderId: null },
         stalled: false,
         tokens: 120,
+        outputTokens: 0,
       });
     });
 
@@ -130,7 +131,11 @@ export function describeAgentContract(name: string, create: () => AgentHarness):
       const turn = agentTurn({ clock: harness.clock });
       harness.clock.advance(TURN_LIMIT_MS);
 
-      expect(await harness.agent.respond(turn)).toEqual({ outcome: 'failed', tokens: 0 });
+      expect(await harness.agent.respond(turn)).toEqual({
+        outcome: 'failed',
+        tokens: 0,
+        outputTokens: 0,
+      });
     });
 
     it('starts each turn without what the previous one prepared', async () => {

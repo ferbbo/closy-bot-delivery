@@ -15,7 +15,7 @@ interface Route {
 }
 
 /** The whole `api`, so that a route of any screen is here without adding it. */
-describe('routes of the panel', () => {
+describe('routes of the panel and of the administration', () => {
   let app: NestExpressApplication;
   let routes: Route[];
 
@@ -51,12 +51,14 @@ describe('routes of the panel', () => {
     await app.close();
   });
 
-  const isSignIn = ({ method, path }: Route) => method === 'POST' && path === '/api/panel/session';
+  const isSignIn = ({ method, path }: Route) =>
+    method === 'POST' && ['/api/panel/session', '/api/admin/session'].includes(path);
 
-  it('are all under the address of the panel', () => {
+  it('are all under the address of one of the two', () => {
     expect(routes).toContainEqual({ method: 'POST', path: '/api/panel/session' });
     expect(routes).toContainEqual({ method: 'GET', path: '/api/panel/live' });
-    expect(routes.filter(({ path }) => !path.startsWith('/api/panel/'))).toEqual([]);
+    expect(routes).toContainEqual({ method: 'GET', path: '/api/admin/session' });
+    expect(routes.filter(({ path }) => !/^\/api\/(panel|admin)\//.test(path))).toEqual([]);
   });
 
   it('let nobody in without a session, except to sign in', async () => {
@@ -65,7 +67,7 @@ describe('routes of the panel', () => {
     expect(closed.length).toBeGreaterThanOrEqual(3);
 
     for (const { method, path } of closed) {
-      for (const headers of [{}, { cookie: 'closy_session=x.y' }]) {
+      for (const headers of [{}, { cookie: 'closy_session=x.y; closy_admin_session=x.y' }]) {
         const response = await fetch(url + path, { method, headers });
         expect({ method, path, status: response.status }).toEqual({ method, path, status: 401 });
       }

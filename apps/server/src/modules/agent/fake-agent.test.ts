@@ -52,7 +52,11 @@ describe('FakeAgent', () => {
     clock.advance(TURN_LIMIT_MS);
     agent.finishNext({ ending: { kind: 'reply', text: 'Muy tarde' } });
 
-    expect(await agent.respond(late)).toEqual({ outcome: 'failed', tokens: 0 });
+    expect(await agent.respond(late)).toEqual({
+      outcome: 'failed',
+      tokens: 0,
+      outputTokens: 0,
+    });
     expect(await agent.respond(agentTurn())).toMatchObject({
       ending: { text: 'Respuesta de prueba' },
     });

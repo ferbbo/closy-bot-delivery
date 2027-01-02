@@ -4,6 +4,7 @@ import { Clock } from '../../platform/clock/clock.js';
 import { Database, type RestaurantContext } from '../../platform/database/database.js';
 import type { Prisma } from '../../platform/database/generated/client.js';
 import { SafeError } from '../../platform/logging/safe-error.js';
+import { recordUsage } from '../../platform/usage/record-usage.js';
 import type { AgentOutcome } from '../agent/agent.js';
 import { TurnEffects } from '../agent/turn-effects.js';
 import { Escalation } from '../escalation/escalation.js';
@@ -33,7 +34,7 @@ export interface TurnResult {
 
 export type CloseOutcome =
   | 'closed'
-  /** Another worker has the conversation now, or a person: nothing was written. */
+  /** Another worker has the conversation now, or a person: only what it spent was written. */
   | 'lost'
   /** Something changed since the agent looked at it: nothing was written, and it is repeated. */
   | 'outdated';
@@ -80,12 +81,20 @@ export class TurnCloser {
   ): Promise<CloseOutcome> {
     const { tx, restaurantId } = context;
     const { conversationId, customerId, turnId } = turn;
-    const { tokens } = outcome;
+    const { tokens, outputTokens } = outcome;
     const stalled = outcome.outcome === 'finished' && outcome.stalled;
     const stalledTurns = await this.releaseLease(context, turn, {
       turnCount: { increment: 1 },
       tokenCount: { increment: tokens },
       stalledTurns: stalled ? { increment: 1 } : 0,
+    });
+    // Also if the turn was lost: the provider charges for it anyway.
+    await recordUsage(context, {
+      conversationId,
+      turnId,
+      at: this.clock.now(),
+      inputTokens: tokens - outputTokens,
+      outputTokens,
     });
     if (stalledTurns === null) {
       return 'lost';

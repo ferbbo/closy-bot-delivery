@@ -1,21 +1,35 @@
 import { type SubmitEvent, useState } from 'react';
 
-import type { StaffView } from '../api.js';
 import { Button } from '../components/ui/button.js';
 import { Checkbox } from '../components/ui/checkbox.js';
 import { Input } from '../components/ui/input.js';
 import { Label } from '../components/ui/label.js';
 import { ApiError } from '../panel-context.js';
-import { callApi } from './http.js';
 import { Mark } from './Mark.js';
 
-interface SignInProps {
-  /** Whether they were working when their session ended. */
-  hasExpired: boolean;
-  onSignedIn: (staff: StaffView) => void;
+export interface Credentials {
+  username: string;
+  password: string;
 }
 
-export function SignIn({ hasExpired, onSignedIn }: SignInProps) {
+interface SignInProps<Session> {
+  title: string;
+  /** What to say when nobody answers. */
+  noAnswer: string;
+  /** Whether they were working when their session ended. */
+  hasExpired: boolean;
+  /** It fails with an `ApiError`, also when they do not get in. */
+  send: (credentials: Credentials) => Promise<Session>;
+  onSignedIn: (session: Session) => void;
+}
+
+export function SignIn<Session>({
+  title,
+  noAnswer,
+  hasExpired,
+  send,
+  onSignedIn,
+}: SignInProps<Session>) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [isPasswordSeen, setIsPasswordSeen] = useState(false);
@@ -27,9 +41,9 @@ export function SignIn({ hasExpired, onSignedIn }: SignInProps) {
     setIsSending(true);
     setProblem(null);
     try {
-      onSignedIn((await callApi('POST', 'session', { username, password })) as StaffView);
+      onSignedIn(await send({ username, password }));
     } catch (error) {
-      setProblem(problemOf(error));
+      setProblem(problemOf(error) ?? noAnswer);
       setIsSending(false);
     }
   };
@@ -41,7 +55,7 @@ export function SignIn({ hasExpired, onSignedIn }: SignInProps) {
         onSubmit={(event) => void signIn(event)}
       >
         <Mark className="size-12" />
-        <h1>Entra al panel</h1>
+        <h1>{title}</h1>
         {hasExpired && problem === null && <p>Tu sesión terminó. Entra otra vez para seguir.</p>}
         <div className="grid gap-1.5">
           <Label htmlFor="username">Usuario</Label>
@@ -100,7 +114,8 @@ export function SignIn({ hasExpired, onSignedIn }: SignInProps) {
   );
 }
 
-function problemOf(error: unknown): string {
+/** Null if there was no answer. */
+function problemOf(error: unknown): string | null {
   switch (error instanceof ApiError ? error.status : undefined) {
     case 400:
     case 401:
@@ -108,7 +123,7 @@ function problemOf(error: unknown): string {
     case 429:
       return 'Fueron demasiados intentos. Espera 15 minutos antes de volver a probar.';
     case null:
-      return 'El panel no responde. Revisa el internet de esta tableta e intenta otra vez.';
+      return null;
     default:
       return 'El panel tuvo un problema. Intenta otra vez en un minuto.';
   }

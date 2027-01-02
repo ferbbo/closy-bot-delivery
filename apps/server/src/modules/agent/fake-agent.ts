@@ -15,8 +15,8 @@ export class FakeAgent extends Agent {
   }
 
   /** As when no model answers. */
-  failNext(tokens = 0): void {
-    this.prepared.push({ outcome: 'failed', tokens });
+  failNext(tokens = 0, outputTokens = 0): void {
+    this.prepared.push({ outcome: 'failed', tokens, outputTokens });
   }
 
   /** What happens while the next turn runs: another message, a lost lease or an error. */
@@ -31,7 +31,9 @@ export class FakeAgent extends Agent {
     await work?.(turn);
     // What was prepared was for this turn, also if it arrives too late to give it.
     const outcome = this.prepared.shift() ?? usualAnswer();
-    return turn.deadline.remainingMs(1) === 0 ? { outcome: 'failed', tokens: 0 } : outcome;
+    return turn.deadline.remainingMs(1) === 0
+      ? { outcome: 'failed', tokens: 0, outputTokens: 0 }
+      : outcome;
   }
 }
 
@@ -42,5 +44,6 @@ function usualAnswer(): Finished {
     changes: NO_CHANGES,
     stalled: false,
     tokens: 0,
+    outputTokens: 0,
   };
 }

@@ -28,9 +28,9 @@ export function isSignedOut(error: unknown): boolean {
 }
 
 /** The browser hides the cookie from us, so only the API can remove it. */
-export async function signOut(): Promise<void> {
+export async function signOut(base = API): Promise<void> {
   try {
-    await callApi('DELETE', 'session');
+    await callApi('DELETE', 'session', undefined, base);
   } catch (error) {
     if (!isSignedOut(error)) {
       throw error;
@@ -39,11 +39,16 @@ export async function signOut(): Promise<void> {
 }
 
 /** The JSON of the answer, or null if it is empty. Anything else is an `ApiError`. */
-export async function callApi(method: string, path: string, body?: unknown): Promise<unknown> {
+export async function callApi(
+  method: string,
+  path: string,
+  body?: unknown,
+  base = API,
+): Promise<unknown> {
   let response: Response;
   let text: string;
   try {
-    response = await fetch(API + path, {
+    response = await fetch(base + path, {
       method,
       signal: AbortSignal.timeout(ANSWER_LIMIT_MS),
       ...(body !== undefined && {

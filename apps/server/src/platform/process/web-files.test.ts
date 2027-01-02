@@ -25,6 +25,7 @@ describe('web of the panel, served by the api', () => {
     root = await mkdtemp(join(tmpdir(), 'web-'));
     await mkdir(join(root, 'dist', 'assets'), { recursive: true });
     await writeFile(join(root, 'dist', 'index.html'), '<title>Panel</title>');
+    await writeFile(join(root, 'dist', 'admin.html'), '<title>Administración</title>');
     await writeFile(join(root, 'dist', 'assets', 'index-a1b2.js'), 'export {};');
     await writeFile(join(root, 'dist', '.env'), 'secreto');
     await writeFile(join(root, 'afuera.txt'), 'secreto');
@@ -54,6 +55,14 @@ describe('web of the panel, served by the api', () => {
     expect(page.headers.get('cache-control')).toBe('no-cache');
     const file = await get('/assets/index-a1b2.js');
     expect(file.headers.get('cache-control')).toBe('public, max-age=31536000, immutable');
+  });
+
+  it('gives the page of the administration by its name', async () => {
+    const { get } = await start();
+
+    const page = await get('/admin');
+    expect(await page.text()).toBe('<title>Administración</title>');
+    expect(page.headers.get('cache-control')).toBe('no-cache');
   });
 
   it('leaves the rest to the API, and gives nothing from outside its folder', async () => {

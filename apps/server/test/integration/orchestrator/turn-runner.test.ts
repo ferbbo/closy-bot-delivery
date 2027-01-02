@@ -22,6 +22,7 @@ import {
   VOICE_NOTE_NOT_UNDERSTOOD,
   VOICE_NOTE_TOO_LONG,
 } from '../../../src/modules/orchestrator/turn-texts.js';
+import { AgentFailure } from '../../../src/modules/agent/agent.js';
 import { FakeClock } from '../../../src/platform/clock/fake-clock.js';
 import {
   MESSAGE_TEXT_LIMIT,
@@ -203,6 +204,60 @@ describe('a turn', () => {
       expect(worker.effects.turns).toMatchObject([
         { origin: { kind: 'turn', turnId: turn.turnId, tokens: 120 } },
       ]);
+    });
+
+    it('T-43: leaves what it spent, with what the model wrote apart', async () => {
+      const chat = await waiting();
+      worker.agent.finishNext({ tokens: 120, outputTokens: 20 });
+      await runNext();
+
+      expect(await chat.usage()).toEqual([{ input: 100, output: 20, seconds: 0, at: clock.now() }]);
+    });
+
+    it('T-43: leaves what each attempt spent when the agent fails halfway', async () => {
+      const chat = await waiting();
+      for (const wait of [0, 2_000]) {
+        clock.advance(wait);
+        worker.agent.duringNext(() =>
+          Promise.reject(
+            new AgentFailure({ tokens: 120, outputTokens: 20 }, new Error('Postgres no responde')),
+          ),
+        );
+        await runNext();
+      }
+
+      expect(await chat.usage()).toMatchObject([
+        { input: 100, output: 20 },
+        { input: 100, output: 20 },
+      ]);
+      // It is repeated, as with any other error.
+      expect(await chat.conversation()).toMatchObject({ attempts: 2, mode: 'bot' });
+      expect(await chat.answers()).toEqual([]);
+    });
+
+    it('T-43: leaves it once if the close was written but its answer got lost', async () => {
+      const chat = await waiting();
+      const withRestaurant = db.database.withRestaurant.bind(db.database);
+      worker.agent.finishNext({ tokens: 120, outputTokens: 20 });
+      worker.agent.duringNext(() => {
+        db.database.withRestaurant = async (...args) => {
+          db.database.withRestaurant = withRestaurant;
+          await withRestaurant(...args);
+          throw new Error('Se cortó la conexión');
+        };
+        return Promise.resolve();
+      });
+      await runNext();
+
+      expect(await chat.answers()).toHaveLength(1);
+      expect(await chat.usage()).toMatchObject([{ input: 100, output: 20 }]);
+    });
+
+    it('T-43: leaves nothing when it spent nothing', async () => {
+      const chat = await waiting();
+      await runNext();
+
+      expect(await chat.usage()).toEqual([]);
     });
 
     it('is all or nothing: if the last step fails, the turn is repeated from the start', async () => {

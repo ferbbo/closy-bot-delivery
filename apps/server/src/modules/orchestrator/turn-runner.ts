@@ -5,7 +5,14 @@ import { Clock } from '../../platform/clock/clock.js';
 import { Deadline } from '../../platform/clock/deadline.js';
 import { DECISION_LIMIT_MS, TURN_LIMIT_MS } from '../../platform/config/limits.js';
 import { AppLogger } from '../../platform/logging/app-logger.js';
-import { Agent, type AgentOutcome, NO_CHANGES, type TurnEnding } from '../agent/agent.js';
+import {
+  AgentFailure,
+  Agent,
+  type AgentOutcome,
+  NO_CHANGES,
+  type SpentTokens,
+  type TurnEnding,
+} from '../agent/agent.js';
 import { InboundMedia } from './media/inbound-media.js';
 import { type CloseOutcome, TurnCloser, type TurnResult } from './turn-closer.js';
 import {
@@ -60,7 +67,7 @@ export class TurnRunner {
   /** It only throws if Postgres does not let it give the turn back: then the watchdog does. */
   async run(turn: Turn): Promise<void> {
     const startedAt = this.clock.now().getTime();
-    let tokens = 0;
+    let spent: SpentTokens = { tokens: 0, outputTokens: 0 };
     try {
       const deadline = new Deadline(this.clock, TURN_LIMIT_MS);
       const situation = await this.reader.read(turn);
@@ -70,7 +77,7 @@ export class TurnRunner {
       }
       const attended = await this.attend(turn, situation, deadline);
       if (attended.done) {
-        tokens = attended.result.outcome.tokens;
+        spent = attended.result.outcome;
         const messageIds = situation.messages.map(({ id }) => id);
         const outcome = await this.closer.close(turn, { messageIds, ...attended.result });
         this.report(turn, outcome, this.clock.now().getTime() - startedAt);
@@ -81,9 +88,13 @@ export class TurnRunner {
         this.logger.warn('No se pudo traer un archivo del cliente', fieldsOf(turn));
       }
     } catch (error) {
-      this.logger.error('Un turno falló', fieldsOf(turn), error);
+      const failedHalfway = error instanceof AgentFailure;
+      if (failedHalfway) {
+        spent = error.spent;
+      }
+      this.logger.error('Un turno falló', fieldsOf(turn), failedHalfway ? error.cause : error);
     }
-    await this.queue.giveBack(turn, tokens);
+    await this.queue.giveBack(turn, spent);
   }
 
   private async attend(
@@ -261,6 +272,7 @@ function finish(
     changes: NO_CHANGES,
     stalled,
     tokens: 0,
+    outputTokens: 0,
   };
   return { done: true, result: { images, notes, outcome } };
 }

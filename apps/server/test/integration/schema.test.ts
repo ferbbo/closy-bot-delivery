@@ -159,6 +159,13 @@ describe('schema', () => {
         'ticketId',
         { seen_at: '2026-12-26T00:00:00Z' },
       ],
+      ['usage_entries_amounts_check', 'usage_entries', 'usageEntryId', { output_tokens: -1 }],
+      [
+        'usage_entries_amounts_check',
+        'usage_entries',
+        'usageEntryId',
+        { input_tokens: 0, output_tokens: 0 },
+      ],
     ])('%s', async (constraint, table, row, change) => {
       await expect(copyRow(table, rows[row], change)).rejects.toThrow(`"${constraint}"`);
     });

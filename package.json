@@ -30,6 +30,7 @@
     "db:seed": "pnpm build:server && node --env-file-if-exists=.env apps/server/dist/main.seed.js",
     "catalog:load": "pnpm build:server && node --env-file-if-exists=.env apps/server/dist/main.load-catalog.js",
     "staff:access": "pnpm build:server && node --env-file-if-exists=.env apps/server/dist/main.staff-access.js",
+    "admin:access": "pnpm build:server && node --env-file-if-exists=.env apps/server/dist/main.admin-access.js",
     "restaurant:onboard": "pnpm build:server && node --env-file-if-exists=.env apps/server/dist/main.onboard-restaurant.js"
   },
   "devDependencies": {
