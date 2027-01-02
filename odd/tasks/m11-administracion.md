@@ -8,7 +8,7 @@ Rama: `claude/project-thread-1rzt2e`. Entrega: `single-pr`. Pruebas: `pnpm test:
 - **S1.** «Necesito agregar un modulo de administración, de parte del proveedor del servicio (yo)». Solo entra el proveedor: un encargado o un dueño de restaurante no ve nada de otro negocio, y el acceso del proveedor no abre el panel de ninguno.
 - **S2.** «para calcular por negocios métricas útiles». Por negocio y por mes de Bogotá. Supuesto: además de lo que pide S3 y S4, ventas, ticket promedio, conversaciones atendidas y qué parte de los pedidos necesitó a una persona.
 - **S3.** «en especial para calcular consumo por negocios». Supuesto: es lo que le cuesta al proveedor, en unidades y no en dinero: mensajes de WhatsApp enviados, tokens leídos y escritos por el modelo, y tiempo de voz transcrito. Incluye lo que gastó un turno que falló.
-- **S4.** «pedidos gestionados por el agente, en especial está métrica ya que me ayudaría para ofrecer diferente modelos de negocio como cobrar por pedido gestionado». Se muestra la cuenta y su desglose por estado. Qué estados cuentan lo decide ferbbo; mientras tanto, los confirmados que no se cancelaron ni rechazaron.
+- **S4.** «pedidos gestionados por el agente, en especial está métrica ya que me ayudaría para ofrecer diferente modelos de negocio como cobrar por pedido gestionado». Se muestra la cuenta y su desglose por estado. Cuentan los confirmados que no se cancelaron ni rechazaron (L5).
 - **S5.** Fuera de alcance: cobrar, facturar o poner tarifas. El repositorio es público: aquí no va ningún precio.
 
 ## Tasks
@@ -19,7 +19,7 @@ Ruta: en línea. Las entregas dependen una de otra, así que no hay motivo para 
 - [x] **T2** (S1): acceso del proveedor, con su comando. `1d17b7b`.
 - [x] **T3** (S2 a S4): las cifras por negocio y mes, y su ruta. `ffef5b5`.
 - [x] **T4** (S1 a S4): la página de administración, con sus pruebas en navegador. `0131e27`.
-- [ ] **T5**: documentos, verificación independiente y cierre.
+- [x] **T5**: documentos, verificación independiente y cierre.
 
 ## Log
 
@@ -30,3 +30,4 @@ Ruta: en línea. Las entregas dependen una de otra, así que no hay motivo para 
   - Una respuesta vacía o ilegible del modelo no informa su gasto: se acepta y queda dicho en D-190.
   - La entrada del panel había perdido tres palabras de un aviso: se devolvieron.
 - **L4.** No se aplican, por menores: `/admin/` con barra al final da 404, y en local el aviso de `SESSION_SECRET` sale una vez por cada acceso.
+- **L5.** Decisión de ferbbo, 2027-01-01 (Bogotá), a «¿Qué pedidos cuentan como "gestionados por el agente"?»: «Confirmados y no cancelados». Es lo que ya estaba hecho.
