@@ -25,3 +25,8 @@ Ruta: en línea. Las entregas dependen una de otra, así que no hay motivo para 
 
 - **L1.** Pedido original de ferbbo, 2027-01-01 (Bogotá): «Necesito agregar un modulo de administración, de parte del proveedor del servicio (yo) para calcular por negocios métricas útiles , en especial para calcular consumo por negocios , pedidos gestionados por el agente, en especial está métrica ya que me ayudaría para ofrecer diferente modelos de negocio como cobrar por pedido gestionado.»
 - **L2.** Lo que ya había: `orders.taken_by` (F-21), `messages.tokens` con el total de cada respuesta y el estado de envío en `outbox_messages`. Faltaba separar los tokens leídos de los escritos, que no valen lo mismo, lo que gasta un turno que falla y los segundos de voz.
+- **L3.** Verificación independiente sobre `0f2a0d6`: S1, S2, S4 y S5 cumplidos; S3, a medias. Comparó la `api` de antes y la nueva con 29 peticiones de sesión idénticas, y midió las dos consultas con 3 millones de mensajes: menos de un segundo. Lo que encontró y se corrigió:
+  - Si una herramienta fallaba después de preguntarle al modelo, lo gastado se perdía. Ahora viaja en `AgentFailure` y el turno se repite igual que antes. RED visto en las dos pruebas nuevas.
+  - Una respuesta vacía o ilegible del modelo no informa su gasto: se acepta y queda dicho en D-190.
+  - La entrada del panel había perdido tres palabras de un aviso: se devolvieron.
+- **L4.** No se aplican, por menores: `/admin/` con barra al final da 404, y en local el aviso de `SESSION_SECRET` sale una vez por cada acceso.

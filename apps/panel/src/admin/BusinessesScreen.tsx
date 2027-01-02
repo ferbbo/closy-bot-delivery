@@ -192,8 +192,8 @@ function Numbers({ businesses }: { businesses: BusinessMetrics[] }) {
         cuenta en el mes en que se hizo y con su estado de hoy.
       </NumbersTable>
       <NumbersTable title="Consumo" columns={USAGE_COLUMNS} businesses={businesses} total={total}>
-        Los tokens son los que leyó y escribió el modelo del agente, también en las respuestas que
-        fallaron. Los mensajes son los que WhatsApp aceptó.
+        Los tokens son los que leyó y escribió el modelo del agente, también cuando la respuesta no
+        llegó al cliente. Los mensajes son los que WhatsApp aceptó.
       </NumbersTable>
     </>
   );

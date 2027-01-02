@@ -22,6 +22,7 @@ import {
   VOICE_NOTE_NOT_UNDERSTOOD,
   VOICE_NOTE_TOO_LONG,
 } from '../../../src/modules/orchestrator/turn-texts.js';
+import { AgentFailure } from '../../../src/modules/agent/agent.js';
 import { FakeClock } from '../../../src/platform/clock/fake-clock.js';
 import {
   MESSAGE_TEXT_LIMIT,
@@ -211,6 +212,27 @@ describe('a turn', () => {
       await runNext();
 
       expect(await chat.usage()).toEqual([{ input: 100, output: 20, seconds: 0, at: clock.now() }]);
+    });
+
+    it('T-43: leaves what each attempt spent when the agent fails halfway', async () => {
+      const chat = await waiting();
+      for (const wait of [0, 2_000]) {
+        clock.advance(wait);
+        worker.agent.duringNext(() =>
+          Promise.reject(
+            new AgentFailure({ tokens: 120, outputTokens: 20 }, new Error('Postgres no responde')),
+          ),
+        );
+        await runNext();
+      }
+
+      expect(await chat.usage()).toMatchObject([
+        { input: 100, output: 20 },
+        { input: 100, output: 20 },
+      ]);
+      // It is repeated, as with any other error.
+      expect(await chat.conversation()).toMatchObject({ attempts: 2, mode: 'bot' });
+      expect(await chat.answers()).toEqual([]);
     });
 
     it('T-43: leaves nothing when it spent nothing', async () => {

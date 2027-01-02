@@ -23,6 +23,7 @@ export function App() {
       return (
         <SignIn
           title="Entra al panel"
+          noAnswer="El panel no responde. Revisa el internet de esta tableta e intenta otra vez."
           hasExpired={access.hasExpired}
           send={async (credentials) => (await callApi('POST', 'session', credentials)) as StaffView}
           onSignedIn={onSignedIn}

@@ -258,6 +258,20 @@ describe('ModelAgent', () => {
 
       await expect(respond()).rejects.toThrow('Postgres no responde');
     });
+
+    it('T-43: an error of a tool brings what the model had already spent', async () => {
+      const error = new Error('Postgres no responde');
+      model.answerNext(asks(call('consultar_negocio')));
+      tools.beforeRun = () => {
+        throw error;
+      };
+
+      await expect(respond()).rejects.toMatchObject({
+        name: 'AgentFailure',
+        cause: error,
+        spent: { tokens: 15, outputTokens: 5 },
+      });
+    });
   });
 
   describe('the guard of the answer', () => {

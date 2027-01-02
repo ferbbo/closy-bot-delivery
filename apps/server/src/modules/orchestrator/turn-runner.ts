@@ -6,6 +6,7 @@ import { Deadline } from '../../platform/clock/deadline.js';
 import { DECISION_LIMIT_MS, TURN_LIMIT_MS } from '../../platform/config/limits.js';
 import { AppLogger } from '../../platform/logging/app-logger.js';
 import {
+  AgentFailure,
   Agent,
   type AgentOutcome,
   NO_CHANGES,
@@ -87,7 +88,11 @@ export class TurnRunner {
         this.logger.warn('No se pudo traer un archivo del cliente', fieldsOf(turn));
       }
     } catch (error) {
-      this.logger.error('Un turno falló', fieldsOf(turn), error);
+      const failedHalfway = error instanceof AgentFailure;
+      if (failedHalfway) {
+        spent = error.spent;
+      }
+      this.logger.error('Un turno falló', fieldsOf(turn), failedHalfway ? error.cause : error);
     }
     await this.queue.giveBack(turn, spent);
   }

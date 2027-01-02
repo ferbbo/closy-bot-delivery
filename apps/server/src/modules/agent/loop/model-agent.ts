@@ -14,6 +14,7 @@ import {
 import { AppLogger, type LogFields } from '../../../platform/logging/app-logger.js';
 import {
   Agent,
+  AgentFailure,
   type AgentOutcome,
   type AgentTurn,
   type SpentTokens,
@@ -54,7 +55,12 @@ export class ModelAgent extends Agent {
       return { outcome: 'failed', tokens: 0, outputTokens: 0 };
     }
     const session = await this.tools.open(turn);
-    return new Conversation(turn, session, this.model, this.tools, this.logger).respond();
+    const conversation = new Conversation(turn, session, this.model, this.tools, this.logger);
+    try {
+      return await conversation.respond();
+    } catch (error) {
+      throw new AgentFailure(conversation.spent(), error);
+    }
   }
 }
 
@@ -199,7 +205,7 @@ class Conversation {
     return { outcome: 'failed', ...this.spent() };
   }
 
-  private spent(): SpentTokens {
+  spent(): SpentTokens {
     const { inputTokens, outputTokens } = this.usage;
     return { tokens: inputTokens + outputTokens, outputTokens };
   }

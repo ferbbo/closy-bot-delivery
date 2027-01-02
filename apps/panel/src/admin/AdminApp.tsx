@@ -24,6 +24,7 @@ export function AdminApp() {
       return (
         <SignIn
           title="Entra a la administración"
+          noAnswer="La administración no responde. Revisa el internet e intenta otra vez."
           hasExpired={access.hasExpired}
           send={openSession}
           onSignedIn={onSignedIn}

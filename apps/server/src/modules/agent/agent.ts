@@ -58,6 +58,18 @@ export interface SpentTokens {
   outputTokens: number;
 }
 
+/** Something not expected, after having asked a model: what it read and wrote is paid anyway. */
+export class AgentFailure extends Error {
+  override readonly name = 'AgentFailure';
+
+  constructor(
+    readonly spent: SpentTokens,
+    cause: unknown,
+  ) {
+    super('El agente falló a mitad del turno', { cause });
+  }
+}
+
 export type AgentOutcome =
   | ({
       outcome: 'finished';
@@ -77,7 +89,7 @@ export type AgentOutcome =
  * open and it writes nothing: whoever closes the turn applies the changes with `TurnEffects`.
  *
  * It only throws for what is not expected, such as Postgres not answering. Then the turn is
- * repeated from the start.
+ * repeated from the start. If it had already spent something, it throws an `AgentFailure`.
  */
 export abstract class Agent {
   abstract respond(turn: AgentTurn): Promise<AgentOutcome>;
